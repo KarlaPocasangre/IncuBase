@@ -32,6 +32,9 @@ function formatDate(value) {
   if (!value) return "";
 
   const [year, month, day] = value.split("-");
+
+  if (!year || !month || !day) return value;
+
   return `${day}/${month}/${year}`;
 }
 
@@ -49,7 +52,7 @@ function formatDateRangeLabel(value, defaultLabel) {
   return `Hasta ${formatDate(value.to)}`;
 }
 
-function DatePickerButton({ label, value, onChange }) {
+function DatePickerButton({ label, value, min, max, onChange }) {
   const handleOpenPicker = (event) => {
     const input = event.currentTarget.querySelector("input");
 
@@ -76,6 +79,8 @@ function DatePickerButton({ label, value, onChange }) {
       <input
         type="date"
         value={value || ""}
+        min={min}
+        max={max}
         onChange={(event) => onChange(event.target.value)}
         className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
         tabIndex={-1}
@@ -94,23 +99,98 @@ function ManagementFilters({
   onClearFilters,
 }) {
   const [openDateFilter, setOpenDateFilter] = useState(null);
+  const [dateDraftValues, setDateDraftValues] = useState({});
+  const [dateError, setDateError] = useState("");
 
   const normalizedFilters = filters.map(normalizeFilter);
 
-  const handleDateChange = (key, field, value) => {
-    const currentValue = filterValues[key] || {};
+  const handleOpenDateFilter = (filterKey) => {
+    setDateError("");
 
-    onFilterChange?.(key, {
-      ...currentValue,
-      [field]: value,
+    setOpenDateFilter((prev) => {
+      const isSameFilter = prev === filterKey;
+
+      if (isSameFilter) {
+        return null;
+      }
+
+      setDateDraftValues((prevDrafts) => ({
+        ...prevDrafts,
+        [filterKey]: {
+          from: filterValues[filterKey]?.from || "",
+          to: filterValues[filterKey]?.to || "",
+        },
+      }));
+
+      return filterKey;
     });
   };
 
+  const handleDateDraftChange = (key, field, value) => {
+    setDateError("");
+
+    setDateDraftValues((prev) => ({
+      ...prev,
+      [key]: {
+        from: prev[key]?.from || "",
+        to: prev[key]?.to || "",
+        [field]: value,
+      },
+    }));
+  };
+
+  const handleApplyDateFilter = (key) => {
+    const draftValue = dateDraftValues[key] || {
+      from: "",
+      to: "",
+    };
+
+    const from = draftValue.from || "";
+    const to = draftValue.to || "";
+
+    if (from && to) {
+      const fromDate = new Date(`${from}T00:00:00`);
+      const toDate = new Date(`${to}T23:59:59`);
+
+      if (fromDate > toDate) {
+        setDateError("La fecha inicial no puede ser mayor que la fecha final.");
+        return;
+      }
+    }
+
+    onFilterChange?.(key, {
+      from,
+      to,
+    });
+
+    setDateError("");
+    setOpenDateFilter(null);
+  };
+
   const handleClearDateFilter = (key) => {
+    setDateError("");
+
+    setDateDraftValues((prev) => ({
+      ...prev,
+      [key]: {
+        from: "",
+        to: "",
+      },
+    }));
+
     onFilterChange?.(key, {
       from: "",
       to: "",
     });
+
+    setOpenDateFilter(null);
+  };
+
+  const handleClearAllFilters = () => {
+    setOpenDateFilter(null);
+    setDateDraftValues({});
+    setDateError("");
+    onClearFilters?.();
   };
 
   return (
@@ -137,15 +217,16 @@ function ManagementFilters({
               if (filter.type === "date") {
                 const isOpen = openDateFilter === filter.key;
 
+                const draftValue = dateDraftValues[filter.key] || {
+                  from: currentValue?.from || "",
+                  to: currentValue?.to || "",
+                };
+
                 return (
                   <div key={filter.key} className="relative">
                     <button
                       type="button"
-                      onClick={() =>
-                        setOpenDateFilter((prev) =>
-                          prev === filter.key ? null : filter.key,
-                        )
-                      }
+                      onClick={() => handleOpenDateFilter(filter.key)}
                       className="flex h-12 min-w-[170px] items-center justify-between gap-3 rounded-xl border border-[#D8E5DF] bg-white px-4 text-sm text-gray-700 transition-all duration-200 hover:border-[#AFCBC1] hover:bg-[#F8FCFA] focus:border-[#0F6B3D] focus:outline-none focus:ring-4 focus:ring-[#0F6B3D]/10"
                     >
                       <span className="truncate">
@@ -173,7 +254,10 @@ function ManagementFilters({
 
                           <button
                             type="button"
-                            onClick={() => setOpenDateFilter(null)}
+                            onClick={() => {
+                              setDateError("");
+                              setOpenDateFilter(null);
+                            }}
                             className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
                           >
                             <X className="h-4 w-4" />
@@ -188,9 +272,10 @@ function ManagementFilters({
 
                             <DatePickerButton
                               label="Seleccionar fecha inicial"
-                              value={currentValue?.from || ""}
+                              value={draftValue.from || ""}
+                              max={draftValue.to || undefined}
                               onChange={(value) =>
-                                handleDateChange(filter.key, "from", value)
+                                handleDateDraftChange(filter.key, "from", value)
                               }
                             />
                           </div>
@@ -202,13 +287,20 @@ function ManagementFilters({
 
                             <DatePickerButton
                               label="Seleccionar fecha final"
-                              value={currentValue?.to || ""}
+                              value={draftValue.to || ""}
+                              min={draftValue.from || undefined}
                               onChange={(value) =>
-                                handleDateChange(filter.key, "to", value)
+                                handleDateDraftChange(filter.key, "to", value)
                               }
                             />
                           </div>
                         </div>
+
+                        {dateError && (
+                          <p className="mt-3 rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+                            {dateError}
+                          </p>
+                        )}
 
                         <div className="mt-4 flex justify-between gap-3">
                           <button
@@ -221,7 +313,7 @@ function ManagementFilters({
 
                           <button
                             type="button"
-                            onClick={() => setOpenDateFilter(null)}
+                            onClick={() => handleApplyDateFilter(filter.key)}
                             className="rounded-xl bg-[#0F6B3D] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0B5631]"
                           >
                             Aplicar
@@ -266,7 +358,11 @@ function ManagementFilters({
         )}
       </div>
 
-      <ClearButton variant="filters" className="mb-6" onClick={onClearFilters}>
+      <ClearButton
+        variant="filters"
+        className="mb-6"
+        onClick={handleClearAllFilters}
+      >
         Limpiar Filtros
       </ClearButton>
     </>

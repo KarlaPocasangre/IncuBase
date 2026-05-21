@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import ManagementStats from "./ManagementStats";
@@ -8,7 +8,14 @@ import ManagementTable from "./ManagementTable";
 
 function getItemId(item) {
   return (
-    item?.id || item?.codigo || item?.codigoNido || item?.nido || item?.email
+    item?.id ||
+    item?.id_corral ||
+    item?.id_nido ||
+    item?.id_usuario ||
+    item?.codigo ||
+    item?.codigoNido ||
+    item?.nido ||
+    item?.email
   );
 }
 
@@ -56,7 +63,14 @@ function ManagementPage({
   const FormModal = config.FormModal;
   const DetailModal = config.DetailModal;
 
-  const data = externalData || localData;
+  const data = externalData ?? localData;
+  const isLoading = loading || config.loading || false;
+
+  useEffect(() => {
+    if (externalData === undefined) {
+      setLocalData(config.data || []);
+    }
+  }, [config.data, externalData]);
 
   const handleAdd = async (newItem) => {
     try {
@@ -190,6 +204,8 @@ function ManagementPage({
   };
 
   const filteredData = useMemo(() => {
+    const sourceData = Array.isArray(data) ? data : [];
+
     const searchableKeys =
       config.searchKeys ||
       config.columns
@@ -199,7 +215,7 @@ function ManagementPage({
 
     const search = normalizeText(searchValue.trim());
 
-    const filtered = data.filter((item) => {
+    const filtered = sourceData.filter((item) => {
       const matchesSearch =
         !search ||
         searchableKeys.some((key) => normalizeText(item[key]).includes(search));
@@ -215,6 +231,7 @@ function ManagementPage({
             if (!hasFrom && !hasTo) return true;
 
             const itemDate = new Date(item[key]);
+
             if (Number.isNaN(itemDate.getTime())) return false;
 
             const fromDate = hasFrom
@@ -278,7 +295,7 @@ function ManagementPage({
 
   return (
     <div className="space-y-6">
-      <ManagementStats stats={config.stats} />
+      <ManagementStats stats={config.stats || []} />
 
       <ManagementCard
         title={config.cardTitle}
@@ -291,7 +308,7 @@ function ManagementPage({
       >
         <ManagementFilters
           placeholder={config.searchPlaceholder}
-          filters={config.filters}
+          filters={config.filters || []}
           searchValue={searchValue}
           filterValues={filterValues}
           onSearchChange={setSearchValue}
@@ -300,9 +317,10 @@ function ManagementPage({
         />
 
         <ManagementTable
-          columns={config.columns}
+          columns={config.columns || []}
           data={filteredData}
-          actions={config.actions}
+          actions={config.actions || []}
+          loading={isLoading}
           onEdit={handleEdit}
           onDelete={handleDelete}
           onDetail={handleDetail}
@@ -324,8 +342,10 @@ function ManagementPage({
           exhumacion={null}
           nacimiento={null}
           usuario={null}
-          loading={loading}
+          loading={isLoading}
           catalogos={config.catalogos}
+          tiposCorral={config.catalogos?.tiposCorral || []}
+          estadosCorral={config.catalogos?.estadosCorral || []}
           onClose={() => setAddOpen(false)}
           onSave={handleAdd}
         />
@@ -341,8 +361,10 @@ function ManagementPage({
           exhumacion={selectedItem}
           nacimiento={selectedItem}
           usuario={selectedItem}
-          loading={loading}
+          loading={isLoading}
           catalogos={config.catalogos}
+          tiposCorral={config.catalogos?.tiposCorral || []}
+          estadosCorral={config.catalogos?.estadosCorral || []}
           onClose={() => {
             setEditOpen(false);
             setSelectedItem(null);

@@ -1,42 +1,30 @@
-const BASE_URL = "http://localhost:4000";
+import axios from "axios";
 
-function getHeaders() {
-  return {
-    "Content-Type": "application/json",
-  };
-}
+const API_URL = "http://localhost:4000";
 
-async function handleResponse(res) {
-  const result = await res.json();
+const http = axios.create({
+  baseURL: API_URL,
+  withCredentials: true,
+});
 
-  if (!res.ok) {
-    throw {
-      response: {
-        data: result,
-      },
-    };
-  }
+export const httpGet = (url, config = {}) => {
+  return http.get(url, config);
+};
 
-  return { data: result };
-}
+export const httpPost = (url, data = {}, config = {}) => {
+  return http.post(url, data, config);
+};
 
-export async function httpGet(endpoint) {
-  const res = await fetch(`${BASE_URL}${endpoint}`, {
-    method: "GET",
-    headers: getHeaders(),
-    credentials: "include",
-  });
+export const httpPut = (url, data = {}, config = {}) => {
+  return http.put(url, data, config);
+};
 
-  return handleResponse(res);
-}
+export const httpPatch = (url, data = {}, config = {}) => {
+  return http.patch(url, data, config);
+};
 
-export async function httpPost(endpoint, data = {}) {
-  const res = await fetch(`${BASE_URL}${endpoint}`, {
-    method: "POST",
-    headers: getHeaders(),
-    credentials: "include",
-    body: JSON.stringify(data),
-  });
+export const httpDelete = (url, config = {}) => {
+  return http.delete(url, config);
+};
 
-  return handleResponse(res);
-}
+export default http;

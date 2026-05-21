@@ -46,6 +46,24 @@ const initialForm = {
   posicion: null,
 };
 
+function normalizeText(value) {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+function getArrayResponse(data, key) {
+  if (Array.isArray(data)) return data;
+
+  if (Array.isArray(data?.[key])) return data[key];
+
+  if (Array.isArray(data?.data?.[key])) return data.data[key];
+
+  return [];
+}
+
 export default function RegistroNidosPage() {
   const [form, setForm] = useState(initialForm);
   const [resetGridKey, setResetGridKey] = useState(0);
@@ -56,7 +74,9 @@ export default function RegistroNidosPage() {
 
   const corralesActivos = useMemo(() => {
     return corrales.filter((corral) => {
-      const estado = corral.estado?.trim().toLowerCase();
+      const estado = normalizeText(
+        corral.estado || corral.estado_corral?.nombre,
+      );
 
       return estado === "activo";
     });
@@ -69,10 +89,14 @@ export default function RegistroNidosPage() {
       try {
         const data = await obtenerCorrales();
 
-        setCorrales(data);
+        const corralesData = getArrayResponse(data, "corrales");
 
-        const activos = data.filter((corral) => {
-          const estado = corral.estado?.trim().toLowerCase();
+        setCorrales(corralesData);
+
+        const activos = corralesData.filter((corral) => {
+          const estado = normalizeText(
+            corral.estado || corral.estado_corral?.nombre,
+          );
 
           return estado === "activo";
         });
@@ -102,7 +126,10 @@ export default function RegistroNidosPage() {
     const loadEspecies = async () => {
       try {
         const data = await getEspeciesRequest();
-        setEspecies(data);
+
+        const especiesData = getArrayResponse(data, "especies");
+
+        setEspecies(especiesData);
       } catch (error) {
         console.error("Error al cargar especies:", error);
 
@@ -133,9 +160,14 @@ export default function RegistroNidosPage() {
 
       try {
         const data = await obtenerNidosPorCorral(form.corral);
-        setNidosCorral(data);
+
+        const nidosData = getArrayResponse(data, "nidos");
+
+        setNidosCorral(nidosData);
       } catch (error) {
         console.error("Error al cargar nidos del corral:", error);
+
+        setNidosCorral([]);
       }
     };
 
@@ -155,10 +187,12 @@ export default function RegistroNidosPage() {
     return filas[fila] || fila;
   };
 
-  const posicionesOcupadas = nidosCorral.map((nido) => ({
-    fila: getFilaLetra(nido.sector_corral?.fila),
-    col: Number(nido.sector_corral?.columna),
-  }));
+  const posicionesOcupadas = nidosCorral
+    .filter((nido) => nido?.sector_corral)
+    .map((nido) => ({
+      fila: getFilaLetra(nido.sector_corral?.fila),
+      col: Number(nido.sector_corral?.columna),
+    }));
 
   const handleChange = (name, value) => {
     setForm((prev) => ({
@@ -255,20 +289,28 @@ export default function RegistroNidosPage() {
         )}
       </div>
 
-      <ResumenRegistroNido form={form} especies={especies} />
+      <ResumenRegistroNido
+        form={form}
+        especies={especies}
+        corrales={corrales}
+      />
 
       <ProtocoloCorral />
     </section>
   );
 }
 
-function ResumenRegistroNido({ form, especies = [] }) {
+function ResumenRegistroNido({ form, especies = [], corrales = [] }) {
   const posicionSeleccionada = form.posicion
     ? `${form.posicion.fila}${String(form.posicion.col).padStart(2, "0")}`
     : "Sin seleccionar";
 
   const especieSeleccionada = especies.find(
     (especie) => String(especie.id_especie) === String(form.especie),
+  );
+
+  const corralSeleccionado = corrales.find(
+    (corral) => String(corral.id_corral) === String(form.corral),
   );
 
   return (
@@ -303,7 +345,11 @@ function ResumenRegistroNido({ form, especies = [] }) {
         <ResumenItem
           icon={Fence}
           label="Corral"
-          value={form.corral || "Sin seleccionar"}
+          value={
+            corralSeleccionado
+              ? `${corralSeleccionado.codigo} - ${corralSeleccionado.ubicacion}`
+              : "Sin seleccionar"
+          }
         />
 
         <ResumenItem

@@ -27,6 +27,14 @@ import {
   showLoadDataError,
 } from "../../utils/alerts";
 
+function normalizeText(value) {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
 function CorralesNidosPage() {
   const [addOpen, setAddOpen] = useState(false);
 
@@ -45,8 +53,9 @@ function CorralesNidosPage() {
     (corral) => String(corral.id_corral) === String(selectedCorral),
   );
 
-  const estadoCorralSeleccionado =
-    selectedCorralData?.estado?.trim().toLowerCase() || "activo";
+  const estadoCorralSeleccionado = normalizeText(
+    selectedCorralData?.estado || selectedCorralData?.estado_corral?.nombre,
+  );
 
   const corralEnMantenimiento =
     estadoCorralSeleccionado === "en mantenimiento" ||
@@ -60,10 +69,24 @@ function CorralesNidosPage() {
     try {
       const data = await obtenerCorrales();
 
-      setCorrales(data);
+      const corralesData = Array.isArray(data)
+        ? data
+        : data?.corrales || data?.data?.corrales || [];
 
-      if (data.length > 0) {
-        setSelectedCorral(String(data[0].id_corral));
+      setCorrales(corralesData);
+
+      if (corralesData.length > 0) {
+        setSelectedCorral((prevSelected) => {
+          const existeSeleccionado = corralesData.some(
+            (corral) => String(corral.id_corral) === String(prevSelected),
+          );
+
+          if (existeSeleccionado) {
+            return String(prevSelected);
+          }
+
+          return String(corralesData[0].id_corral);
+        });
       } else {
         setSelectedCorral("");
         setNidosBackend([]);
@@ -81,7 +104,12 @@ function CorralesNidosPage() {
   const loadTiposCorral = async () => {
     try {
       const data = await getTiposCorralRequest();
-      setTiposCorral(data);
+
+      const tiposData = Array.isArray(data)
+        ? data
+        : data?.tiposCorral || data?.data?.tiposCorral || [];
+
+      setTiposCorral(tiposData);
     } catch (error) {
       console.error("Error al obtener tipos de corral:", error);
 
@@ -95,10 +123,17 @@ function CorralesNidosPage() {
     try {
       const data = await obtenerNidosPorCorral(idCorral);
 
-      setNidosBackend(data);
+      const nidosData = Array.isArray(data)
+        ? data
+        : data?.nidos || data?.data?.nidos || [];
+
+      setNidosBackend(nidosData);
       setSelectedNido(null);
     } catch (error) {
       console.error("Error al obtener nidos:", error);
+
+      setNidosBackend([]);
+      setSelectedNido(null);
     }
   };
 
@@ -143,11 +178,11 @@ function CorralesNidosPage() {
   };
 
   const normalizeEstadoNido = (estado) => {
-    const estadoLower = estado?.toLowerCase();
+    const estadoLower = normalizeText(estado);
 
     if (estadoLower === "registrado") return "ocupado";
-    if (estadoLower === "en incubación") return "ocupado";
-    if (estadoLower === "próximo a eclosión") return "proximo";
+    if (estadoLower === "en incubacion") return "ocupado";
+    if (estadoLower === "proximo a eclosion") return "proximo";
     if (estadoLower === "eclosionado") return "eclosionado";
     if (estadoLower === "exhumado") return "exhumado";
 
@@ -185,25 +220,28 @@ function CorralesNidosPage() {
     {
       title: "Incubando",
       value: nidosBackend.filter((nido) => {
-        const estado = nido.estado_nido?.nombre?.toLowerCase();
+        const estado = normalizeText(nido.estado_nido?.nombre);
 
-        return estado === "registrado" || estado === "en incubación";
+        return estado === "registrado" || estado === "en incubacion";
       }).length,
       dotColor: "bg-emerald-500",
     },
     {
       title: "Próximos a eclosión",
-      value: nidosBackend.filter(
-        (nido) =>
-          nido.estado_nido?.nombre?.toLowerCase() === "próximo a eclosión",
-      ).length,
+      value: nidosBackend.filter((nido) => {
+        const estado = normalizeText(nido.estado_nido?.nombre);
+
+        return estado === "proximo a eclosion";
+      }).length,
       dotColor: "bg-orange-400",
     },
     {
       title: "Eclosionados",
-      value: nidosBackend.filter(
-        (nido) => nido.estado_nido?.nombre?.toLowerCase() === "eclosionado",
-      ).length,
+      value: nidosBackend.filter((nido) => {
+        const estado = normalizeText(nido.estado_nido?.nombre);
+
+        return estado === "eclosionado";
+      }).length,
       dotColor: "bg-blue-400",
     },
   ];
@@ -243,7 +281,6 @@ function CorralesNidosPage() {
         idTipoCorral: Number(newCorral.idTipoCorral),
         idEstadoCorral: 1,
         observaciones: newCorral.observaciones,
-        creadoPor: 1,
       });
 
       await loadCorrales();
@@ -470,7 +507,10 @@ function CorralesNidosPage() {
                     <span
                       className={`mt-2 inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${getEstadoBadgeClass()}`}
                     >
-                      Estado: {selectedCorralData.estado || "Sin estado"}
+                      Estado:{" "}
+                      {selectedCorralData.estado ||
+                        selectedCorralData.estado_corral?.nombre ||
+                        "Sin estado"}
                     </span>
                   )}
                 </div>

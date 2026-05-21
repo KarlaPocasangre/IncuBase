@@ -26,6 +26,45 @@ const obtenerEstadosUsuario = async () => {
   });
 };
 
+const obtenerTiposCorral = async () => {
+  return prisma.tipo_corral.findMany({
+    select: {
+      id_tipo_corral: true,
+      nombre: true,
+      descripcion: true,
+    },
+    orderBy: {
+      id_tipo_corral: "asc",
+    },
+  });
+};
+
+const obtenerEstadosCorral = async () => {
+  return prisma.estado_corral.findMany({
+    select: {
+      id_estado_corral: true,
+      nombre: true,
+      descripcion: true,
+    },
+    orderBy: {
+      id_estado_corral: "asc",
+    },
+  });
+};
+
+const obtenerEstadosNido = async () => {
+  return prisma.estado_nido.findMany({
+    select: {
+      id_estado_nido: true,
+      nombre: true,
+      descripcion: true,
+    },
+    orderBy: {
+      id_estado_nido: "asc",
+    },
+  });
+};
+
 const obtenerEspecies = async () => {
   return prisma.especie.findMany({
     select: {
@@ -40,15 +79,41 @@ const obtenerEspecies = async () => {
   });
 };
 
-const obtenerTiposCorral = async () => {
-  return prisma.tipo_corral.findMany({
+const obtenerTiposAlerta = async () => {
+  return prisma.tipo_alerta.findMany({
     select: {
-      id_tipo_corral: true,
+      id_tipo_alerta: true,
       nombre: true,
       descripcion: true,
     },
     orderBy: {
-      id_tipo_corral: "asc",
+      id_tipo_alerta: "asc",
+    },
+  });
+};
+
+const obtenerTiposDepredador = async () => {
+  return prisma.tipo_depredador.findMany({
+    select: {
+      id_tipo_depredador: true,
+      nombre: true,
+      descripcion: true,
+    },
+    orderBy: {
+      id_tipo_depredador: "asc",
+    },
+  });
+};
+
+const obtenerCondicionesMarea = async () => {
+  return prisma.condicion_marea.findMany({
+    select: {
+      id_condicion_marea: true,
+      nombre: true,
+      descripcion: true,
+    },
+    orderBy: {
+      id_condicion_marea: "asc",
     },
   });
 };
@@ -56,6 +121,11 @@ const obtenerTiposCorral = async () => {
 module.exports = {
   obtenerRoles,
   obtenerEstadosUsuario,
-  obtenerEspecies,
   obtenerTiposCorral,
+  obtenerEstadosCorral,
+  obtenerEstadosNido,
+  obtenerEspecies,
+  obtenerTiposAlerta,
+  obtenerTiposDepredador,
+  obtenerCondicionesMarea,
 };
