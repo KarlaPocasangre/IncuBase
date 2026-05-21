@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Activity, History, Thermometer } from "lucide-react";
 
 import TemperaturaForm from "../../../components/temperatura/TemperaturaForm";
@@ -7,11 +7,10 @@ import HistorialTemperatura from "../../../components/temperatura/HistorialTempe
 import TemperaturaDetailModal from "../../../components/temperatura/TemperaturaDetailModal";
 import SaveButton from "../../../components/common/SaveButton";
 import ClearButton from "../../../components/common/ClearButton";
+import { useTemperaturaRegistro } from "./hooks/useTemperaturaRegistro";
 
 import {
   temperaturaTabs,
-  corralesOptions,
-  sectoresOptions,
   temperaturaStats,
   registrosTemperaturaMock,
   getPromedioMediciones,
@@ -21,113 +20,20 @@ import {
 function TemperaturaPage() {
   const [activeTab, setActiveTab] = useState(temperaturaTabs.registro);
   const [selectedRegistro, setSelectedRegistro] = useState(null);
-
-  const [formData, setFormData] = useState({
-    idCorral: "",
-    idSector: "",
-    fechaHoraMedicion: "",
-    observaciones: "",
-  });
-
-  const [mediciones, setMediciones] = useState([
-    {
-      id: crypto.randomUUID(),
-      profundidad: "",
-      temperatura: "",
-      orden: "Primera medición",
-    },
-  ]);
-
-  const sectoresFiltrados = useMemo(() => {
-    if (!formData.idCorral) return [];
-
-    return sectoresOptions.filter(
-      (sector) => Number(sector.idCorral) === Number(formData.idCorral),
-    );
-  }, [formData.idCorral]);
-
-  const promedio = useMemo(() => {
-    const medicionesValidas = mediciones.filter(
-      (item) =>
-        item.temperatura !== "" && !Number.isNaN(Number(item.temperatura)),
-    );
-
-    return getPromedioMediciones(medicionesValidas);
-  }, [mediciones]);
-
-  const estadoPromedio = getEstadoPorPromedio(promedio);
-
-  const handleChangeForm = (event) => {
-    const { name, value } = event.target;
-
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-      ...(name === "idCorral" ? { idSector: "" } : {}),
-    }));
-  };
-
-  const handleAddMedicion = () => {
-    setMediciones((prev) => [
-      ...prev,
-      {
-        id: crypto.randomUUID(),
-        profundidad: "",
-        temperatura: "",
-        orden: "Control adicional",
-      },
-    ]);
-  };
-
-  const handleChangeMedicion = (id, field, value) => {
-    setMediciones((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              [field]: value,
-            }
-          : item,
-      ),
-    );
-  };
-
-  const handleRemoveMedicion = (id) => {
-    if (mediciones.length === 1) return;
-
-    setMediciones((prev) => prev.filter((item) => item.id !== id));
-  };
-
-  const handleClearForm = () => {
-    setFormData({
-      idCorral: "",
-      idSector: "",
-      fechaHoraMedicion: "",
-      observaciones: "",
-    });
-
-    setMediciones([
-      {
-        id: crypto.randomUUID(),
-        profundidad: "",
-        temperatura: "",
-        orden: "Primera medición",
-      },
-    ]);
-  };
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-
-    console.log({
-      ...formData,
-      mediciones,
-      promedio,
-      estado: estadoPromedio,
-    });
-
-    // Más adelante aquí irá el POST al backend.
-  };
+  const {
+  corrales,
+  sectoresFiltrados,
+  formData,
+  mediciones,
+  promedio,
+  estadoPromedio,
+  handleChangeForm,
+  handleAddMedicion,
+  handleChangeMedicion,
+  handleRemoveMedicion,
+  handleClearForm,
+  handleSubmit,
+} = useTemperaturaRegistro();
 
   return (
     <div className="space-y-6">
@@ -217,7 +123,7 @@ function TemperaturaPage() {
               <div className="space-y-6">
                 <TemperaturaForm
                   formData={formData}
-                  corralesOptions={corralesOptions}
+                  corralesOptions={corrales}
                   sectoresFiltrados={sectoresFiltrados}
                   onChange={handleChangeForm}
                 />
@@ -243,22 +149,20 @@ function TemperaturaPage() {
 
                 <div className="mt-5 space-y-3">
                   <ResumenItem
-                    label="Corral"
-                    value={
-                      corralesOptions.find(
-                        (corral) =>
-                          Number(corral.id) === Number(formData.idCorral),
-                      )?.codigo || "Sin seleccionar"
-                    }
-                  />
+                  label="Corral"
+                  value={
+                    corrales.find(
+                      (corral) => Number(corral.id_corral) === Number(formData.idCorral)
+                    )?.codigo || "Sin seleccionar"
+                  }
+                />
 
                   <ResumenItem
                     label="Sector"
                     value={
-                      sectoresOptions.find(
-                        (sector) =>
-                          Number(sector.id) === Number(formData.idSector),
-                      )?.codigo || "Sin seleccionar"
+                      sectoresFiltrados.find(
+                        (sector) => Number(sector.id_sector_corral) === Number(formData.idSector),
+                      )?.codigo_sector || "Sin seleccionar"
                     }
                   />
 

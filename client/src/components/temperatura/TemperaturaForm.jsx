@@ -40,8 +40,8 @@ function TemperaturaForm({
               <option value="">Selecciona un corral</option>
 
               {corralesOptions.map((corral) => (
-                <option key={corral.id} value={corral.id}>
-                  {corral.codigo} · {corral.ubicacion}
+                <option key={corral.id_corral} value={corral.id_corral}>
+                  {corral.codigo} - {corral.ubicacion}
                 </option>
               ))}
             </select>
@@ -70,8 +70,8 @@ function TemperaturaForm({
               </option>
 
               {sectoresFiltrados.map((sector) => (
-                <option key={sector.id} value={sector.id}>
-                  {sector.codigo} · {sector.descripcion}
+                <option key={sector.id_sector_corral} value={sector.id_sector_corral}>
+                  {sector.codigo_sector}
                 </option>
               ))}
             </select>

@@ -1,4 +1,6 @@
 import { Search, Egg, CalendarDays, Thermometer, Package } from "lucide-react";
+import { useEffect, useState } from "react";
+import { obtenerUltimaTemperaturaPorSector } from "../../services/temperaturas.service";
 
 function getStatusLabel(estado) {
   if (estado === "proximo") return "Próximo a Eclosión";
@@ -38,6 +40,29 @@ function NidoDetails({ selectedNido }) {
   const fechaDesove = nido?.fecha_hora_desove || "Sin fecha";
   const fechaSiembra = nido?.fecha_hora_siembra || "Sin fecha";
   const profundidad = nido?.profundidad_nido || "Sin dato";
+  const [temperaturaActual, setTemperaturaActual] = useState(null);
+
+  useEffect(() => {
+  const loadTemperatura = async () => {
+    try {
+      if (!nido?.id_sector_corral) return;
+
+      const data = await obtenerUltimaTemperaturaPorSector(
+        nido.id_sector_corral
+      );
+
+      if (data?.detalle_temperatura?.length > 0) {
+        setTemperaturaActual(
+          data.detalle_temperatura[0].temperatura
+        );
+      }
+    } catch (error) {
+      console.error("Error al cargar temperatura:", error);
+    }
+  };
+
+  loadTemperatura();
+}, [nido]);
 
 
   return (
@@ -183,7 +208,9 @@ function NidoDetails({ selectedNido }) {
                   </div>
 
                   <span className="text-sm font-bold text-[#10231F]">
-                    29.9°C
+                    {temperaturaActual
+                      ? `${temperaturaActual}°C`
+                      : "Sin datos"}
                   </span>
                 </div>
               </div>
