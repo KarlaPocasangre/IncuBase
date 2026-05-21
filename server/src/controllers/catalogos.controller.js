@@ -1,4 +1,4 @@
-const prisma = require("../config/prisma");
+const catalogosService = require("../services/catalogos.service");
 
 function serializeBigInt(data) {
   return JSON.parse(
@@ -10,16 +10,7 @@ function serializeBigInt(data) {
 
 const obtenerRoles = async (req, res) => {
   try {
-    const roles = await prisma.rol.findMany({
-      select: {
-        id_rol: true,
-        nombre_rol: true,
-        descripcion: true,
-      },
-      orderBy: {
-        id_rol: "asc",
-      },
-    });
+    const roles = await catalogosService.obtenerRoles();
 
     return res.json({
       ok: true,
@@ -37,16 +28,7 @@ const obtenerRoles = async (req, res) => {
 
 const obtenerEstadosUsuario = async (req, res) => {
   try {
-    const estadosUsuario = await prisma.estado_usuario.findMany({
-      select: {
-        id_estado_usuario: true,
-        nombre: true,
-        descripcion: true,
-      },
-      orderBy: {
-        id_estado_usuario: "asc",
-      },
-    });
+    const estadosUsuario = await catalogosService.obtenerEstadosUsuario();
 
     return res.json({
       ok: true,
@@ -62,7 +44,45 @@ const obtenerEstadosUsuario = async (req, res) => {
   }
 };
 
+const obtenerEspecies = async (req, res) => {
+  try {
+    const especies = await catalogosService.obtenerEspecies();
+
+    return res.json({
+      ok: true,
+      especies: serializeBigInt(especies),
+    });
+  } catch (error) {
+    console.error("Error al obtener especies:", error);
+
+    return res.status(500).json({
+      ok: false,
+      message: "Error al obtener las especies",
+    });
+  }
+};
+
+const obtenerTiposCorral = async (req, res) => {
+  try {
+    const tiposCorral = await catalogosService.obtenerTiposCorral();
+
+    return res.json({
+      ok: true,
+      tiposCorral: serializeBigInt(tiposCorral),
+    });
+  } catch (error) {
+    console.error("Error al obtener tipos de corral:", error);
+
+    return res.status(500).json({
+      ok: false,
+      message: "Error al obtener los tipos de corral",
+    });
+  }
+};
+
 module.exports = {
   obtenerRoles,
   obtenerEstadosUsuario,
+  obtenerEspecies,
+  obtenerTiposCorral,
 };

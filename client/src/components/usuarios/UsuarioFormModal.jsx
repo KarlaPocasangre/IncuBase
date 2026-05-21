@@ -39,6 +39,13 @@ function splitName(nombreCompleto = "") {
   };
 }
 
+function normalizeText(value) {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
 function validatePassword(password) {
   return {
     minLength: password.length >= 8,
@@ -55,7 +62,7 @@ function isPasswordValid(rules) {
 
 function getEstadoActivo(estadosUsuario) {
   return estadosUsuario.find(
-    (estado) => estado.nombre?.toLowerCase() === "activo",
+    (estado) => normalizeText(estado.nombre) === "activo",
   );
 }
 
@@ -156,7 +163,7 @@ function UsuarioFormModal({
       return;
     }
 
-    if (!form.id_estado_usuario) {
+    if (isEdit && !form.id_estado_usuario) {
       setFormError("Debes seleccionar un estado.");
       return;
     }
@@ -198,13 +205,16 @@ function UsuarioFormModal({
       email: form.email.trim(),
       telefono: form.telefono.trim(),
       id_rol: Number(form.id_rol),
-      id_estado_usuario: Number(form.id_estado_usuario),
       rol: selectedRol?.nombre_rol || "",
-      estado: selectedEstado?.nombre || "",
       fechaCreacion:
         currentUsuario?.fechaCreacion ||
         new Date().toISOString().slice(0, 16).replace("T", " "),
     };
+
+    if (isEdit) {
+      payload.id_estado_usuario = Number(form.id_estado_usuario);
+      payload.estado = selectedEstado?.nombre || "";
+    }
 
     if (!isEdit) {
       payload.password = form.password;
@@ -296,7 +306,7 @@ function UsuarioFormModal({
               <PasswordRules rules={passwordRules} />
             </Field>
 
-            <Field label="Confirmar Contraseña">
+            <Field label="Confirmar contraseña">
               <PasswordInput
                 name="confirmPassword"
                 value={form.confirmPassword}
@@ -322,7 +332,9 @@ function UsuarioFormModal({
           </>
         )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div
+          className={`grid grid-cols-1 gap-4 ${isEdit ? "sm:grid-cols-2" : ""}`}
+        >
           <Field label="Rol">
             <select
               name="id_rol"
@@ -341,7 +353,7 @@ function UsuarioFormModal({
             </select>
           </Field>
 
-          {(isEdit || estadosUsuario.length > 0) && (
+          {isEdit && (
             <Field label="Estado">
               <select
                 name="id_estado_usuario"
@@ -413,11 +425,7 @@ function UsuarioFormModal({
             type="submit"
             disabled={loading}
           >
-            {loading
-              ? "Guardando..."
-              : isEdit
-                ? "Modificar Usuario"
-                : "Agregar Usuario"}
+            {isEdit ? "Modificar" : "Guardar"}
           </ModalButton>
         </ModalActions>
       </form>
@@ -438,8 +446,6 @@ function Field({ label, children }) {
 }
 
 function PasswordInput({ name, value, placeholder, show, onToggle, onChange }) {
-  const Icon = show ? EyeOff : Eye;
-
   return (
     <div className="relative">
       <input
@@ -455,9 +461,9 @@ function PasswordInput({ name, value, placeholder, show, onToggle, onChange }) {
       <button
         type="button"
         onClick={onToggle}
-        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-500 transition hover:bg-slate-100 hover:text-[#0F6B3D]"
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-[#0F6B3D]"
       >
-        <Icon className="h-4 w-4" />
+        {show ? <EyeOff size={18} /> : <Eye size={18} />}
       </button>
     </div>
   );
@@ -465,36 +471,29 @@ function PasswordInput({ name, value, placeholder, show, onToggle, onChange }) {
 
 function PasswordRules({ rules }) {
   return (
-    <div className="mt-3 rounded-xl border border-[#DDEBE7] bg-[#F8FCFA] px-4 py-3">
-      <p className="mb-2 text-[12px] font-bold text-[#10231F]">
-        La contraseña debe contener:
-      </p>
-
-      <div className="space-y-1.5">
-        <RuleItem valid={rules.minLength} text="Al menos 8 caracteres" />
-        <RuleItem valid={rules.uppercase} text="Al menos una letra mayúscula" />
-        <RuleItem valid={rules.lowercase} text="Al menos una letra minúscula" />
-        <RuleItem valid={rules.number} text="Al menos un número" />
-        <RuleItem valid={rules.symbol} text="Al menos un signo o símbolo" />
-      </div>
+    <div className="mt-3 space-y-1.5 rounded-xl border border-[#DDEBE7] bg-[#F8FCFA] px-3 py-3">
+      <RuleItem valid={rules.minLength} text="Mínimo 8 caracteres" />
+      <RuleItem valid={rules.uppercase} text="Al menos una letra mayúscula" />
+      <RuleItem valid={rules.lowercase} text="Al menos una letra minúscula" />
+      <RuleItem valid={rules.number} text="Al menos un número" />
+      <RuleItem valid={rules.symbol} text="Al menos un símbolo" />
     </div>
   );
 }
 
 function RuleItem({ valid, text }) {
-  const Icon = valid ? CheckCircle2 : XCircle;
-
   return (
     <div
-      className={`flex items-center gap-2 text-[12px] font-medium transition ${
+      className={`flex items-center gap-2 text-[12px] font-medium ${
         valid ? "text-emerald-600" : "text-slate-400"
       }`}
     >
-      <Icon
-        className={`h-4 w-4 shrink-0 ${
-          valid ? "text-emerald-500" : "text-slate-300"
-        }`}
-      />
+      {valid ? (
+        <CheckCircle2 className="h-4 w-4 shrink-0" />
+      ) : (
+        <XCircle className="h-4 w-4 shrink-0" />
+      )}
+
       <span>{text}</span>
     </div>
   );

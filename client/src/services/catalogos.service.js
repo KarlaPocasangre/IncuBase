@@ -1,35 +1,49 @@
-const API_URL = "http://localhost:4000/api/catalogos";
+const API_URL = "http://localhost:4000/api";
 
-const handleResponse = async (response, errorMessage) => {
-  const contentType = response.headers.get("content-type");
+export const getRolesRequest = async () => {
+  const response = await fetch(`${API_URL}/catalogos/roles`);
 
-  if (!contentType || !contentType.includes("application/json")) {
-    throw new Error("El servidor no devolvió JSON.");
+  if (!response.ok) {
+    throw new Error("Error al obtener roles");
   }
 
   const data = await response.json();
 
-  if (!response.ok) {
-    throw new Error(data.message || errorMessage);
-  }
-
-  return data;
-};
-
-export const getRolesRequest = async () => {
-  const response = await fetch(`${API_URL}/roles`, {
-    method: "GET",
-    credentials: "include",
-  });
-
-  return handleResponse(response, "Error al obtener los roles");
+  return data.roles || [];
 };
 
 export const getEstadosUsuarioRequest = async () => {
-  const response = await fetch(`${API_URL}/estados-usuario`, {
-    method: "GET",
-    credentials: "include",
-  });
+  const response = await fetch(`${API_URL}/catalogos/estados-usuario`);
 
-  return handleResponse(response, "Error al obtener los estados de usuario");
+  if (!response.ok) {
+    throw new Error("Error al obtener estados de usuario");
+  }
+
+  const data = await response.json();
+
+  return data.estadosUsuario || [];
+};
+
+export const getEspeciesRequest = async () => {
+  const response = await fetch(`${API_URL}/catalogos/especies`);
+
+  if (!response.ok) {
+    throw new Error("Error al obtener especies");
+  }
+
+  const data = await response.json();
+
+  return data.especies || [];
+};
+
+export const getTiposCorralRequest = async () => {
+  const response = await fetch(`${API_URL}/catalogos/tipos-corral`);
+
+  if (!response.ok) {
+    throw new Error("Error al obtener tipos de corral");
+  }
+
+  const data = await response.json();
+
+  return data.tiposCorral || [];
 };

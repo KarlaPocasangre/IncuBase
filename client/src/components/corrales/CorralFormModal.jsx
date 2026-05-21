@@ -22,7 +22,7 @@ const initialForm = {
   codigo: "",
   ubicacion: "",
   fechaInstalacion: "",
-  tipo: "Corral Abierto",
+  idTipoCorral: "",
   estado: "Activo",
   observaciones: "",
 };
@@ -33,10 +33,18 @@ const inputClass =
 const textareaClass =
   "h-[104px] w-full resize-none rounded-lg border border-[#D7E4E1] bg-[#F8FCFA] p-4 text-[13px] text-slate-600 outline-none shadow-sm transition placeholder:text-slate-400 focus:border-[#2F9A78] focus:ring-2 focus:ring-[#2F9A78]/20";
 
-function CorralFormModal({ open, mode = "add", corral, onClose, onSave }) {
+function CorralFormModal({
+  open,
+  mode = "add",
+  corral,
+  onClose,
+  onSave,
+  tiposCorral = [],
+}) {
   const isEdit = mode === "edit";
   const [form, setForm] = useState(initialForm);
   const [errorFecha, setErrorFecha] = useState("");
+  const [errorTipo, setErrorTipo] = useState("");
 
   const currentDateTime = getCurrentDateTimeLocal();
 
@@ -46,17 +54,23 @@ function CorralFormModal({ open, mode = "add", corral, onClose, onSave }) {
         codigo: corral.codigo || "",
         ubicacion: corral.ubicacion || "",
         fechaInstalacion: formatDateForInput(corral.fechaInstalacion),
-        tipo: corral.tipo || "Corral Abierto",
+        idTipoCorral:
+          corral.idTipoCorral ||
+          corral.id_tipo_corral ||
+          corral.tipo_corral?.id_tipo_corral ||
+          "",
         estado: corral.estado || "Activo",
         observaciones: corral.observaciones || "",
       });
 
       setErrorFecha("");
+      setErrorTipo("");
     }
 
     if (open && !isEdit) {
       setForm(initialForm);
       setErrorFecha("");
+      setErrorTipo("");
     }
   }, [open, corral, isEdit]);
 
@@ -71,6 +85,14 @@ function CorralFormModal({ open, mode = "add", corral, onClose, onSave }) {
         setErrorFecha("La fecha de instalación no puede ser futura.");
       } else {
         setErrorFecha("");
+      }
+    }
+
+    if (name === "idTipoCorral") {
+      if (!value) {
+        setErrorTipo("Debes seleccionar el tipo de corral.");
+      } else {
+        setErrorTipo("");
       }
     }
 
@@ -96,10 +118,15 @@ function CorralFormModal({ open, mode = "add", corral, onClose, onSave }) {
       return;
     }
 
+    if (!form.idTipoCorral) {
+      setErrorTipo("Debes seleccionar el tipo de corral.");
+      return;
+    }
+
     const payload = {
       ubicacion: form.ubicacion,
       fechaInstalacion: form.fechaInstalacion.replace("T", " "),
-      tipo: form.tipo,
+      idTipoCorral: Number(form.idTipoCorral),
       observaciones: form.observaciones,
     };
 
@@ -110,6 +137,8 @@ function CorralFormModal({ open, mode = "add", corral, onClose, onSave }) {
 
     onSave(payload);
   };
+
+  const isSubmitDisabled = Boolean(errorFecha || errorTipo);
 
   return (
     <BaseModal
@@ -166,17 +195,34 @@ function CorralFormModal({ open, mode = "add", corral, onClose, onSave }) {
         <div
           className={`grid grid-cols-1 gap-7 ${isEdit ? "sm:grid-cols-2" : ""}`}
         >
-          <Field label="Tipo de Corral">
-            <select
-              name="tipo"
-              value={form.tipo}
-              onChange={handleChange}
-              className={inputClass}
-            >
-              <option>Corral Abierto</option>
-              <option>Corral Cerrado</option>
-            </select>
-          </Field>
+          <div>
+            <Field label="Tipo de Corral">
+              <select
+                name="idTipoCorral"
+                value={form.idTipoCorral}
+                onChange={handleChange}
+                className={inputClass}
+                required
+              >
+                <option value="">Selecciona el tipo de corral</option>
+
+                {tiposCorral.map((tipo) => (
+                  <option
+                    key={String(tipo.id_tipo_corral)}
+                    value={String(tipo.id_tipo_corral)}
+                  >
+                    {tipo.nombre}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            {errorTipo && (
+              <p className="mt-2 text-[12px] font-medium text-red-500">
+                {errorTipo}
+              </p>
+            )}
+          </div>
 
           {isEdit && (
             <Field label="Estado del Corral">
@@ -213,7 +259,7 @@ function CorralFormModal({ open, mode = "add", corral, onClose, onSave }) {
             variant={isEdit ? "update" : "add"}
             size="sm"
             type="submit"
-            disabled={Boolean(errorFecha)}
+            disabled={isSubmitDisabled}
           >
             {isEdit ? "Modificar" : "Guardar"}
           </ModalButton>

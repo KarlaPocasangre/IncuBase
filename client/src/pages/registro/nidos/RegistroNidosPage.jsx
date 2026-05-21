@@ -19,7 +19,19 @@ import {
   obtenerNidosPorCorral,
 } from "../../../services/nidos.service";
 
+import { getEspeciesRequest } from "../../../services/catalogos.service";
+
 import { buildNidoPayload } from "../../../utils/nidos.helpers";
+
+import { ACTIONS } from "../../../constants/actions";
+import { MODULES } from "../../../constants/modules";
+
+import {
+  showCrudSuccess,
+  showCrudError,
+  showInvalidDataAlert,
+  showLoadDataError,
+} from "../../../utils/alerts";
 
 const initialForm = {
   especie: "",
@@ -40,6 +52,7 @@ export default function RegistroNidosPage() {
 
   const [corrales, setCorrales] = useState([]);
   const [nidosCorral, setNidosCorral] = useState([]);
+  const [especies, setEspecies] = useState([]);
 
   const corralesActivos = useMemo(() => {
     return corrales.filter((corral) => {
@@ -75,10 +88,31 @@ export default function RegistroNidosPage() {
         }
       } catch (error) {
         console.error("Error al cargar corrales:", error);
+
+        showLoadDataError({
+          moduleName: "los corrales",
+        });
       }
     };
 
     loadCorrales();
+  }, []);
+
+  useEffect(() => {
+    const loadEspecies = async () => {
+      try {
+        const data = await getEspeciesRequest();
+        setEspecies(data);
+      } catch (error) {
+        console.error("Error al cargar especies:", error);
+
+        showLoadDataError({
+          moduleName: "las especies",
+        });
+      }
+    };
+
+    loadEspecies();
   }, []);
 
   useEffect(() => {
@@ -142,8 +176,24 @@ export default function RegistroNidosPage() {
 
   const guardarRegistro = async () => {
     try {
-      if (!form.corral || !form.posicion) {
-        console.error("Selecciona un corral y una posición");
+      if (!form.especie) {
+        showInvalidDataAlert({
+          text: "Debes seleccionar la especie del nido.",
+        });
+        return;
+      }
+
+      if (!form.corral) {
+        showInvalidDataAlert({
+          text: "Debes seleccionar un corral antes de registrar el nido.",
+        });
+        return;
+      }
+
+      if (!form.posicion) {
+        showInvalidDataAlert({
+          text: "Debes seleccionar una posición disponible para el nido.",
+        });
         return;
       }
 
@@ -152,9 +202,9 @@ export default function RegistroNidosPage() {
       );
 
       if (!corralSeleccionado) {
-        console.error(
-          "No se puede registrar un nido en un corral que no está activo.",
-        );
+        showInvalidDataAlert({
+          text: "Solo puedes registrar nidos en corrales activos.",
+        });
         return;
       }
 
@@ -163,15 +213,29 @@ export default function RegistroNidosPage() {
       await crearNido(payload);
 
       limpiarFormulario();
+
+      showCrudSuccess({
+        module: MODULES.NIDO,
+        action: ACTIONS.REGISTER,
+      });
     } catch (error) {
       console.error("Error al registrar nido:", error);
+
+      showCrudError({
+        module: MODULES.NIDO,
+        action: ACTIONS.REGISTER,
+      });
     }
   };
 
   return (
     <section className="space-y-5">
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.35fr_1fr]">
-        <RegistroNidoForm form={form} onChange={handleChange} />
+        <RegistroNidoForm
+          form={form}
+          onChange={handleChange}
+          especies={especies}
+        />
 
         {hayCorralesActivos ? (
           <SeleccionPosicionCard
@@ -191,17 +255,21 @@ export default function RegistroNidosPage() {
         )}
       </div>
 
-      <ResumenRegistroNido form={form} />
+      <ResumenRegistroNido form={form} especies={especies} />
 
       <ProtocoloCorral />
     </section>
   );
 }
 
-function ResumenRegistroNido({ form }) {
+function ResumenRegistroNido({ form, especies = [] }) {
   const posicionSeleccionada = form.posicion
     ? `${form.posicion.fila}${String(form.posicion.col).padStart(2, "0")}`
     : "Sin seleccionar";
+
+  const especieSeleccionada = especies.find(
+    (especie) => String(especie.id_especie) === String(form.especie),
+  );
 
   return (
     <section className="rounded-2xl border border-[#C9DDD8] bg-white p-5 shadow-sm">
@@ -223,7 +291,7 @@ function ResumenRegistroNido({ form }) {
         <ResumenItem
           icon={Shell}
           label="Especie"
-          value={form.especie || "Sin seleccionar"}
+          value={especieSeleccionada?.nombre_comun || "Sin seleccionar"}
         />
 
         <ResumenItem

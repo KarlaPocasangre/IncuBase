@@ -1,7 +1,17 @@
 import { ClipboardList } from "lucide-react";
 import DateTimeInput from "../common/DateTimeInput";
 
-export default function RegistroNidoForm({ form, onChange }) {
+function getCurrentDateTimeLocal() {
+  const now = new Date();
+
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+
+  return now.toISOString().slice(0, 16);
+}
+
+export default function RegistroNidoForm({ form, onChange, especies = [] }) {
+  const currentDateTime = getCurrentDateTimeLocal();
+
   return (
     <div className="rounded-2xl border border-[#BFD8D2] bg-white px-8 py-6 shadow-md">
       <div className="mb-6 flex items-start gap-3">
@@ -9,6 +19,7 @@ export default function RegistroNidoForm({ form, onChange }) {
 
         <div>
           <h2 className="text-lg font-bold text-[#111827]">Registro de nido</h2>
+
           <p className="text-sm text-[#6B7280]">
             Ingresa los datos de la nueva nidada
           </p>
@@ -21,13 +32,18 @@ export default function RegistroNidoForm({ form, onChange }) {
             className="select-base"
             value={form.especie}
             onChange={(event) => onChange("especie", event.target.value)}
+            required
           >
-            <option value="" disabled>
-              Selecciona la especie
-            </option>
-            <option value="Golfina">Golfina</option>
-            <option value="Carey">Carey</option>
-            <option value="Prieta">Prieta</option>
+            <option value="">Selecciona la especie</option>
+
+            {especies.map((especie) => (
+              <option
+                key={String(especie.id_especie)}
+                value={String(especie.id_especie)}
+              >
+                {especie.nombre_comun}
+              </option>
+            ))}
           </select>
         </Field>
 
@@ -63,7 +79,7 @@ export default function RegistroNidoForm({ form, onChange }) {
             />
           </Field>
 
-          <Field label="Ancho curvo (LCC)">
+          <Field label="Ancho curvo (ACC)">
             <input
               type="number"
               min="0"
@@ -117,6 +133,8 @@ export default function RegistroNidoForm({ form, onChange }) {
             name="fechaDesove"
             value={form.fechaDesove}
             onChange={(event) => onChange("fechaDesove", event.target.value)}
+            max={currentDateTime}
+            required
           />
 
           <DateTimeInput
@@ -124,6 +142,8 @@ export default function RegistroNidoForm({ form, onChange }) {
             name="fechaSiembra"
             value={form.fechaSiembra}
             onChange={(event) => onChange("fechaSiembra", event.target.value)}
+            max={currentDateTime}
+            required
           />
         </div>
       </div>
@@ -137,6 +157,7 @@ function Field({ label, children }) {
       <span className="mb-2 block text-sm font-semibold text-[#111827]">
         {label}
       </span>
+
       {children}
     </label>
   );

@@ -12,15 +12,26 @@ import {
 
 import { crearCorral, obtenerCorrales } from "../../services/corrales.service";
 import { obtenerNidosPorCorral } from "../../services/nidos.service";
+import { getTiposCorralRequest } from "../../services/catalogos.service";
 
 import CorralFormModal from "../../components/corrales/CorralFormModal";
 import EmptyCorralesState from "../../components/corrales/EmptyCorralesState";
 import NidoDetails from "../../components/nidos/NidoDetails";
 
+import { ACTIONS } from "../../constants/actions";
+import { MODULES } from "../../constants/modules";
+
+import {
+  showCrudError,
+  showCrudSuccess,
+  showLoadDataError,
+} from "../../utils/alerts";
+
 function CorralesNidosPage() {
   const [addOpen, setAddOpen] = useState(false);
 
   const [corrales, setCorrales] = useState([]);
+  const [tiposCorral, setTiposCorral] = useState([]);
   const [selectedCorral, setSelectedCorral] = useState("");
   const [nidosBackend, setNidosBackend] = useState([]);
   const [selectedNido, setSelectedNido] = useState(null);
@@ -60,6 +71,23 @@ function CorralesNidosPage() {
       }
     } catch (error) {
       console.error("Error al obtener corrales:", error);
+
+      showLoadDataError({
+        moduleName: "los corrales",
+      });
+    }
+  };
+
+  const loadTiposCorral = async () => {
+    try {
+      const data = await getTiposCorralRequest();
+      setTiposCorral(data);
+    } catch (error) {
+      console.error("Error al obtener tipos de corral:", error);
+
+      showLoadDataError({
+        moduleName: "los tipos de corral",
+      });
     }
   };
 
@@ -76,6 +104,7 @@ function CorralesNidosPage() {
 
   useEffect(() => {
     loadCorrales();
+    loadTiposCorral();
   }, []);
 
   useEffect(() => {
@@ -211,7 +240,7 @@ function CorralesNidosPage() {
       await crearCorral({
         ubicacion: newCorral.ubicacion,
         fechaInstalacion: newCorral.fechaInstalacion,
-        idTipoCorral: 1,
+        idTipoCorral: Number(newCorral.idTipoCorral),
         idEstadoCorral: 1,
         observaciones: newCorral.observaciones,
         creadoPor: 1,
@@ -219,8 +248,18 @@ function CorralesNidosPage() {
 
       await loadCorrales();
       setAddOpen(false);
+
+      showCrudSuccess({
+        module: MODULES.CORRAL,
+        action: ACTIONS.CREATE,
+      });
     } catch (error) {
       console.error("Error al crear corral:", error);
+
+      showCrudError({
+        module: MODULES.CORRAL,
+        action: ACTIONS.CREATE,
+      });
     }
   };
 
@@ -431,7 +470,7 @@ function CorralesNidosPage() {
                     <span
                       className={`mt-2 inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${getEstadoBadgeClass()}`}
                     >
-                      Estado: {selectedCorralData.estado}
+                      Estado: {selectedCorralData.estado || "Sin estado"}
                     </span>
                   )}
                 </div>
@@ -468,6 +507,7 @@ function CorralesNidosPage() {
         mode="add"
         onClose={handleCloseModal}
         onSave={handleSaveCorral}
+        tiposCorral={tiposCorral}
       />
     </div>
   );

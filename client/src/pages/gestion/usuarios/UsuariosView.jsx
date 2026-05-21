@@ -102,8 +102,8 @@ export default function GestionUsuariosPage() {
         getEstadosUsuarioRequest(),
       ]);
 
-      setRoles(rolesData.roles || []);
-      setEstadosUsuario(estadosData.estadosUsuario || []);
+      setRoles(Array.isArray(rolesData) ? rolesData : []);
+      setEstadosUsuario(Array.isArray(estadosData) ? estadosData : []);
     } catch (error) {
       console.error("Error al cargar catálogos:", error);
 
@@ -122,6 +122,17 @@ export default function GestionUsuariosPage() {
     try {
       setLoading(true);
 
+      const estadoActivo = estadosUsuario.find(
+        (estado) => normalizeText(estado.nombre) === "activo",
+      );
+
+      if (!estadoActivo) {
+        showInvalidDataAlert({
+          text: "No se encontró el estado Activo en el catálogo de usuarios.",
+        });
+        return;
+      }
+
       await createUsuarioRequest({
         nombre: formData.nombres,
         apellido: formData.apellidos,
@@ -129,7 +140,7 @@ export default function GestionUsuariosPage() {
         telefono: formData.telefono,
         password: formData.password,
         id_rol: formData.id_rol,
-        id_estado_usuario: formData.id_estado_usuario,
+        id_estado_usuario: estadoActivo.id_estado_usuario,
       });
 
       await cargarUsuarios();
@@ -161,7 +172,6 @@ export default function GestionUsuariosPage() {
       setLoading(false);
     }
   };
-
   const handleUpdateUsuario = async (formData) => {
     try {
       setLoading(true);
