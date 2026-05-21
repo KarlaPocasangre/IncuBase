@@ -97,6 +97,7 @@ const crearUsuario = async (req, res) => {
       password,
       id_rol,
       id_estado_usuario,
+      adminPassword,
     } = req.body;
 
     if (
@@ -111,6 +112,62 @@ const crearUsuario = async (req, res) => {
         ok: false,
         message: "Todos los campos obligatorios deben completarse",
       });
+    }
+
+    const rolSeleccionado = await prisma.rol.findUnique({
+      where: {
+        id_rol: BigInt(id_rol),
+      },
+    });
+
+    if (!rolSeleccionado) {
+      return res.status(404).json({
+        ok: false,
+        message: "El rol seleccionado no existe",
+      });
+    }
+
+    const nuevoUsuarioEsAdministrador =
+      normalizeText(rolSeleccionado.nombre_rol) === "administrador";
+
+    if (nuevoUsuarioEsAdministrador) {
+      const usuarioAutenticado = await getUsuarioAutenticadoCompleto(req);
+
+      if (!usuarioAutenticado) {
+        return res.status(401).json({
+          ok: false,
+          message: "No se pudo validar la sesión del usuario",
+        });
+      }
+
+      const rolAutenticado = normalizeText(usuarioAutenticado.rol?.nombre_rol);
+      const esAdminAutenticado = rolAutenticado === "administrador";
+
+      if (!esAdminAutenticado) {
+        return res.status(403).json({
+          ok: false,
+          message: "Solo un administrador puede crear usuarios administradores",
+        });
+      }
+
+      if (!adminPassword) {
+        return res.status(400).json({
+          ok: false,
+          message: "Debes ingresar la contraseña del administrador",
+        });
+      }
+
+      const passwordValida = await bcrypt.compare(
+        adminPassword,
+        usuarioAutenticado.password_hash,
+      );
+
+      if (!passwordValida) {
+        return res.status(401).json({
+          ok: false,
+          message: "Contraseña de administrador incorrecta",
+        });
+      }
     }
 
     const emailNormalizado = email.trim().toLowerCase();

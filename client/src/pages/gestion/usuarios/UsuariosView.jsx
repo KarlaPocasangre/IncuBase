@@ -133,6 +133,36 @@ export default function GestionUsuariosPage() {
         return;
       }
 
+      const rolSeleccionado = roles.find(
+        (rol) => Number(rol.id_rol) === Number(formData.id_rol),
+      );
+
+      if (!rolSeleccionado) {
+        showInvalidDataAlert({
+          text: "Debes seleccionar un rol válido para el usuario.",
+        });
+        return;
+      }
+
+      let adminPassword = "";
+
+      const nuevoUsuarioEsAdministrador =
+        normalizeText(rolSeleccionado.nombre_rol) === "administrador";
+
+      if (nuevoUsuarioEsAdministrador) {
+        const passwordResult = await showAdminPasswordConfirm({
+          title: "Autorizar creación de Administrador",
+          text: "Para crear un usuario con permisos de administrador, ingresa tu contraseña.",
+          confirmButtonText: "Autorizar creación",
+        });
+
+        if (!passwordResult.isConfirmed) {
+          return;
+        }
+
+        adminPassword = passwordResult.value;
+      }
+
       await createUsuarioRequest({
         nombre: formData.nombres,
         apellido: formData.apellidos,
@@ -141,6 +171,7 @@ export default function GestionUsuariosPage() {
         password: formData.password,
         id_rol: formData.id_rol,
         id_estado_usuario: estadoActivo.id_estado_usuario,
+        adminPassword,
       });
 
       await cargarUsuarios();
@@ -165,6 +196,28 @@ export default function GestionUsuariosPage() {
         return;
       }
 
+      if (
+        message.includes("contrasena") ||
+        message.includes("contraseña") ||
+        message.includes("password")
+      ) {
+        showInvalidDataAlert({
+          text: "La contraseña del administrador no es correcta.",
+        });
+        return;
+      }
+
+      if (
+        message.includes("permiso") ||
+        message.includes("autorizado") ||
+        message.includes("administrador")
+      ) {
+        showInvalidDataAlert({
+          text: "No tienes permisos para crear un usuario administrador.",
+        });
+        return;
+      }
+
       showRegisterError({
         module: MODULES.USUARIO,
       });
@@ -172,6 +225,7 @@ export default function GestionUsuariosPage() {
       setLoading(false);
     }
   };
+
   const handleUpdateUsuario = async (formData) => {
     try {
       setLoading(true);
