@@ -9,6 +9,31 @@ function getCurrentDateTimeLocal() {
   return now.toISOString().slice(0, 16);
 }
 
+function blockInvalidNumberKeys(event, { allowDecimals = true } = {}) {
+  const invalidKeys = ["-", "+", "e", "E"];
+
+  if (!allowDecimals) {
+    invalidKeys.push(".");
+  }
+
+  if (invalidKeys.includes(event.key)) {
+    event.preventDefault();
+  }
+}
+
+function blockInvalidPaste(event, { allowDecimals = true } = {}) {
+  const pastedValue = event.clipboardData.getData("text");
+
+  if (
+    pastedValue.includes("-") ||
+    pastedValue.includes("+") ||
+    pastedValue.toLowerCase().includes("e") ||
+    (!allowDecimals && pastedValue.includes("."))
+  ) {
+    event.preventDefault();
+  }
+}
+
 export default function RegistroNidoForm({ form, onChange, especies = [] }) {
   const currentDateTime = getCurrentDateTimeLocal();
 
@@ -72,8 +97,15 @@ export default function RegistroNidoForm({ form, onChange, especies = [] }) {
               type="number"
               min="0"
               step="0.1"
+              inputMode="decimal"
               className="input-base"
               value={form.largoCurvo}
+              onKeyDown={(event) =>
+                blockInvalidNumberKeys(event, { allowDecimals: true })
+              }
+              onPaste={(event) =>
+                blockInvalidPaste(event, { allowDecimals: true })
+              }
               onChange={(event) => onChange("largoCurvo", event.target.value)}
               placeholder="ej: 65.4"
             />
@@ -84,8 +116,15 @@ export default function RegistroNidoForm({ form, onChange, especies = [] }) {
               type="number"
               min="0"
               step="0.1"
+              inputMode="decimal"
               className="input-base"
               value={form.anchoCurvo}
+              onKeyDown={(event) =>
+                blockInvalidNumberKeys(event, { allowDecimals: true })
+              }
+              onPaste={(event) =>
+                blockInvalidPaste(event, { allowDecimals: true })
+              }
               onChange={(event) => onChange("anchoCurvo", event.target.value)}
               placeholder="ej: 58.2"
             />
@@ -105,8 +144,16 @@ export default function RegistroNidoForm({ form, onChange, especies = [] }) {
             <input
               type="number"
               min="1"
+              step="1"
+              inputMode="numeric"
               className="input-base"
               value={form.cantidadHuevos}
+              onKeyDown={(event) =>
+                blockInvalidNumberKeys(event, { allowDecimals: false })
+              }
+              onPaste={(event) =>
+                blockInvalidPaste(event, { allowDecimals: false })
+              }
               onChange={(event) =>
                 onChange("cantidadHuevos", event.target.value)
               }
@@ -119,8 +166,15 @@ export default function RegistroNidoForm({ form, onChange, especies = [] }) {
               type="number"
               min="1"
               step="0.1"
+              inputMode="decimal"
               className="input-base"
               value={form.profundidadNido}
+              onKeyDown={(event) =>
+                blockInvalidNumberKeys(event, { allowDecimals: true })
+              }
+              onPaste={(event) =>
+                blockInvalidPaste(event, { allowDecimals: true })
+              }
               onChange={(event) =>
                 onChange("profundidadNido", event.target.value)
               }

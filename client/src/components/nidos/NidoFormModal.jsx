@@ -42,9 +42,19 @@ const disabledInputClass =
 const textareaClass =
   "h-[104px] w-full resize-none rounded-lg border border-[#D7E4E1] bg-[#F8FCFA] p-4 text-[13px] text-slate-600 outline-none shadow-sm transition placeholder:text-slate-400 focus:border-[#2F9A78] focus:ring-2 focus:ring-[#2F9A78]/20";
 
+const numericFields = [
+  "cantidadHuevos",
+  "profundidadNido",
+  "largoCaparazon",
+  "anchoCaparazon",
+];
+
+const integerFields = ["cantidadHuevos"];
+
 function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
   const isEdit = mode === "edit";
   const [form, setForm] = useState(initialForm);
+  const [errors, setErrors] = useState({});
 
   useEffect(() => {
     if (open && nido && isEdit) {
@@ -66,15 +76,71 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
         registradoPor: nido.registradoPor || "",
         observaciones: nido.observaciones || "",
       });
+
+      setErrors({});
     }
 
     if (open && !isEdit) {
       setForm(initialForm);
+      setErrors({});
     }
   }, [open, nido, isEdit]);
 
+  const validateNumericField = (name, value) => {
+    if (!numericFields.includes(name)) return "";
+
+    if (value === "") {
+      if (name === "cantidadHuevos") {
+        return "La cantidad de huevos es obligatoria.";
+      }
+
+      if (name === "profundidadNido") {
+        return "La profundidad del nido es obligatoria.";
+      }
+
+      return "";
+    }
+
+    const numberValue = Number(value);
+
+    if (Number.isNaN(numberValue)) {
+      return "Ingresa un número válido.";
+    }
+
+    if (numberValue < 0) {
+      return "No se permiten números negativos.";
+    }
+
+    if (name === "cantidadHuevos" && numberValue <= 0) {
+      return "La cantidad de huevos debe ser mayor que cero.";
+    }
+
+    if (name === "profundidadNido" && numberValue <= 0) {
+      return "La profundidad del nido debe ser mayor que cero.";
+    }
+
+    if (integerFields.includes(name) && !Number.isInteger(numberValue)) {
+      return "La cantidad de huevos debe ser un número entero.";
+    }
+
+    return "";
+  };
+
   const handleChange = (event) => {
     const { name, value } = event.target;
+
+    if (numericFields.includes(name)) {
+      if (value.includes("-")) {
+        return;
+      }
+
+      const errorMessage = validateNumericField(name, value);
+
+      setErrors((prev) => ({
+        ...prev,
+        [name]: errorMessage,
+      }));
+    }
 
     setForm((prev) => {
       const nextForm = {
@@ -90,8 +156,34 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
     });
   };
 
+  const validateForm = () => {
+    const nextErrors = {};
+
+    numericFields.forEach((field) => {
+      const errorMessage = validateNumericField(field, form[field]);
+
+      if (errorMessage) {
+        nextErrors[field] = errorMessage;
+      }
+    });
+
+    const fechaDesove = new Date(form.fechaDesove);
+    const fechaSiembra = new Date(form.fechaSiembra);
+
+    if (form.fechaDesove && form.fechaSiembra && fechaSiembra < fechaDesove) {
+      nextErrors.fechaSiembra =
+        "La fecha de siembra no puede ser menor que la fecha de desove.";
+    }
+
+    setErrors(nextErrors);
+
+    return Object.keys(nextErrors).length === 0;
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
+
+    if (!validateForm()) return;
 
     onSave({
       ...nido,
@@ -106,6 +198,8 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
       fechaSiembra: formatDateForTable(form.fechaSiembra),
     });
   };
+
+  const isSubmitDisabled = Object.values(errors).some(Boolean);
 
   return (
     <BaseModal
@@ -182,6 +276,7 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
             <input
               type="number"
               min="1"
+              step="1"
               name="cantidadHuevos"
               value={form.cantidadHuevos}
               onChange={handleChange}
@@ -189,25 +284,33 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
               className={inputClass}
               required
             />
+
+            <ErrorMessage message={errors.cantidadHuevos} />
           </Field>
         </div>
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <DateTimeInput
-            label="Fecha y hora de desove"
-            name="fechaDesove"
-            value={form.fechaDesove}
-            onChange={handleChange}
-            required
-          />
+          <div>
+            <DateTimeInput
+              label="Fecha y hora de desove"
+              name="fechaDesove"
+              value={form.fechaDesove}
+              onChange={handleChange}
+              required
+            />
+          </div>
 
-          <DateTimeInput
-            label="Fecha y hora de siembra"
-            name="fechaSiembra"
-            value={form.fechaSiembra}
-            onChange={handleChange}
-            required
-          />
+          <div>
+            <DateTimeInput
+              label="Fecha y hora de siembra"
+              name="fechaSiembra"
+              value={form.fechaSiembra}
+              onChange={handleChange}
+              required
+            />
+
+            <ErrorMessage message={errors.fechaSiembra} />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-4">
@@ -239,12 +342,14 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
               className={inputClass}
               required
             />
+
+            <ErrorMessage message={errors.profundidadNido} />
           </Field>
 
           <Field label="Largo caparazón">
             <input
               type="number"
-              min="1"
+              min="0"
               step="0.01"
               name="largoCaparazon"
               value={form.largoCaparazon}
@@ -252,12 +357,14 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
               placeholder="cm"
               className={inputClass}
             />
+
+            <ErrorMessage message={errors.largoCaparazon} />
           </Field>
 
           <Field label="Ancho caparazón">
             <input
               type="number"
-              min="1"
+              min="0"
               step="0.01"
               name="anchoCaparazon"
               value={form.anchoCaparazon}
@@ -265,6 +372,8 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
               placeholder="cm"
               className={inputClass}
             />
+
+            <ErrorMessage message={errors.anchoCaparazon} />
           </Field>
         </div>
 
@@ -307,6 +416,7 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
             variant={isEdit ? "update" : "add"}
             size="sm"
             type="submit"
+            disabled={isSubmitDisabled}
           >
             {isEdit ? "Modificar" : "Guardar"}
           </ModalButton>
@@ -326,6 +436,12 @@ function Field({ label, children }) {
       {children}
     </label>
   );
+}
+
+function ErrorMessage({ message }) {
+  if (!message) return null;
+
+  return <p className="mt-2 text-[12px] font-medium text-red-500">{message}</p>;
 }
 
 export default NidoFormModal;

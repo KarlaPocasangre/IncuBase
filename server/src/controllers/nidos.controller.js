@@ -6,11 +6,16 @@ const obtenerNidosPorCorral = async (req, res) => {
 
     const nidos = await nidosService.obtenerNidosPorCorral(idCorral);
 
-    res.json(nidos);
+    return res.json({
+      ok: true,
+      message: "Nidos obtenidos correctamente",
+      nidos,
+    });
   } catch (error) {
-    console.error(error);
+    console.error("Error al obtener nidos del corral:", error);
 
-    res.status(error.statusCode || 500).json({
+    return res.status(error.statusCode || 500).json({
+      ok: false,
       message: error.message || "Error al obtener nidos del corral",
     });
   }
@@ -20,11 +25,16 @@ const crearNido = async (req, res) => {
   try {
     const nido = await nidosService.crearNido(req.body);
 
-    res.status(201).json(nido);
+    return res.status(201).json({
+      ok: true,
+      message: "Nido registrado correctamente",
+      nido,
+    });
   } catch (error) {
-    console.error(error);
+    console.error("Error al registrar nido:", error);
 
-    res.status(error.statusCode || 500).json({
+    return res.status(error.statusCode || 500).json({
+      ok: false,
       message: error.message || "Error al registrar nido",
     });
   }

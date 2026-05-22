@@ -46,6 +46,15 @@ const initialForm = {
   posicion: null,
 };
 
+const numericFields = [
+  "largoCurvo",
+  "anchoCurvo",
+  "cantidadHuevos",
+  "profundidadNido",
+];
+
+const integerFields = ["cantidadHuevos"];
+
 function normalizeText(value) {
   return String(value || "")
     .toLowerCase()
@@ -62,6 +71,46 @@ function getArrayResponse(data, key) {
   if (Array.isArray(data?.data?.[key])) return data.data[key];
 
   return [];
+}
+
+function validateNumericField(name, value) {
+  if (!numericFields.includes(name)) return "";
+
+  if (value === "") {
+    if (name === "cantidadHuevos") {
+      return "La cantidad de huevos es obligatoria.";
+    }
+
+    if (name === "profundidadNido") {
+      return "La profundidad del nido es obligatoria.";
+    }
+
+    return "";
+  }
+
+  const numberValue = Number(value);
+
+  if (Number.isNaN(numberValue)) {
+    return "Ingresa un número válido.";
+  }
+
+  if (numberValue < 0) {
+    return "No se permiten números negativos.";
+  }
+
+  if (name === "cantidadHuevos" && numberValue <= 0) {
+    return "La cantidad de huevos debe ser mayor que cero.";
+  }
+
+  if (name === "profundidadNido" && numberValue <= 0) {
+    return "La profundidad del nido debe ser mayor que cero.";
+  }
+
+  if (integerFields.includes(name) && !Number.isInteger(numberValue)) {
+    return "La cantidad de huevos debe ser un número entero.";
+  }
+
+  return "";
 }
 
 export default function RegistroNidosPage() {
@@ -195,6 +244,36 @@ export default function RegistroNidosPage() {
     }));
 
   const handleChange = (name, value) => {
+    if (numericFields.includes(name)) {
+      if (value === "") {
+        setForm((prev) => ({
+          ...prev,
+          [name]: "",
+        }));
+        return;
+      }
+
+      const stringValue = String(value);
+
+      if (
+        stringValue.includes("-") ||
+        stringValue.toLowerCase().includes("e") ||
+        stringValue.includes("+")
+      ) {
+        return;
+      }
+
+      const numberValue = Number(value);
+
+      if (Number.isNaN(numberValue) || numberValue < 0) {
+        return;
+      }
+
+      if (integerFields.includes(name) && !Number.isInteger(numberValue)) {
+        return;
+      }
+    }
+
     setForm((prev) => ({
       ...prev,
       [name]: value,
@@ -206,6 +285,71 @@ export default function RegistroNidosPage() {
     setForm(initialForm);
     setNidosCorral([]);
     setResetGridKey((prev) => prev + 1);
+  };
+
+  const validarDatosNumericos = () => {
+    for (const field of numericFields) {
+      const errorMessage = validateNumericField(field, form[field]);
+
+      if (errorMessage) {
+        const fieldLabels = {
+          largoCurvo: "largo curvo",
+          anchoCurvo: "ancho curvo",
+          cantidadHuevos: "cantidad de huevos",
+          profundidadNido: "profundidad del nido",
+        };
+
+        showInvalidDataAlert({
+          text: `${fieldLabels[field]}: ${errorMessage}`,
+        });
+
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  const validarFechas = () => {
+    if (!form.fechaDesove) {
+      showInvalidDataAlert({
+        text: "Debes ingresar la fecha y hora del desove.",
+      });
+      return false;
+    }
+
+    if (!form.fechaSiembra) {
+      showInvalidDataAlert({
+        text: "Debes ingresar la fecha y hora de la siembra.",
+      });
+      return false;
+    }
+
+    const fechaDesove = new Date(form.fechaDesove);
+    const fechaSiembra = new Date(form.fechaSiembra);
+
+    if (Number.isNaN(fechaDesove.getTime())) {
+      showInvalidDataAlert({
+        text: "La fecha de desove no es válida.",
+      });
+      return false;
+    }
+
+    if (Number.isNaN(fechaSiembra.getTime())) {
+      showInvalidDataAlert({
+        text: "La fecha de siembra no es válida.",
+      });
+      return false;
+    }
+
+    if (fechaSiembra < fechaDesove) {
+      showInvalidDataAlert({
+        text: "La fecha de siembra no puede ser menor que la fecha de desove.",
+      });
+      return false;
+    }
+
+    return true;
   };
 
   const guardarRegistro = async () => {
@@ -228,6 +372,14 @@ export default function RegistroNidosPage() {
         showInvalidDataAlert({
           text: "Debes seleccionar una posición disponible para el nido.",
         });
+        return;
+      }
+
+      if (!validarDatosNumericos()) {
+        return;
+      }
+
+      if (!validarFechas()) {
         return;
       }
 

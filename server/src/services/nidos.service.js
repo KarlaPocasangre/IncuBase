@@ -44,7 +44,145 @@ const getNumeroFila = (fila) => {
     F: 6,
   };
 
-  return filas[fila] || Number(fila);
+  return filas[String(fila).toUpperCase()] || Number(fila);
+};
+
+const toNumber = (value) => {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  return Number(value);
+};
+
+const validarNumeroPositivo = (value, fieldName) => {
+  const numberValue = toNumber(value);
+
+  if (numberValue === null || Number.isNaN(numberValue)) {
+    throw createError(
+      `${fieldName} es obligatorio y debe ser un número válido.`,
+    );
+  }
+
+  if (numberValue <= 0) {
+    throw createError(`${fieldName} debe ser mayor que cero.`);
+  }
+
+  return numberValue;
+};
+
+const validarEnteroPositivo = (value, fieldName) => {
+  const numberValue = validarNumeroPositivo(value, fieldName);
+
+  if (!Number.isInteger(numberValue)) {
+    throw createError(`${fieldName} debe ser un número entero.`);
+  }
+
+  return numberValue;
+};
+
+const validarNumeroOpcionalNoNegativo = (value, fieldName) => {
+  const numberValue = toNumber(value);
+
+  if (numberValue === null) {
+    return null;
+  }
+
+  if (Number.isNaN(numberValue)) {
+    throw createError(`${fieldName} debe ser un número válido.`);
+  }
+
+  if (numberValue < 0) {
+    throw createError(`${fieldName} no puede ser negativo.`);
+  }
+
+  return numberValue;
+};
+
+const validarFechaObligatoria = (value, fieldName) => {
+  if (!value) {
+    throw createError(`${fieldName} es obligatoria.`);
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    throw createError(`${fieldName} no es válida.`);
+  }
+
+  return date;
+};
+
+const validarDatosNido = (data) => {
+  if (!data.idEspecie) {
+    throw createError("Debes seleccionar la especie del nido.");
+  }
+
+  if (!data.idCorral) {
+    throw createError("Debes seleccionar un corral.");
+  }
+
+  if (!data.fila || !data.columna) {
+    throw createError("Debes seleccionar una posición para el nido.");
+  }
+
+  const filaNumero = getNumeroFila(data.fila);
+  const columnaNumero = Number(data.columna);
+
+  if (!Number.isInteger(filaNumero) || filaNumero <= 0) {
+    throw createError("La fila seleccionada no es válida.");
+  }
+
+  if (!Number.isInteger(columnaNumero) || columnaNumero <= 0) {
+    throw createError("La columna seleccionada no es válida.");
+  }
+
+  const cantidadHuevos = validarEnteroPositivo(
+    data.cantidadHuevos,
+    "La cantidad de huevos",
+  );
+
+  const profundidadNido = validarNumeroPositivo(
+    data.profundidadNido,
+    "La profundidad del nido",
+  );
+
+  const largoCaparazon = validarNumeroOpcionalNoNegativo(
+    data.largoCaparazon,
+    "El largo del caparazón",
+  );
+
+  const anchoCaparazon = validarNumeroOpcionalNoNegativo(
+    data.anchoCaparazon,
+    "El ancho del caparazón",
+  );
+
+  const fechaHoraDesove = validarFechaObligatoria(
+    data.fechaHoraDesove,
+    "La fecha y hora del desove",
+  );
+
+  const fechaHoraSiembra = validarFechaObligatoria(
+    data.fechaHoraSiembra,
+    "La fecha y hora de siembra",
+  );
+
+  if (fechaHoraSiembra < fechaHoraDesove) {
+    throw createError(
+      "La fecha de siembra no puede ser menor que la fecha de desove.",
+    );
+  }
+
+  return {
+    filaNumero,
+    columnaNumero,
+    cantidadHuevos,
+    profundidadNido,
+    largoCaparazon,
+    anchoCaparazon,
+    fechaHoraDesove,
+    fechaHoraSiembra,
+  };
 };
 
 const validarCorralActivo = async (idCorral) => {
@@ -89,28 +227,19 @@ const validarSectorDisponible = async (idSectorCorral) => {
 };
 
 const crearNido = async (data) => {
-  if (!data.idCorral) {
-    throw createError("Debes seleccionar un corral.", 400);
-  }
-
-  if (!data.fila || !data.columna) {
-    throw createError("Debes seleccionar una posición para el nido.", 400);
-  }
+  const datosValidados = validarDatosNido(data);
 
   await validarCorralActivo(data.idCorral);
 
-  const filaNumero = getNumeroFila(data.fila);
-  const columnaNumero = Number(data.columna);
-
-  const codigoSector = `C${data.idCorral}-${data.fila}-${String(
-    columnaNumero,
+  const codigoSector = `C${data.idCorral}-${String(data.fila).toUpperCase()}-${String(
+    datosValidados.columnaNumero,
   ).padStart(2, "0")}`;
 
   let sector = await prisma.sector_corral.findFirst({
     where: {
       id_corral: Number(data.idCorral),
-      fila: filaNumero,
-      columna: columnaNumero,
+      fila: datosValidados.filaNumero,
+      columna: datosValidados.columnaNumero,
     },
   });
 
@@ -118,8 +247,8 @@ const crearNido = async (data) => {
     sector = await prisma.sector_corral.create({
       data: {
         id_corral: Number(data.idCorral),
-        fila: filaNumero,
-        columna: columnaNumero,
+        fila: datosValidados.filaNumero,
+        columna: datosValidados.columnaNumero,
         codigo_sector: codigoSector,
       },
     });
@@ -134,17 +263,17 @@ const crearNido = async (data) => {
       registrado_por: Number(data.registradoPor || 1),
       id_sector_corral: Number(sector.id_sector_corral),
 
-      fecha_hora_desove: new Date(data.fechaHoraDesove),
-      fecha_hora_siembra: new Date(data.fechaHoraSiembra),
+      fecha_hora_desove: datosValidados.fechaHoraDesove,
+      fecha_hora_siembra: datosValidados.fechaHoraSiembra,
 
       procedencia_exacta: data.procedenciaExacta || null,
 
-      largo_caparazon: data.largoCaparazon ? Number(data.largoCaparazon) : null,
+      largo_caparazon: datosValidados.largoCaparazon,
+      ancho_caparazon: datosValidados.anchoCaparazon,
 
-      ancho_caparazon: data.anchoCaparazon ? Number(data.anchoCaparazon) : null,
+      profundidad_nido: datosValidados.profundidadNido,
+      cantidad_huevos: datosValidados.cantidadHuevos,
 
-      profundidad_nido: Number(data.profundidadNido),
-      cantidad_huevos: Number(data.cantidadHuevos),
       id_estado_nido: Number(data.idEstadoNido || 1),
     },
     include: {
