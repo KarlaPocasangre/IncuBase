@@ -34,6 +34,14 @@ const crearRegistroTemperatura = async (data) => {
     throw new Error('No se puede registrar temperatura para un nido finalizado')
   }
 
+  data.mediciones.forEach((medicion) => {
+    const temperatura = Number(medicion.temperatura)
+
+    if (temperatura < 0 || temperatura > 90) {
+      throw new Error('La temperatura debe estar entre 0°C y 90°C')
+    }
+  })
+
   const registro = await prisma.registro_temperatura.create({
     data: {
       id_sector_corral: Number(data.idSectorCorral),
