@@ -1,4 +1,6 @@
-import { Search, Egg, CalendarDays, Thermometer, Package } from "lucide-react";
+import { Egg, CalendarDays, Thermometer, Package } from "lucide-react";
+
+import ComboBox from "../common/ComboBox";
 
 function getStatusLabel(estado) {
   if (estado === "proximo") return "Próximo a Eclosión";
@@ -29,38 +31,95 @@ function getStatusClass(estado) {
   return "bg-emerald-100 text-emerald-600";
 }
 
-function NidoDetails({ selectedNido }) {
+function formatFecha(fecha) {
+  if (!fecha) return "Sin fecha";
 
+  const date = new Date(fecha);
+
+  if (Number.isNaN(date.getTime())) {
+    return fecha;
+  }
+
+  return date.toLocaleString("es-SV", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function calcularDiasIncubando(fechaSiembra) {
+  if (!fechaSiembra) return "Sin dato";
+
+  const fechaInicio = new Date(fechaSiembra);
+  const fechaActual = new Date();
+
+  if (Number.isNaN(fechaInicio.getTime())) {
+    return "Sin dato";
+  }
+
+  const diferenciaMs = fechaActual.getTime() - fechaInicio.getTime();
+
+  if (diferenciaMs < 0) {
+    return "0 días";
+  }
+
+  const dias = Math.floor(diferenciaMs / (1000 * 60 * 60 * 24));
+
+  if (dias === 1) {
+    return "1 día";
+  }
+
+  return `${dias} días`;
+}
+
+function NidoDetails({
+  selectedNido,
+  searchValue = "",
+  searchOptions = [],
+  onSearchChange = () => {},
+  onSearchSubmit = () => {},
+}) {
   const nido = selectedNido?.data;
 
   const especie = nido?.especie?.nombre_comun || "Sin especie";
-  const huevos = nido?.cantidad_huevos || "Sin dato";
-  const fechaDesove = nido?.fecha_hora_desove || "Sin fecha";
-  const fechaSiembra = nido?.fecha_hora_siembra || "Sin fecha";
-  const profundidad = nido?.profundidad_nido || "Sin dato";
-
+  const huevos = nido?.cantidad_huevos ?? "Sin dato";
+  const fechaDesove = nido?.fecha_hora_desove || "";
+  const fechaSiembra = nido?.fecha_hora_siembra || "";
+  const profundidad = nido?.profundidad_nido ?? "Sin dato";
+  const codigoNido = nido?.codigo_nido || "Sin código";
+  const diasIncubando = calcularDiasIncubando(fechaSiembra);
 
   return (
     <section className="rounded-2xl border border-[#CFE0DC] bg-white p-6 shadow-sm">
-      {/* HEADER */}
       <div>
         <h2 className="text-lg font-bold text-[#10231F]">Detalles del nido</h2>
 
         <p className="text-sm text-slate-500">Selecciona un nido</p>
       </div>
 
-      {/* SEARCH */}
-      <div className="relative mt-5">
-        <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" />
-
-        <input
-          type="text"
-          placeholder="Buscar por codigo del nido o corral..."
-          className="h-12 w-full rounded-lg border border-[#D7E4E1] bg-white pl-11 pr-4 text-sm outline-none"
+      <div className="mt-5 flex gap-2">
+        <ComboBox
+          options={searchOptions}
+          value={searchValue}
+          onChange={(value) => {
+            onSearchChange(value);
+            onSearchSubmit(value);
+          }}
+          placeholder="Buscar por código del nido o corral..."
+          className="w-full"
         />
+
+        <button
+          type="button"
+          onClick={() => onSearchSubmit(searchValue)}
+          className="h-12 rounded-lg bg-[#0F6B3D] px-4 text-sm font-bold text-white transition hover:bg-[#0B5631]"
+        >
+          Buscar
+        </button>
       </div>
 
-      {/* EMPTY */}
       {!selectedNido ? (
         <div className="flex min-h-[350px] flex-col items-center justify-center text-center">
           <Egg className="h-14 w-14 text-slate-400" />
@@ -71,7 +130,6 @@ function NidoDetails({ selectedNido }) {
         </div>
       ) : (
         <div className="mt-4">
-          {/* TAGS */}
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <span
               className={`rounded-lg px-3 py-1 text-sm font-bold ${getStatusClass(
@@ -82,59 +140,59 @@ function NidoDetails({ selectedNido }) {
             </span>
 
             <span className="rounded-lg border border-[#CFE0DC] bg-white px-4 py-1 text-sm text-[#10231F]">
-              {selectedNido.estado === "exhumado" ? "Carey" : especie}
+              {especie}
             </span>
 
             <span className="rounded-lg border border-[#CFE0DC] bg-white px-4 py-1 text-sm text-[#10231F]">
               {selectedNido.row}-{selectedNido.col}
             </span>
+
+            <span className="rounded-lg border border-[#CFE0DC] bg-white px-4 py-1 text-sm font-semibold text-[#10231F]">
+              {codigoNido}
+            </span>
           </div>
 
-          {/* EXHUMADO */}
           {selectedNido.estado === "exhumado" ? (
             <div className="rounded-xl bg-[#EEF5F2] p-5">
               <div className="flex items-center gap-3 text-slate-500">
                 <CalendarDays className="h-5 w-5" />
 
-                <span>Fecha y hora de Exhumacion</span>
+                <span>Fecha y hora de Exhumación</span>
               </div>
 
               <p className="mt-6 text-center text-lg font-bold text-[#10231F]">
-                {fechaSiembra} 
+                {formatFecha(fechaSiembra)}
               </p>
             </div>
           ) : selectedNido.estado === "eclosionado" ? (
             <>
               <div className="mt-5 rounded-xl bg-[#EEF5F2] px-5 py-5">
-                {/* FECHA ECLOSION */}
                 <div className="flex items-start gap-4">
                   <CalendarDays className="mt-1 h-5 w-5 text-slate-500" />
 
                   <div>
                     <p className="text-sm text-slate-500">
-                      Fecha y hora de Eclosion
+                      Fecha y hora de Eclosión
                     </p>
 
                     <p className="mt-1 text-[15px] font-bold text-[#10231F]">
-                      {fechaSiembra}
+                      {formatFecha(fechaSiembra)}
                     </p>
                   </div>
                 </div>
 
-                {/* DIVIDER */}
                 <div className="my-5 h-px bg-[#DCE7E2]" />
 
-                {/* FECHA LIBERACION */}
                 <div className="flex items-start gap-4">
                   <CalendarDays className="mt-1 h-5 w-5 text-slate-500" />
 
                   <div>
                     <p className="text-sm text-slate-500">
-                      Fecha y hora de Liberacion
+                      Fecha y hora de Liberación
                     </p>
 
                     <p className="mt-1 text-[15px] font-bold text-[#10231F]">
-                     {fechaSiembra}
+                      {formatFecha(fechaSiembra)}
                     </p>
                   </div>
                 </div>
@@ -145,99 +203,46 @@ function NidoDetails({ selectedNido }) {
                 className="mt-5 flex h-11 w-full items-center justify-center gap-3 rounded-xl bg-[#087A45] text-sm font-bold text-white hover:bg-[#06643A]"
               >
                 <Package className="h-5 w-5" />
-                Registrar Exhumacion
+                Registrar Exhumación
               </button>
             </>
-          ) : selectedNido.estado === "ocupado" ? (
+          ) : selectedNido.estado === "ocupado" ||
+            selectedNido.estado === "proximo" ? (
             <>
-              {/* INFO CARD */}
               <div className="rounded-xl bg-[#EEF5F2] px-4 py-3">
-                {/* HUEVOS */}
-                <div className="flex items-center justify-between py-1.5">
-                  <div className="flex items-center gap-3 text-slate-500">
-                    <Egg className="h-5 w-5" />
+                <InfoRow icon={Egg} label="Huevos" value={huevos} />
 
-                    <span className="text-sm">Huevos</span>
-                  </div>
+                <InfoRow
+                  icon={CalendarDays}
+                  label="Días incubando"
+                  value={diasIncubando}
+                />
 
-                  <span className="text-sm font-bold text-[#10231F]">{huevos}</span>
-                </div>
+                <InfoRow
+                  icon={Thermometer}
+                  label="Temperatura"
+                  value="29.9°C"
+                />
 
-                {/* DIAS */}
-                <div className="flex items-center justify-between py-1.5">
-                  <div className="flex items-center gap-3 text-slate-500">
-                    <CalendarDays className="h-5 w-5" />
+                <InfoRow
+                  icon={Package}
+                  label="Profundidad"
+                  value={`${profundidad} cm`}
+                />
 
-                    <span className="text-sm">Días Incubando</span>
-                  </div>
+                <InfoRow
+                  icon={CalendarDays}
+                  label="Fecha de desove"
+                  value={formatFecha(fechaDesove)}
+                />
 
-                  <span className="text-sm font-bold text-[#10231F]">29</span>
-                </div>
-
-                {/* TEMPERATURA */}
-                <div className="flex items-center justify-between py-1.5">
-                  <div className="flex items-center gap-3 text-slate-500">
-                    <Thermometer className="h-5 w-5" />
-
-                    <span className="text-sm">Temperatura</span>
-                  </div>
-
-                  <span className="text-sm font-bold text-[#10231F]">
-                    29.9°C
-                  </span>
-                </div>
+                <InfoRow
+                  icon={CalendarDays}
+                  label="Fecha de siembra"
+                  value={formatFecha(fechaSiembra)}
+                />
               </div>
 
-              {/* BOTON */}
-              <button
-                type="button"
-                className="mt-4 flex h-9 w-full items-center justify-center gap-3 rounded-lg border border-[#CFE0DC] bg-[#F8FCFA] text-sm font-medium text-[#10231F] hover:bg-[#EEF5F2]"
-              >
-                <Thermometer className="h-5 w-5" />
-                Registrar Temperatura
-              </button>
-            </>
-          ) : selectedNido.estado === "proximo" ? (
-            <>
-              {/* INFO CARD */}
-              <div className="rounded-xl bg-[#EEF5F2] px-4 py-3">
-                {/* HUEVOS */}
-                <div className="flex items-center justify-between py-1.5">
-                  <div className="flex items-center gap-3 text-slate-500">
-                    <Egg className="h-5 w-5" />
-
-                    <span className="text-sm">Huevos</span>
-                  </div>
-
-                  <span className="text-sm font-bold text-[#10231F]">{huevos}</span>
-                </div>
-
-                {/* DIAS */}
-                <div className="flex items-center justify-between py-1.5">
-                  <div className="flex items-center gap-3 text-slate-500">
-                    <CalendarDays className="h-5 w-5" />
-
-                    <span className="text-sm">Días Incubando</span>
-                  </div>
-
-                  <span className="text-sm font-bold text-[#10231F]">29</span>
-                </div>
-
-                {/* TEMPERATURA */}
-                <div className="flex items-center justify-between py-1.5">
-                  <div className="flex items-center gap-3 text-slate-500">
-                    <Thermometer className="h-5 w-5" />
-
-                    <span className="text-sm">Temperatura</span>
-                  </div>
-
-                  <span className="text-sm font-bold text-[#10231F]">
-                    29.9°C
-                  </span>
-                </div>
-              </div>
-
-              {/* TEMPERATURA */}
               <button
                 type="button"
                 className="mt-4 flex h-9 w-full items-center justify-center gap-3 rounded-lg border border-[#CFE0DC] bg-[#F8FCFA] text-sm font-medium text-[#10231F] hover:bg-[#EEF5F2]"
@@ -246,19 +251,36 @@ function NidoDetails({ selectedNido }) {
                 Registrar Temperatura
               </button>
 
-              {/* NACIMIENTO */}
-              <button
-                type="button"
-                className="mt-3 flex h-10 w-full items-center justify-center gap-3 rounded-lg bg-[#087A45] text-sm font-bold text-white hover:bg-[#06643A]"
-              >
-                <Egg className="h-5 w-5" />
-                Registrar Nacimiento
-              </button>
+              {selectedNido.estado === "proximo" && (
+                <button
+                  type="button"
+                  className="mt-3 flex h-10 w-full items-center justify-center gap-3 rounded-lg bg-[#087A45] text-sm font-bold text-white hover:bg-[#06643A]"
+                >
+                  <Egg className="h-5 w-5" />
+                  Registrar Nacimiento
+                </button>
+              )}
             </>
           ) : null}
         </div>
       )}
     </section>
+  );
+}
+
+function InfoRow({ icon: Icon, label, value }) {
+  return (
+    <div className="flex items-center justify-between py-1.5">
+      <div className="flex items-center gap-3 text-slate-500">
+        <Icon className="h-5 w-5" />
+
+        <span className="text-sm">{label}</span>
+      </div>
+
+      <span className="max-w-[180px] truncate text-right text-sm font-bold text-[#10231F]">
+        {value}
+      </span>
+    </div>
   );
 }
 

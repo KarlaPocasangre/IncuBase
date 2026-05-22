@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Plus,
   Egg,
@@ -11,7 +11,11 @@ import {
 } from "lucide-react";
 
 import { crearCorral, obtenerCorrales } from "../../services/corrales.service";
-import { obtenerNidosPorCorral } from "../../services/nidos.service";
+import {
+  buscarNidoPorCodigo,
+  obtenerNidos,
+  obtenerNidosPorCorral,
+} from "../../services/nidos.service";
 import { getTiposCorralRequest } from "../../services/catalogos.service";
 
 import CorralFormModal from "../../components/corrales/CorralFormModal";
@@ -25,6 +29,7 @@ import {
   showCrudError,
   showCrudSuccess,
   showLoadDataError,
+  showInvalidDataAlert,
 } from "../../utils/alerts";
 
 function normalizeText(value) {
@@ -35,14 +40,28 @@ function normalizeText(value) {
     .trim();
 }
 
+function getArrayResponse(data, key) {
+  if (Array.isArray(data)) return data;
+
+  if (Array.isArray(data?.[key])) return data[key];
+
+  if (Array.isArray(data?.data?.[key])) return data.data[key];
+
+  return [];
+}
+
 function CorralesNidosPage() {
   const [addOpen, setAddOpen] = useState(false);
 
   const [corrales, setCorrales] = useState([]);
   const [tiposCorral, setTiposCorral] = useState([]);
+
   const [selectedCorral, setSelectedCorral] = useState("");
   const [nidosBackend, setNidosBackend] = useState([]);
+  const [todosLosNidos, setTodosLosNidos] = useState([]);
+
   const [selectedNido, setSelectedNido] = useState(null);
+  const [searchValue, setSearchValue] = useState("");
 
   const rows = ["A", "B", "C", "D", "E", "F"];
   const cols = ["01", "02", "03", "04", "05", "06", "07", "08"];
@@ -69,9 +88,7 @@ function CorralesNidosPage() {
     try {
       const data = await obtenerCorrales();
 
-      const corralesData = Array.isArray(data)
-        ? data
-        : data?.corrales || data?.data?.corrales || [];
+      const corralesData = getArrayResponse(data, "corrales");
 
       setCorrales(corralesData);
 
@@ -90,6 +107,7 @@ function CorralesNidosPage() {
       } else {
         setSelectedCorral("");
         setNidosBackend([]);
+        setTodosLosNidos([]);
         setSelectedNido(null);
       }
     } catch (error) {
@@ -105,9 +123,7 @@ function CorralesNidosPage() {
     try {
       const data = await getTiposCorralRequest();
 
-      const tiposData = Array.isArray(data)
-        ? data
-        : data?.tiposCorral || data?.data?.tiposCorral || [];
+      const tiposData = getArrayResponse(data, "tiposCorral");
 
       setTiposCorral(tiposData);
     } catch (error) {
@@ -119,27 +135,47 @@ function CorralesNidosPage() {
     }
   };
 
-  const loadNidos = async (idCorral) => {
+  const loadTodosLosNidos = async () => {
+    try {
+      const data = await obtenerNidos();
+
+      const nidosData = getArrayResponse(data, "nidos");
+
+      setTodosLosNidos(nidosData);
+    } catch (error) {
+      console.error("Error al obtener todos los nidos:", error);
+
+      setTodosLosNidos([]);
+    }
+  };
+
+  const loadNidos = async (idCorral, options = {}) => {
     try {
       const data = await obtenerNidosPorCorral(idCorral);
 
-      const nidosData = Array.isArray(data)
-        ? data
-        : data?.nidos || data?.data?.nidos || [];
+      const nidosData = getArrayResponse(data, "nidos");
 
       setNidosBackend(nidosData);
-      setSelectedNido(null);
+
+      if (!options.keepSelected) {
+        setSelectedNido(null);
+      }
+
+      return nidosData;
     } catch (error) {
       console.error("Error al obtener nidos:", error);
 
       setNidosBackend([]);
       setSelectedNido(null);
+
+      return [];
     }
   };
 
   useEffect(() => {
     loadCorrales();
     loadTiposCorral();
+    loadTodosLosNidos();
   }, []);
 
   useEffect(() => {
@@ -204,6 +240,98 @@ function CorralesNidosPage() {
     };
   });
 
+  const searchOptions = useMemo(() => {
+    const codigosCorrales = corrales
+      .map((corral) => corral.codigo)
+      .filter(Boolean);
+
+    const codigosNidos = todosLosNidos
+      .map((nido) => nido.codigo_nido)
+      .filter(Boolean);
+
+    return [...new Set([...codigosCorrales, ...codigosNidos])];
+  }, [corrales, todosLosNidos]);
+
+  const findCorralByCode = (value) => {
+    const search = normalizeText(value);
+
+    return corrales.find((corral) => {
+      const codigo = normalizeText(corral.codigo);
+
+      return codigo === search || codigo.includes(search);
+    });
+  };
+
+  const selectNidoInGrid = async (nido) => {
+    const idCorral =
+      nido.sector_corral?.id_corral ||
+      nido.sector_corral?.corral?.id_corral ||
+      nido.id_corral;
+
+    if (!idCorral) {
+      showInvalidDataAlert({
+        text: "El nido encontrado no tiene un corral asociado.",
+      });
+      return;
+    }
+
+    setSelectedCorral(String(idCorral));
+
+    const nidosDelCorral = await loadNidos(idCorral, {
+      keepSelected: true,
+    });
+
+    const nidoEncontrado =
+      nidosDelCorral.find(
+        (item) => String(item.id_nido) === String(nido.id_nido),
+      ) || nido;
+
+    const fila = getFilaLetra(nidoEncontrado.sector_corral?.fila);
+    const col = String(nidoEncontrado.sector_corral?.columna).padStart(2, "0");
+    const estado = normalizeEstadoNido(nidoEncontrado.estado_nido?.nombre);
+
+    setSelectedNido({
+      row: fila,
+      col,
+      estado,
+      data: nidoEncontrado,
+    });
+  };
+
+  const handleSearchSubmit = async (customValue) => {
+    const value = String(customValue || searchValue).trim();
+
+    if (!value) {
+      return;
+    }
+
+    const corralEncontrado = findCorralByCode(value);
+
+    if (corralEncontrado) {
+      setSearchValue(corralEncontrado.codigo);
+      setSelectedCorral(String(corralEncontrado.id_corral));
+      setSelectedNido(null);
+      return;
+    }
+
+    try {
+      const response = await buscarNidoPorCodigo(value);
+      const nido = response.nido || response.data?.nido || response;
+
+      setSearchValue(nido.codigo_nido || value);
+
+      await selectNidoInGrid(nido);
+    } catch (error) {
+      console.error("No se encontró corral o nido:", error);
+
+      setSelectedNido(null);
+
+      showInvalidDataAlert({
+        text: "No se encontró un corral o nido con ese código.",
+      });
+    }
+  };
+
   const stats = [
     {
       title: "Total Corrales",
@@ -213,7 +341,7 @@ function CorralesNidosPage() {
     },
     {
       title: "Total Nidos",
-      value: nidosBackend.length,
+      value: todosLosNidos.length,
       icon: Egg,
       iconColor: "text-[#7BBFA8]",
     },
@@ -284,6 +412,8 @@ function CorralesNidosPage() {
       });
 
       await loadCorrales();
+      await loadTodosLosNidos();
+
       setAddOpen(false);
 
       showCrudSuccess({
@@ -517,8 +647,8 @@ function CorralesNidosPage() {
 
                 <select
                   value={selectedCorral}
-                  onChange={(e) => {
-                    setSelectedCorral(e.target.value);
+                  onChange={(event) => {
+                    setSelectedCorral(event.target.value);
                     setSelectedNido(null);
                   }}
                   className="h-[48px] w-full rounded-xl border border-[#D7E4E1] bg-white px-4 text-sm text-slate-600 outline-none transition focus:border-[#0F6B3D] focus:ring-4 focus:ring-[#0F6B3D]/10 sm:w-[260px]"
@@ -538,7 +668,13 @@ function CorralesNidosPage() {
         </section>
 
         <div className="min-w-0">
-          <NidoDetails selectedNido={selectedNido} />
+          <NidoDetails
+            selectedNido={selectedNido}
+            searchValue={searchValue}
+            searchOptions={searchOptions}
+            onSearchChange={setSearchValue}
+            onSearchSubmit={handleSearchSubmit}
+          />
         </div>
       </div>
 

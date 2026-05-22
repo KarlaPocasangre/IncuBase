@@ -286,7 +286,63 @@ const crearNido = async (data) => {
   return serializeBigInt(nido);
 };
 
+const buscarNidoPorCodigo = async (codigoNido) => {
+  if (!codigoNido) {
+    throw createError("Debes ingresar un código de nido.", 400);
+  }
+
+  const nido = await prisma.nido.findFirst({
+    where: {
+      codigo_nido: {
+        equals: codigoNido,
+        mode: "insensitive",
+      },
+    },
+    include: {
+      estado_nido: true,
+      especie: true,
+      sector_corral: {
+        include: {
+          corral: {
+            include: {
+              estado_corral: true,
+              tipo_corral: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!nido) {
+    throw createError("No se encontró un nido con ese código.", 404);
+  }
+
+  return serializeBigInt(nido);
+};
+
+const obtenerNidos = async () => {
+  const nidos = await prisma.nido.findMany({
+    include: {
+      estado_nido: true,
+      especie: true,
+      sector_corral: {
+        include: {
+          corral: true,
+        },
+      },
+    },
+    orderBy: {
+      id_nido: "asc",
+    },
+  });
+
+  return serializeBigInt(nidos);
+};
+
 module.exports = {
+  obtenerNidos,
   obtenerNidosPorCorral,
   crearNido,
+  buscarNidoPorCodigo,
 };

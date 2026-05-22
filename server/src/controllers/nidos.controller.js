@@ -40,7 +40,48 @@ const crearNido = async (req, res) => {
   }
 };
 
+const buscarNidoPorCodigo = async (req, res) => {
+  try {
+    const { codigo } = req.query;
+
+    const nido = await nidosService.buscarNidoPorCodigo(codigo);
+
+    return res.json({
+      ok: true,
+      message: "Nido encontrado correctamente",
+      nido,
+    });
+  } catch (error) {
+    console.error("Error al buscar nido:", error);
+
+    return res.status(error.statusCode || 500).json({
+      ok: false,
+      message: error.message || "Error al buscar el nido",
+    });
+  }
+};
+const obtenerNidos = async (req, res) => {
+  try {
+    const nidos = await nidosService.obtenerNidos();
+
+    return res.json({
+      ok: true,
+      message: "Nidos obtenidos correctamente",
+      nidos,
+    });
+  } catch (error) {
+    console.error("Error al obtener nidos:", error);
+
+    return res.status(error.statusCode || 500).json({
+      ok: false,
+      message: error.message || "Error al obtener nidos",
+    });
+  }
+};
+
 module.exports = {
   obtenerNidosPorCorral,
   crearNido,
+  buscarNidoPorCodigo,
+  obtenerNidos,
 };
