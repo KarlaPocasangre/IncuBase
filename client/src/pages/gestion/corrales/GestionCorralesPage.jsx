@@ -61,6 +61,23 @@ function mapCorralToRow(corral) {
   const fechaInstalacion =
     corral.fechaInstalacion || corral.fecha_instalacion || "";
 
+  const fechaCreacion = corral.fechaCreacion || corral.fecha_creacion || "";
+
+  const usuario =
+    corral.usuario ||
+    corral.raw?.usuario ||
+    corral.creador ||
+    corral.creado_por_usuario ||
+    null;
+
+  const creadoPor =
+    corral.creadoPorNombre ||
+    corral.creadoPor ||
+    (usuario
+      ? `${usuario.nombre || ""} ${usuario.apellido || ""}`.trim()
+      : "") ||
+    "Sin usuario";
+
   return {
     id: corral.id_corral || corral.id,
     id_corral: corral.id_corral || corral.id,
@@ -76,12 +93,18 @@ function mapCorralToRow(corral) {
     fechaInstalacion: formatFecha(fechaInstalacion),
     fechaInstalacionRaw: fechaInstalacion,
 
+    fechaCreacion: fechaCreacion ? formatFecha(fechaCreacion) : "Sin fecha",
+    fechaCreacionRaw: fechaCreacion,
+
     observaciones: corral.observaciones || "Sin observaciones",
 
     idTipoCorral: corral.idTipoCorral || corral.id_tipo_corral,
     idEstadoCorral: corral.idEstadoCorral || corral.id_estado_corral,
 
-    creadoPor: corral.creadoPor || corral.creado_por || "Sin usuario",
+    creadoPor,
+    creadoPorId: corral.creado_por || corral.creadoPorId || null,
+
+    usuario,
 
     raw: corral,
   };
