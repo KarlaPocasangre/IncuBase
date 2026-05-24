@@ -60,6 +60,7 @@ const buscarNidoPorCodigo = async (req, res) => {
     });
   }
 };
+
 const obtenerNidos = async (req, res) => {
   try {
     const nidos = await nidosService.obtenerNidos();
@@ -79,9 +80,30 @@ const obtenerNidos = async (req, res) => {
   }
 };
 
+const eliminarNido = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    await nidosService.eliminarNido(id);
+
+    return res.json({
+      ok: true,
+      message: "Nido eliminado correctamente",
+    });
+  } catch (error) {
+    console.error("Error al eliminar nido:", error);
+
+    return res.status(error.statusCode || 500).json({
+      ok: false,
+      message: error.message || "Error al eliminar nido",
+    });
+  }
+};
+
 module.exports = {
   obtenerNidosPorCorral,
   crearNido,
   buscarNidoPorCodigo,
   obtenerNidos,
+  eliminarNido,
 };

@@ -1,4 +1,4 @@
-import { httpGet, httpPost } from "./http";
+import { httpDelete, httpGet, httpPost } from "./http";
 
 export const obtenerNidosPorCorral = async (idCorral) => {
   const response = await httpGet(`/api/nidos/corral/${idCorral}`);
@@ -20,5 +20,11 @@ export const buscarNidoPorCodigo = async (codigoNido) => {
 
 export const obtenerNidos = async () => {
   const response = await httpGet("/api/nidos");
+  return response.data;
+};
+
+export const eliminarNido = async (idNido) => {
+  const response = await httpDelete(`/api/nidos/${idNido}`);
+
   return response.data;
 };

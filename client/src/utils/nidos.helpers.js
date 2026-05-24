@@ -1,7 +1,5 @@
 export const buildNidoPayload = (form) => {
   return {
-    codigoNido: `N-${Date.now()}`,
-
     idEspecie: Number(form.especie),
     registradoPor: 1,
 

@@ -226,6 +226,20 @@ const validarSectorDisponible = async (idSectorCorral) => {
   }
 };
 
+const generarCodigoNido = async () => {
+  const ultimoNido = await prisma.nido.findFirst({
+    orderBy: {
+      id_nido: "desc",
+    },
+  });
+
+  const siguienteNumero = ultimoNido
+    ? Number(ultimoNido.id_nido) + 1
+    : 1;
+
+  return `NID-${String(siguienteNumero).padStart(4, "0")}`;
+};
+
 const crearNido = async (data) => {
   const datosValidados = validarDatosNido(data);
 
@@ -258,7 +272,7 @@ const crearNido = async (data) => {
 
   const nido = await prisma.nido.create({
     data: {
-      codigo_nido: data.codigoNido,
+      codigo_nido: await generarCodigoNido(),
       id_especie: Number(data.idEspecie),
       registrado_por: Number(data.registradoPor || 1),
       id_sector_corral: Number(sector.id_sector_corral),
@@ -340,9 +354,30 @@ const obtenerNidos = async () => {
   return serializeBigInt(nidos);
 };
 
+const eliminarNido = async (idNido) => {
+  const nidoExiste = await prisma.nido.findUnique({
+    where: {
+      id_nido: Number(idNido),
+    },
+  });
+
+  if (!nidoExiste) {
+    throw createError("Nido no encontrado", 404);
+  }
+
+  const nido = await prisma.nido.delete({
+    where: {
+      id_nido: Number(idNido),
+    },
+  });
+
+  return serializeBigInt(nido);
+};
+
 module.exports = {
   obtenerNidos,
   obtenerNidosPorCorral,
   crearNido,
   buscarNidoPorCodigo,
+  eliminarNido,
 };
