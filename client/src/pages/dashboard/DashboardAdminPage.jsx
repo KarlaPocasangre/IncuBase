@@ -86,19 +86,6 @@ function getAlertaDescription(alerta) {
   return alerta.mensaje || "Sin detalle";
 }
 
-function DashboardSection({ title, description, children }) {
-  return (
-    <section className="space-y-4">
-      <div>
-        <h2 className="text-base font-bold text-[#163832]">{title}</h2>
-        <p className="mt-1 text-sm text-gray-500">{description}</p>
-      </div>
-
-      {children}
-    </section>
-  );
-}
-
 function AdminRecentAlerts({ alertas, loading }) {
   const navigate = useNavigate();
 
@@ -202,60 +189,29 @@ function DashboardAdminPage() {
 
   return (
     <main className="min-h-full bg-[#EEF5F2] px-6 py-6">
-      <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-7">
-        <DashboardSection
-          title="Resumen general"
-          description="Vista rápida del estado actual del sistema IncuBase."
-        >
-          <AdminSummaryBar />
-        </DashboardSection>
+      <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-5">
+        <AdminSummaryBar />
 
-        <DashboardSection
-          title="Seguimiento operativo"
-          description="Alertas recientes y estados clave que requieren atención."
-        >
-          <AdminRecentAlerts
-            alertas={alertasRecientes}
-            loading={loadingDashboard}
-          />
-        </DashboardSection>
+        <section className="grid grid-cols-1 gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+          <NidosEstadoChart />
+          <AlertasNivelChart />
+        </section>
 
-        <DashboardSection
-          title="Estado operativo"
-          description="Distribución actual de nidos y alertas por nivel."
-        >
-          <section className="grid grid-cols-1 gap-5 xl:grid-cols-[1.15fr_0.85fr]">
-            <NidosEstadoChart />
-            <AlertasNivelChart />
-          </section>
-        </DashboardSection>
+        <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          <TendenciaMensualChart />
+          <OcupacionCorralesChart />
+        </section>
 
-        <DashboardSection
-          title="Tendencias del sistema"
-          description="Comportamiento mensual y ocupación de corrales."
-        >
-          <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            <TendenciaMensualChart />
-            <OcupacionCorralesChart />
-          </section>
-        </DashboardSection>
+        <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          <ResultadosEspeciesChart />
+          <TemperaturaPromedioChart />
+        </section>
+        <AdminRecentAlerts
+          alertas={alertasRecientes}
+          loading={loadingDashboard}
+        />
 
-        <DashboardSection
-          title="Análisis de resultados"
-          description="Indicadores por especie y comportamiento de temperatura."
-        >
-          <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            <ResultadosEspeciesChart />
-            <TemperaturaPromedioChart />
-          </section>
-        </DashboardSection>
-
-        <DashboardSection
-          title="Actividad reciente"
-          description="Últimos movimientos registrados dentro del sistema."
-        >
-          <AdminActivityPanel />
-        </DashboardSection>
+        <AdminActivityPanel />
       </div>
     </main>
   );

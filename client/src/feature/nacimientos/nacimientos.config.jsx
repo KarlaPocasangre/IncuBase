@@ -47,25 +47,25 @@ export const nacimientosConfig = {
   stats: [
     {
       title: "Eclosiones",
-      value: 200,
+      value: 0,
       icon: Turtle,
       iconColor: "text-[#7BB9A0]",
     },
     {
       title: "Neonatos Vivos",
-      value: 2000,
+      value: 0,
       icon: Turtle,
       iconColor: "text-[#7BB9A0]",
     },
     {
       title: "Neonatos muertos",
-      value: 300,
+      value: 0,
       icon: Skull,
       iconColor: "text-[#7BB9A0]",
     },
     {
       title: "Tasa de supervivencia",
-      value: "40%",
+      value: "0%",
       icon: ChartNoAxesColumnIncreasing,
       iconColor: "text-[#7BB9A0]",
     },
@@ -81,14 +81,14 @@ export const nacimientosConfig = {
     {
       type: "select",
       key: "marea",
-      label: "Marea",
-      options: ["Marea Alta", "Marea Media", "Marea Baja"],
+      label: "Todas las mareas",
+      options: [],
     },
     {
       type: "select",
       key: "responsable",
-      label: "Responsable",
-      options: ["José Gilverto", "Ana Cáceres", "Mario Tesorero", "Juan Ramón"],
+      label: "Todos los responsables",
+      options: [],
     },
   ],
 
@@ -143,13 +143,7 @@ export const nacimientosConfig = {
       color: "text-[#E6A11D]",
       hover: "hover:bg-orange-50",
     },
-    {
-      key: "delete",
-      label: "Eliminar",
-      icon: XCircle,
-      color: "text-red-400",
-      hover: "hover:bg-red-50",
-    },
+
     {
       key: "detail",
       label: "Ver detalle",
@@ -163,89 +157,5 @@ export const nacimientosConfig = {
   emptyDescription:
     "Registra un nacimiento para visualizar la información de eclosión.",
 
-  data: [
-    {
-      id: 1,
-      nido: "C2HJJ-09",
-      vivos: 80,
-      muertos: 23,
-      marea: "Marea Alta",
-      fechaEclosion: "2023-10-02 15:04",
-      fechaLiberacion: "2023-10-02 18:30",
-      responsable: "José Gilverto",
-      responsableLiberacion: "José Gilverto",
-
-      vivosFueraArena: 48,
-      muertosFueraArena: 12,
-      vivosDentroArena: 32,
-      muertosDentroArena: 11,
-
-      registradoPor: "Mario Saul Martinez",
-      fechaRegistro: "2023-10-02 18:45",
-      observaciones: "Nacimiento registrado sin incidentes.",
-    },
-    {
-      id: 2,
-      nido: "C2HJJ-10",
-      vivos: 100,
-      muertos: 23,
-      marea: "Marea Alta",
-      fechaEclosion: "2023-10-02 15:04",
-      fechaLiberacion: "2023-10-02 19:00",
-      responsable: "Ana Cáceres",
-      responsableLiberacion: "Ana Cáceres",
-
-      vivosFueraArena: 60,
-      muertosFueraArena: 10,
-      vivosDentroArena: 40,
-      muertosDentroArena: 13,
-
-      registradoPor: "Mario Saul Martinez",
-      fechaRegistro: "2023-10-02 19:20",
-      observaciones:
-        "Se registró una buena cantidad de neonatos vivos durante la liberación.",
-    },
-    {
-      id: 3,
-      nido: "C2HJJ-11",
-      vivos: 23,
-      muertos: 43,
-      marea: "Marea Baja",
-      fechaEclosion: "2005-01-01 11:45",
-      fechaLiberacion: "2005-01-01 14:30",
-      responsable: "Mario Tesorero",
-      responsableLiberacion: "Mario Tesorero",
-
-      vivosFueraArena: 15,
-      muertosFueraArena: 20,
-      vivosDentroArena: 8,
-      muertosDentroArena: 23,
-
-      registradoPor: "Carlos Martinez",
-      fechaRegistro: "2005-01-01 15:00",
-      observaciones:
-        "Se reportó alta mortalidad dentro del nido. Requiere revisión posterior.",
-    },
-    {
-      id: 4,
-      nido: "C2HJJ-12",
-      vivos: 23,
-      muertos: 32,
-      marea: "Marea Baja",
-      fechaEclosion: "2026-11-01 21:00",
-      fechaLiberacion: "2026-11-01 22:01",
-      responsable: "Juan Ramón",
-      responsableLiberacion: "Juan Ramón",
-
-      vivosFueraArena: 12,
-      muertosFueraArena: 20,
-      vivosDentroArena: 11,
-      muertosDentroArena: 12,
-
-      registradoPor: "Mario Saul Martinez",
-      fechaRegistro: "2026-11-01 22:20",
-      observaciones:
-        "Liberación realizada en condiciones controladas durante marea baja.",
-    },
-  ],
+  data: [],
 };
