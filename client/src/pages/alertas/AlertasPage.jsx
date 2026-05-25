@@ -40,16 +40,11 @@ import {
 function getRelacionado(alerta) {
   const corral = alerta.corral?.codigo;
   const nido = alerta.nido?.codigo_nido;
-  const registroTemperatura =
-    alerta.registro_temperatura?.id_registro_temperatura;
   const tipo = alerta.tipo_alerta?.nombre || "";
 
   if (corral && nido) return `${corral} · ${nido}`;
   if (corral) return corral;
   if (nido) return nido;
-  if (registroTemperatura) {
-    return `Registro temperatura #${registroTemperatura}`;
-  }
   if (tipo) return tipo;
 
   return "Sin relación asignada";
@@ -171,6 +166,7 @@ function AlertasPage() {
                   <p className="text-sm font-medium text-gray-500">
                     {stat.title}
                   </p>
+
                   <h3 className="mt-2 text-3xl font-bold text-[#163832]">
                     {resumen[stat.key] || 0}
                   </h3>
@@ -195,6 +191,7 @@ function AlertasPage() {
             <div>
               <div className="flex items-center gap-2">
                 <Bell className="h-5 w-5 text-orange-500" />
+
                 <h2 className="text-lg font-bold text-[#163832]">
                   Centro de alertas
                 </h2>
@@ -215,25 +212,27 @@ function AlertasPage() {
         <div className="space-y-4 border-b border-[#D8E5DF] px-6 py-5">
           <div className="flex items-center gap-2">
             <ListFilter className="h-4 w-4 text-[#0F6B3D]" />
+
             <h3 className="text-sm font-semibold text-[#163832]">Filtros</h3>
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr_auto]">
             <div className="relative">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+
               <input
                 type="text"
                 placeholder="Buscar alerta..."
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                className="h-11 w-full rounded-xl border border-[#D8E5DF] bg-white pl-11 pr-4 text-sm text-[#163832] outline-none transition placeholder:text-gray-400 hover:border-[#7BB9A0] focus:border-[#0F6B3D] focus:ring-2 focus:ring-[#0F6B3D]/10"
+                className="input-base input-icon-left"
               />
             </div>
 
             <select
               value={estadoFilter}
               onChange={(event) => setEstadoFilter(event.target.value)}
-              className="h-11 rounded-xl border border-[#D8E5DF] bg-white px-4 text-sm text-[#163832] outline-none transition hover:border-[#7BB9A0] focus:border-[#0F6B3D] focus:ring-2 focus:ring-[#0F6B3D]/10"
+              className="select-base"
             >
               {estadoOptions.map((estado) => (
                 <option key={estado.value} value={estado.value}>
@@ -245,7 +244,7 @@ function AlertasPage() {
             <select
               value={nivelFilter}
               onChange={(event) => setNivelFilter(event.target.value)}
-              className="h-11 rounded-xl border border-[#D8E5DF] bg-white px-4 text-sm text-[#163832] outline-none transition hover:border-[#7BB9A0] focus:border-[#0F6B3D] focus:ring-2 focus:ring-[#0F6B3D]/10"
+              className="select-base"
             >
               {nivelOptions.map((nivel) => (
                 <option key={nivel.value} value={nivel.value}>
@@ -257,9 +256,10 @@ function AlertasPage() {
             <select
               value={tipoFilter}
               onChange={(event) => setTipoFilter(event.target.value)}
-              className="h-11 rounded-xl border border-[#D8E5DF] bg-white px-4 text-sm text-[#163832] outline-none transition hover:border-[#7BB9A0] focus:border-[#0F6B3D] focus:ring-2 focus:ring-[#0F6B3D]/10"
+              className="select-base"
             >
-              <option value="todos">Todos</option>
+              <option value="todos">Todos los tipos</option>
+
               {tiposAlerta.map((tipo) => (
                 <option key={tipo.id_tipo_alerta} value={tipo.id_tipo_alerta}>
                   {tipo.nombre}
@@ -270,7 +270,7 @@ function AlertasPage() {
             <button
               type="button"
               onClick={limpiarFiltros}
-              className="h-11 rounded-xl border border-[#D8E5DF] px-5 text-sm font-semibold text-[#163832] transition hover:border-[#0F6B3D] hover:bg-[#EFF8F5] hover:text-[#0F6B3D]"
+              className="h-[45px] rounded-lg border border-[#D7E4E0] bg-white px-5 text-sm font-semibold text-[#163832] shadow-sm transition hover:border-[#7BB9A0] hover:bg-[#EFF8F5] hover:text-[#0F6B3D] focus:outline-none focus:ring-4 focus:ring-[#7BB9A0]/20"
             >
               Limpiar
             </button>
@@ -363,6 +363,7 @@ function AlertasPage() {
           ) : (
             <div className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-center">
               <Bell className="h-10 w-10 text-[#7BB9A0]" />
+
               <h3 className="mt-3 text-sm font-bold text-[#163832]">
                 No se encontraron alertas
               </h3>
@@ -438,6 +439,7 @@ function AlertaDetalleModal({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <DetailItem label="Tipo" value={tipoNombre} />
+
             <DetailItem label="Relacionado" value={getRelacionado(alerta)} />
 
             <DetailItem

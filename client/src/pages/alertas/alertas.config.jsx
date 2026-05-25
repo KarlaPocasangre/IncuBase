@@ -46,7 +46,7 @@ export const alertasStatsConfig = [
 ];
 
 export const estadoOptions = [
-  { label: "Todos", value: "todos" },
+  { label: "Todos los estados", value: "todos" },
   { label: "Pendiente", value: "pendiente" },
   { label: "En proceso", value: "en_proceso" },
   { label: "Resuelta", value: "resuelta" },
@@ -54,7 +54,7 @@ export const estadoOptions = [
 ];
 
 export const nivelOptions = [
-  { label: "Todos", value: "todos" },
+  { label: "Todos los niveles", value: "todos" },
   { label: "Baja", value: "baja" },
   { label: "Media", value: "media" },
   { label: "Alta", value: "alta" },
