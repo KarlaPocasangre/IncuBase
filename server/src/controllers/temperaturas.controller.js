@@ -1,0 +1,116 @@
+const temperaturasService = require("../services/temperaturas.service");
+
+function getAuthenticatedUser(req) {
+  return req.usuario || req.user || req.authUser || null;
+}
+
+const obtenerRegistrosTemperatura = async (req, res) => {
+  try {
+    const registros = await temperaturasService.obtenerRegistrosTemperatura(
+      req.query,
+    );
+
+    return res.json({
+      ok: true,
+      registros,
+    });
+  } catch (error) {
+    console.error("Error al obtener registros de temperatura:", error);
+
+    return res.status(500).json({
+      ok: false,
+      message: error.message || "Error al obtener los registros de temperatura",
+    });
+  }
+};
+
+const obtenerResumenTemperaturas = async (req, res) => {
+  try {
+    const resumen = await temperaturasService.obtenerResumenTemperaturas();
+
+    return res.json({
+      ok: true,
+      resumen,
+    });
+  } catch (error) {
+    console.error("Error al obtener resumen de temperaturas:", error);
+
+    return res.status(500).json({
+      ok: false,
+      message: error.message || "Error al obtener el resumen de temperaturas",
+    });
+  }
+};
+
+const obtenerRegistroTemperaturaPorId = async (req, res) => {
+  try {
+    const registro = await temperaturasService.obtenerRegistroTemperaturaPorId(
+      req.params.id,
+    );
+
+    return res.json({
+      ok: true,
+      registro,
+    });
+  } catch (error) {
+    console.error("Error al obtener registro de temperatura:", error);
+
+    return res.status(404).json({
+      ok: false,
+      message: error.message || "No se encontró el registro de temperatura",
+    });
+  }
+};
+
+const crearRegistroTemperatura = async (req, res) => {
+  try {
+    const usuarioAutenticado = getAuthenticatedUser(req);
+
+    const registro = await temperaturasService.crearRegistroTemperatura(
+      req.body,
+      usuarioAutenticado,
+    );
+
+    return res.status(201).json({
+      ok: true,
+      message: "Registro de temperatura creado correctamente",
+      registro,
+    });
+  } catch (error) {
+    console.error("Error al crear registro de temperatura:", error);
+
+    return res.status(400).json({
+      ok: false,
+      message: error.message || "Error al crear el registro de temperatura",
+    });
+  }
+};
+
+const eliminarRegistroTemperatura = async (req, res) => {
+  try {
+    const resultado = await temperaturasService.eliminarRegistroTemperatura(
+      req.params.id,
+    );
+
+    return res.json({
+      ok: true,
+      message: "Registro de temperatura eliminado correctamente",
+      resultado,
+    });
+  } catch (error) {
+    console.error("Error al eliminar registro de temperatura:", error);
+
+    return res.status(400).json({
+      ok: false,
+      message: error.message || "Error al eliminar el registro de temperatura",
+    });
+  }
+};
+
+module.exports = {
+  obtenerRegistrosTemperatura,
+  obtenerResumenTemperaturas,
+  obtenerRegistroTemperaturaPorId,
+  crearRegistroTemperatura,
+  eliminarRegistroTemperatura,
+};
