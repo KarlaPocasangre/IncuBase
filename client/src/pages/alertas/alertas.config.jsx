@@ -2,42 +2,42 @@ import {
   Bell,
   CheckCircle2,
   Clock,
-  Filter,
   Thermometer,
   Egg,
   TriangleAlert,
   Fence,
   AlertTriangle,
+  Bug,
 } from "lucide-react";
 
-export const alertasStats = [
+export const alertasStatsConfig = [
   {
+    key: "pendientes",
     title: "Pendientes",
-    value: 3,
     description: "Alertas sin atender",
     icon: Bell,
     iconColor: "text-orange-500",
     bgColor: "bg-orange-50",
   },
   {
+    key: "enProceso",
     title: "En proceso",
-    value: 1,
     description: "Alertas en revisión",
     icon: Clock,
     iconColor: "text-blue-500",
     bgColor: "bg-blue-50",
   },
   {
+    key: "resueltas",
     title: "Resueltas",
-    value: 8,
     description: "Alertas atendidas",
     icon: CheckCircle2,
     iconColor: "text-emerald-600",
     bgColor: "bg-emerald-50",
   },
   {
+    key: "criticas",
     title: "Críticas",
-    value: 1,
     description: "Requieren prioridad",
     icon: AlertTriangle,
     iconColor: "text-red-500",
@@ -45,88 +45,20 @@ export const alertasStats = [
   },
 ];
 
-export const alertasMock = [
-  {
-    id: 1,
-    titulo: "Temperatura fuera de rango",
-    mensaje:
-      "La temperatura registrada supera el rango recomendado para incubación.",
-    tipo: "Temperatura fuera de rango",
-    nivel: "alta",
-    estado: "pendiente",
-    relacionado: "Corral A-03 · Sector 2",
-    fecha: "Hace 15 min",
-    fechaCompleta: "11/05/2026 09:45 AM",
-    icon: Thermometer,
-  },
-  {
-    id: 2,
-    titulo: "Nido próximo a eclosión",
-    mensaje:
-      "El nido está cerca de completar su periodo estimado de incubación.",
-    tipo: "Nido próximo a eclosión",
-    nivel: "media",
-    estado: "pendiente",
-    relacionado: "Golfina · Nido N-024",
-    fecha: "Hace 2 horas",
-    fechaCompleta: "11/05/2026 08:00 AM",
-    icon: Egg,
-  },
-  {
-    id: 3,
-    titulo: "Corral con capacidad máxima",
-    mensaje:
-      "El corral ha alcanzado el porcentaje máximo recomendado de ocupación.",
-    tipo: "Corral con capacidad máxima",
-    nivel: "media",
-    estado: "pendiente",
-    relacionado: "Corral B-05 · 95% ocupado",
-    fecha: "Hace 4 horas",
-    fechaCompleta: "11/05/2026 06:10 AM",
-    icon: Fence,
-  },
-  {
-    id: 4,
-    titulo: "Evidencia de depredación",
-    mensaje: "Se registraron indicios de posible depredación en un nido.",
-    tipo: "Evidencia de depredación",
-    nivel: "critica",
-    estado: "en_proceso",
-    relacionado: "Nido N-018 · Sector 4",
-    fecha: "Ayer",
-    fechaCompleta: "10/05/2026 04:25 PM",
-    icon: TriangleAlert,
-  },
-  {
-    id: 5,
-    titulo: "Temperatura normalizada",
-    mensaje: "La alerta de temperatura fue revisada y marcada como resuelta.",
-    tipo: "Temperatura fuera de rango",
-    nivel: "baja",
-    estado: "resuelta",
-    relacionado: "Corral C-01 · Sector 1",
-    fecha: "Ayer",
-    fechaCompleta: "10/05/2026 09:30 AM",
-    icon: Thermometer,
-  },
-];
-
 export const estadoOptions = [
-  "Todos",
-  "Pendiente",
-  "En proceso",
-  "Resuelta",
-  "Cancelada",
+  { label: "Todos", value: "todos" },
+  { label: "Pendiente", value: "pendiente" },
+  { label: "En proceso", value: "en_proceso" },
+  { label: "Resuelta", value: "resuelta" },
+  { label: "Cancelada", value: "cancelada" },
 ];
 
-export const nivelOptions = ["Todos", "Baja", "Media", "Alta", "Crítica"];
-
-export const tipoOptions = [
-  "Todos",
-  "Temperatura fuera de rango",
-  "Nido próximo a eclosión",
-  "Evidencia de depredación",
-  "Corral con capacidad máxima",
+export const nivelOptions = [
+  { label: "Todos", value: "todos" },
+  { label: "Baja", value: "baja" },
+  { label: "Media", value: "media" },
+  { label: "Alta", value: "alta" },
+  { label: "Crítica", value: "critica" },
 ];
 
 export const getNivelStyles = (nivel) => {
@@ -159,7 +91,7 @@ export const formatEstado = (estado) => {
     cancelada: "Cancelada",
   };
 
-  return labels[estado] || estado;
+  return labels[estado] || "Sin estado";
 };
 
 export const formatNivel = (nivel) => {
@@ -170,5 +102,40 @@ export const formatNivel = (nivel) => {
     critica: "Crítica",
   };
 
-  return labels[nivel] || nivel;
+  return labels[nivel] || "Sin nivel";
+};
+
+export const getAlertaIcon = (tipo = "") => {
+  const tipoNormalizado = tipo.toLowerCase();
+
+  if (tipoNormalizado.includes("temperatura")) return Thermometer;
+
+  if (
+    tipoNormalizado.includes("eclosión") ||
+    tipoNormalizado.includes("eclosion")
+  ) {
+    return Egg;
+  }
+
+  if (tipoNormalizado.includes("corral")) return Fence;
+
+  if (
+    tipoNormalizado.includes("depredación") ||
+    tipoNormalizado.includes("depredacion")
+  ) {
+    return TriangleAlert;
+  }
+
+  return Bug;
+};
+
+export const getNivelDotColor = (nivel) => {
+  const colors = {
+    baja: "bg-emerald-500",
+    media: "bg-orange-400",
+    alta: "bg-red-500",
+    critica: "bg-red-500",
+  };
+
+  return colors[nivel] || "bg-gray-400";
 };

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Search,
   Eye,
@@ -8,61 +8,157 @@ import {
   Bell,
   CalendarClock,
   ListFilter,
+  Loader2,
 } from "lucide-react";
 
 import {
-  alertasMock,
-  alertasStats,
+  obtenerAlertas,
+  obtenerResumenAlertas,
+  actualizarEstadoAlerta,
+  resolverAlerta,
+} from "../../services/alertas.service";
+
+import { getTiposAlertaRequest } from "../../services/catalogos.service";
+
+import {
+  alertasStatsConfig,
   estadoOptions,
   nivelOptions,
-  tipoOptions,
   getEstadoStyles,
   getNivelStyles,
   formatEstado,
   formatNivel,
+  getAlertaIcon,
+  getNivelDotColor,
 } from "./alertas.config";
 
+import {
+  formatFechaCompleta,
+  formatTiempoRelativo,
+} from "../../utils/fecha.helpers";
+
+function getRelacionado(alerta) {
+  const corral = alerta.corral?.codigo;
+  const nido = alerta.nido?.codigo_nido;
+  const registroTemperatura =
+    alerta.registro_temperatura?.id_registro_temperatura;
+  const tipo = alerta.tipo_alerta?.nombre || "";
+
+  if (corral && nido) return `${corral} · ${nido}`;
+  if (corral) return corral;
+  if (nido) return nido;
+  if (registroTemperatura) {
+    return `Registro temperatura #${registroTemperatura}`;
+  }
+  if (tipo) return tipo;
+
+  return "Sin relación asignada";
+}
+
 function AlertasPage() {
+  const [alertas, setAlertas] = useState([]);
+  const [resumen, setResumen] = useState({
+    pendientes: 0,
+    enProceso: 0,
+    resueltas: 0,
+    criticas: 0,
+  });
+
+  const [tiposAlerta, setTiposAlerta] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [estadoFilter, setEstadoFilter] = useState("Todos");
-  const [nivelFilter, setNivelFilter] = useState("Todos");
-  const [tipoFilter, setTipoFilter] = useState("Todos");
+  const [estadoFilter, setEstadoFilter] = useState("todos");
+  const [nivelFilter, setNivelFilter] = useState("todos");
+  const [tipoFilter, setTipoFilter] = useState("todos");
   const [selectedAlerta, setSelectedAlerta] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState(false);
 
-  const alertasFiltradas = useMemo(() => {
-    return alertasMock.filter((alerta) => {
-      const matchesSearch =
-        alerta.titulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        alerta.mensaje.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        alerta.relacionado.toLowerCase().includes(searchTerm.toLowerCase());
-
-      const matchesEstado =
-        estadoFilter === "Todos" ||
-        formatEstado(alerta.estado).toLowerCase() ===
-          estadoFilter.toLowerCase();
-
-      const matchesNivel =
-        nivelFilter === "Todos" ||
-        formatNivel(alerta.nivel).toLowerCase() === nivelFilter.toLowerCase();
-
-      const matchesTipo = tipoFilter === "Todos" || alerta.tipo === tipoFilter;
-
-      return matchesSearch && matchesEstado && matchesNivel && matchesTipo;
-    });
+  const filtrosApi = useMemo(() => {
+    return {
+      busqueda: searchTerm || undefined,
+      estado: estadoFilter !== "todos" ? estadoFilter : undefined,
+      nivel: nivelFilter !== "todos" ? nivelFilter : undefined,
+      tipoAlerta: tipoFilter !== "todos" ? tipoFilter : undefined,
+    };
   }, [searchTerm, estadoFilter, nivelFilter, tipoFilter]);
+
+  async function cargarAlertas() {
+    try {
+      setLoading(true);
+
+      const [alertasResponse, resumenResponse, tiposResponse] =
+        await Promise.all([
+          obtenerAlertas(filtrosApi),
+          obtenerResumenAlertas(),
+          getTiposAlertaRequest(),
+        ]);
+
+      setAlertas(alertasResponse.alertas || []);
+
+      setResumen(
+        resumenResponse.resumen || {
+          pendientes: 0,
+          enProceso: 0,
+          resueltas: 0,
+          criticas: 0,
+        },
+      );
+
+      setTiposAlerta(tiposResponse || []);
+    } catch (error) {
+      console.error("Error cargando alertas:", error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    cargarAlertas();
+  }, [filtrosApi]);
 
   const limpiarFiltros = () => {
     setSearchTerm("");
-    setEstadoFilter("Todos");
-    setNivelFilter("Todos");
-    setTipoFilter("Todos");
+    setEstadoFilter("todos");
+    setNivelFilter("todos");
+    setTipoFilter("todos");
+  };
+
+  const marcarEnProceso = async () => {
+    if (!selectedAlerta) return;
+
+    try {
+      setActionLoading(true);
+
+      await actualizarEstadoAlerta(selectedAlerta.id_alerta, "en_proceso");
+      setSelectedAlerta(null);
+      await cargarAlertas();
+    } catch (error) {
+      console.error("Error actualizando alerta:", error);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const marcarResuelta = async () => {
+    if (!selectedAlerta) return;
+
+    try {
+      setActionLoading(true);
+
+      await resolverAlerta(selectedAlerta.id_alerta);
+      setSelectedAlerta(null);
+      await cargarAlertas();
+    } catch (error) {
+      console.error("Error resolviendo alerta:", error);
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   return (
     <div className="space-y-6">
-      {/* Estadísticas */}
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {alertasStats.map((stat) => {
+        {alertasStatsConfig.map((stat) => {
           const Icon = stat.icon;
 
           return (
@@ -76,7 +172,7 @@ function AlertasPage() {
                     {stat.title}
                   </p>
                   <h3 className="mt-2 text-3xl font-bold text-[#163832]">
-                    {stat.value}
+                    {resumen[stat.key] || 0}
                   </h3>
                 </div>
 
@@ -93,7 +189,6 @@ function AlertasPage() {
         })}
       </section>
 
-      {/* Contenedor principal */}
       <section className="rounded-2xl border border-[#D8E5DF] bg-white shadow-sm">
         <div className="border-b border-[#D8E5DF] px-6 py-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -104,6 +199,7 @@ function AlertasPage() {
                   Centro de alertas
                 </h2>
               </div>
+
               <p className="mt-1 text-sm text-gray-500">
                 Consulta, filtra y gestiona las alertas generadas por el
                 sistema.
@@ -111,12 +207,11 @@ function AlertasPage() {
             </div>
 
             <span className="w-fit rounded-full border border-[#BFD8D2] bg-[#EFF8F5] px-4 py-1.5 text-xs font-semibold text-[#0F6B3D]">
-              {alertasFiltradas.length} alertas encontradas
+              {alertas.length} alertas encontradas
             </span>
           </div>
         </div>
 
-        {/* Filtros */}
         <div className="space-y-4 border-b border-[#D8E5DF] px-6 py-5">
           <div className="flex items-center gap-2">
             <ListFilter className="h-4 w-4 text-[#0F6B3D]" />
@@ -141,8 +236,8 @@ function AlertasPage() {
               className="h-11 rounded-xl border border-[#D8E5DF] bg-white px-4 text-sm text-[#163832] outline-none transition hover:border-[#7BB9A0] focus:border-[#0F6B3D] focus:ring-2 focus:ring-[#0F6B3D]/10"
             >
               {estadoOptions.map((estado) => (
-                <option key={estado} value={estado}>
-                  {estado}
+                <option key={estado.value} value={estado.value}>
+                  {estado.label}
                 </option>
               ))}
             </select>
@@ -153,8 +248,8 @@ function AlertasPage() {
               className="h-11 rounded-xl border border-[#D8E5DF] bg-white px-4 text-sm text-[#163832] outline-none transition hover:border-[#7BB9A0] focus:border-[#0F6B3D] focus:ring-2 focus:ring-[#0F6B3D]/10"
             >
               {nivelOptions.map((nivel) => (
-                <option key={nivel} value={nivel}>
-                  {nivel}
+                <option key={nivel.value} value={nivel.value}>
+                  {nivel.label}
                 </option>
               ))}
             </select>
@@ -164,9 +259,10 @@ function AlertasPage() {
               onChange={(event) => setTipoFilter(event.target.value)}
               className="h-11 rounded-xl border border-[#D8E5DF] bg-white px-4 text-sm text-[#163832] outline-none transition hover:border-[#7BB9A0] focus:border-[#0F6B3D] focus:ring-2 focus:ring-[#0F6B3D]/10"
             >
-              {tipoOptions.map((tipo) => (
-                <option key={tipo} value={tipo}>
-                  {tipo}
+              <option value="todos">Todos</option>
+              {tiposAlerta.map((tipo) => (
+                <option key={tipo.id_tipo_alerta} value={tipo.id_tipo_alerta}>
+                  {tipo.nombre}
                 </option>
               ))}
             </select>
@@ -181,29 +277,29 @@ function AlertasPage() {
           </div>
         </div>
 
-        {/* Lista / tabla */}
         <div className="p-6">
-          {alertasFiltradas.length > 0 ? (
+          {loading ? (
+            <div className="flex min-h-[220px] items-center justify-center rounded-2xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-sm text-gray-500">
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              Cargando alertas...
+            </div>
+          ) : alertas.length > 0 ? (
             <div className="space-y-3">
-              {alertasFiltradas.map((alerta) => {
-                const Icon = alerta.icon;
+              {alertas.map((alerta) => {
+                const tipoNombre = alerta.tipo_alerta?.nombre || "";
+                const Icon = getAlertaIcon(tipoNombre);
 
                 return (
                   <article
-                    key={alerta.id}
+                    key={alerta.id_alerta}
                     className="group rounded-2xl border border-[#D8E5DF] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#B6D5CC] hover:bg-[#F8FCFA] hover:shadow-sm"
                   >
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                       <div className="flex items-start gap-4">
                         <span
-                          className={`mt-5 h-2.5 w-2.5 rounded-full ${
-                            alerta.nivel === "critica" ||
-                            alerta.nivel === "alta"
-                              ? "bg-red-500"
-                              : alerta.nivel === "media"
-                                ? "bg-orange-400"
-                                : "bg-emerald-500"
-                          }`}
+                          className={`mt-5 h-2.5 w-2.5 rounded-full ${getNivelDotColor(
+                            alerta.nivel,
+                          )}`}
                         />
 
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#D8E5DF] bg-white shadow-sm">
@@ -214,9 +310,11 @@ function AlertasPage() {
                           <h3 className="text-sm font-bold text-[#163832]">
                             {alerta.titulo}
                           </h3>
+
                           <p className="mt-1 text-sm text-gray-500">
-                            {alerta.relacionado}
+                            {getRelacionado(alerta)}
                           </p>
+
                           <p className="mt-1 max-w-2xl text-xs text-gray-400">
                             {alerta.mensaje}
                           </p>
@@ -240,9 +338,12 @@ function AlertasPage() {
                           {formatEstado(alerta.estado)}
                         </span>
 
-                        <div className="flex items-center gap-1 text-xs text-gray-500">
+                        <div
+                          title={formatFechaCompleta(alerta.fecha_generacion)}
+                          className="flex items-center gap-1 text-xs text-gray-500"
+                        >
                           <CalendarClock className="h-4 w-4" />
-                          {alerta.fecha}
+                          {formatTiempoRelativo(alerta.fecha_generacion)}
                         </div>
 
                         <button
@@ -265,6 +366,7 @@ function AlertasPage() {
               <h3 className="mt-3 text-sm font-bold text-[#163832]">
                 No se encontraron alertas
               </h3>
+
               <p className="mt-1 text-sm text-gray-500">
                 Prueba limpiando los filtros o cambiando la búsqueda.
               </p>
@@ -273,97 +375,130 @@ function AlertasPage() {
         </div>
       </section>
 
-      {/* Modal detalle */}
       {selectedAlerta && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-          <div className="w-full max-w-[560px] rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-start justify-between border-b border-[#D8E5DF] px-6 py-5">
-              <div>
-                <h2 className="text-lg font-bold text-[#163832]">
-                  Detalle de alerta
-                </h2>
-                <p className="mt-1 text-sm text-gray-500">
-                  Información completa de la alerta seleccionada
-                </p>
-              </div>
+        <AlertaDetalleModal
+          alerta={selectedAlerta}
+          actionLoading={actionLoading}
+          onClose={() => setSelectedAlerta(null)}
+          onMarcarEnProceso={marcarEnProceso}
+          onMarcarResuelta={marcarResuelta}
+        />
+      )}
+    </div>
+  );
+}
 
-              <button
-                type="button"
-                onClick={() => setSelectedAlerta(null)}
-                className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
+function AlertaDetalleModal({
+  alerta,
+  actionLoading,
+  onClose,
+  onMarcarEnProceso,
+  onMarcarResuelta,
+}) {
+  const tipoNombre = alerta.tipo_alerta?.nombre || "Alerta";
+  const Icon = getAlertaIcon(tipoNombre);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+      <div className="w-full max-w-[560px] rounded-2xl bg-white shadow-2xl">
+        <div className="flex items-start justify-between border-b border-[#D8E5DF] px-6 py-5">
+          <div>
+            <h2 className="text-lg font-bold text-[#163832]">
+              Detalle de alerta
+            </h2>
+
+            <p className="mt-1 text-sm text-gray-500">
+              Información completa de la alerta seleccionada
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="space-y-5 px-6 py-5">
+          <div className="flex items-start gap-4 rounded-2xl border border-[#D8E5DF] bg-[#F8FCFA] p-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm">
+              <Icon className="h-5 w-5 text-[#163832]" />
             </div>
 
-            <div className="space-y-5 px-6 py-5">
-              <div className="flex items-start gap-4 rounded-2xl border border-[#D8E5DF] bg-[#F8FCFA] p-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm">
-                  <selectedAlerta.icon className="h-5 w-5 text-[#163832]" />
-                </div>
+            <div>
+              <h3 className="text-base font-bold text-[#163832]">
+                {alerta.titulo}
+              </h3>
 
-                <div>
-                  <h3 className="text-base font-bold text-[#163832]">
-                    {selectedAlerta.titulo}
-                  </h3>
-                  <p className="mt-1 text-sm text-gray-500">
-                    {selectedAlerta.mensaje}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <DetailItem label="Tipo" value={selectedAlerta.tipo} />
-                <DetailItem
-                  label="Relacionado"
-                  value={selectedAlerta.relacionado}
-                />
-                <DetailItem
-                  label="Nivel"
-                  value={formatNivel(selectedAlerta.nivel)}
-                  badgeClass={getNivelStyles(selectedAlerta.nivel)}
-                />
-                <DetailItem
-                  label="Estado"
-                  value={formatEstado(selectedAlerta.estado)}
-                  badgeClass={getEstadoStyles(selectedAlerta.estado)}
-                />
-                <DetailItem
-                  label="Fecha"
-                  value={selectedAlerta.fechaCompleta}
-                />
-                <DetailItem label="Tiempo" value={selectedAlerta.fecha} />
-              </div>
-            </div>
-
-            <div className="flex flex-col-reverse gap-3 border-t border-[#D8E5DF] px-6 py-5 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => setSelectedAlerta(null)}
-                className="h-11 rounded-xl border border-[#D8E5DF] px-5 text-sm font-semibold text-[#163832] transition hover:bg-gray-50"
-              >
-                Cerrar
-              </button>
-
-              <button
-                type="button"
-                className="flex h-11 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-5 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
-              >
-                <Clock className="h-4 w-4" />
-                Marcar en proceso
-              </button>
-
-              <button
-                type="button"
-                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0F6B3D] px-5 text-sm font-semibold text-white transition hover:bg-[#0B5732]"
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                Resolver alerta
-              </button>
+              <p className="mt-1 text-sm text-gray-500">{alerta.mensaje}</p>
             </div>
           </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <DetailItem label="Tipo" value={tipoNombre} />
+            <DetailItem label="Relacionado" value={getRelacionado(alerta)} />
+
+            <DetailItem
+              label="Nivel"
+              value={formatNivel(alerta.nivel)}
+              badgeClass={getNivelStyles(alerta.nivel)}
+            />
+
+            <DetailItem
+              label="Estado"
+              value={formatEstado(alerta.estado)}
+              badgeClass={getEstadoStyles(alerta.estado)}
+            />
+
+            <DetailItem
+              label="Fecha"
+              value={formatFechaCompleta(alerta.fecha_generacion)}
+            />
+
+            <DetailItem
+              label="Tiempo"
+              value={formatTiempoRelativo(alerta.fecha_generacion)}
+            />
+          </div>
         </div>
-      )}
+
+        <div className="flex flex-col-reverse gap-3 border-t border-[#D8E5DF] px-6 py-5 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={actionLoading}
+            className="h-11 rounded-xl border border-[#D8E5DF] px-5 text-sm font-semibold text-[#163832] transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Cerrar
+          </button>
+
+          {alerta.estado !== "en_proceso" && alerta.estado !== "resuelta" && (
+            <button
+              type="button"
+              onClick={onMarcarEnProceso}
+              disabled={actionLoading}
+              className="flex h-11 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-5 text-sm font-semibold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Clock className="h-4 w-4" />
+              Marcar en proceso
+            </button>
+          )}
+
+          {alerta.estado !== "resuelta" && (
+            <button
+              type="button"
+              onClick={onMarcarResuelta}
+              disabled={actionLoading}
+              className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0F6B3D] px-5 text-sm font-semibold text-white transition hover:bg-[#0B5732] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              Resolver alerta
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
