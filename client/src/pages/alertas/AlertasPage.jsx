@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Search,
   Eye,
@@ -51,6 +52,10 @@ function getRelacionado(alerta) {
 }
 
 function AlertasPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const alertaRefs = useRef({});
+
   const [alertas, setAlertas] = useState([]);
   const [resumen, setResumen] = useState({
     pendientes: 0,
@@ -65,6 +70,7 @@ function AlertasPage() {
   const [nivelFilter, setNivelFilter] = useState("todos");
   const [tipoFilter, setTipoFilter] = useState("todos");
   const [selectedAlerta, setSelectedAlerta] = useState(null);
+  const [highlightedAlertaId, setHighlightedAlertaId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -110,6 +116,34 @@ function AlertasPage() {
   useEffect(() => {
     cargarAlertas();
   }, [filtrosApi]);
+
+  useEffect(() => {
+    const focusAlertaId = location.state?.focusAlertaId;
+
+    if (!focusAlertaId || loading || alertas.length === 0) return;
+
+    const alertaElement = alertaRefs.current[focusAlertaId];
+
+    if (!alertaElement) return;
+
+    setHighlightedAlertaId(focusAlertaId);
+
+    alertaElement.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+
+    const timeoutId = setTimeout(() => {
+      setHighlightedAlertaId(null);
+
+      navigate(location.pathname, {
+        replace: true,
+        state: {},
+      });
+    }, 2600);
+
+    return () => clearTimeout(timeoutId);
+  }, [location.state, location.pathname, loading, alertas, navigate]);
 
   const limpiarFiltros = () => {
     setSearchTerm("");
@@ -292,7 +326,14 @@ function AlertasPage() {
                 return (
                   <article
                     key={alerta.id_alerta}
-                    className="group rounded-2xl border border-[#D8E5DF] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#B6D5CC] hover:bg-[#F8FCFA] hover:shadow-sm"
+                    ref={(element) => {
+                      alertaRefs.current[alerta.id_alerta] = element;
+                    }}
+                    className={`group rounded-2xl border bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#B6D5CC] hover:bg-[#F8FCFA] hover:shadow-sm ${
+                      highlightedAlertaId === alerta.id_alerta
+                        ? "alert-focus border-[#0F6B3D]"
+                        : "border-[#D8E5DF]"
+                    }`}
                   >
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                       <div className="flex items-start gap-4">
@@ -439,7 +480,6 @@ function AlertaDetalleModal({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <DetailItem label="Tipo" value={tipoNombre} />
-
             <DetailItem label="Relacionado" value={getRelacionado(alerta)} />
 
             <DetailItem

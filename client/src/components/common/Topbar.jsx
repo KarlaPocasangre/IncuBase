@@ -260,6 +260,16 @@ function Topbar() {
     navigate("/alertas");
   };
 
+  const handleGoToAlertDetail = (idAlerta) => {
+    setOpenAlerts(false);
+
+    navigate("/alertas", {
+      state: {
+        focusAlertaId: idAlerta,
+      },
+    });
+  };
+
   return (
     <header className="relative flex items-center justify-between border-b border-gray-200 bg-white px-6 py-4">
       <div>
@@ -291,6 +301,7 @@ function Topbar() {
                   <h2 className="text-sm font-bold text-[#163832]">
                     Alertas pendientes
                   </h2>
+
                   <p className="mt-1 text-xs text-gray-500">
                     {alertasPendientes.length} eventos requieren atención
                   </p>
@@ -320,7 +331,7 @@ function Topbar() {
                       <button
                         key={alerta.id_alerta}
                         type="button"
-                        onClick={handleGoToAlerts}
+                        onClick={() => handleGoToAlertDetail(alerta.id_alerta)}
                         className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-[#F4F8F6]"
                       >
                         <span
@@ -362,9 +373,11 @@ function Topbar() {
                 ) : (
                   <div className="flex min-h-[150px] flex-col items-center justify-center rounded-xl bg-[#F8FCFA] px-4 text-center">
                     <Bell className="h-8 w-8 text-[#7BB9A0]" />
+
                     <p className="mt-2 text-sm font-semibold text-[#163832]">
                       No hay alertas pendientes
                     </p>
+
                     <p className="mt-1 text-xs text-gray-500">
                       Todo tranquilo por ahora.
                     </p>

@@ -145,3 +145,33 @@ input[type="datetime-local"] {
 *::-webkit-scrollbar-thumb:hover {
   background: #6f9188;
 }
+
+/* ============================= */
+/* Resaltado de alerta enfocada */
+/* ============================= */
+
+@keyframes alertFocusPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(15, 107, 61, 0.35);
+    background-color: #ffffff;
+  }
+
+  35% {
+    box-shadow: 0 0 0 6px rgba(15, 107, 61, 0.16);
+    background-color: #f0faf5;
+  }
+
+  70% {
+    box-shadow: 0 0 0 3px rgba(15, 107, 61, 0.12);
+    background-color: #f8fcfa;
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(15, 107, 61, 0);
+    background-color: #ffffff;
+  }
+}
+
+.alert-focus {
+  animation: alertFocusPulse 1.25s ease-in-out 2;
+}
