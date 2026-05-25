@@ -8,371 +8,555 @@ function serializeBigInt(data) {
   );
 }
 
-async function contarNidosPorEstado(nombreEstado) {
-  return prisma.nido.count({
-    where: {
-      estado_nido: {
-        nombre: {
-          equals: nombreEstado,
-          mode: "insensitive",
-        },
+function formatNivelLabel(nivel) {
+  const labels = {
+    baja: "Baja",
+    media: "Media",
+    alta: "Alta",
+    critica: "Crítica",
+  };
+
+  return labels[nivel] || nivel;
+}
+
+function formatEstadoAlertaLabel(estado) {
+  const labels = {
+    pendiente: "Pendiente",
+    en_proceso: "En proceso",
+    resuelta: "Resuelta",
+    cancelada: "Cancelada",
+  };
+
+  return labels[estado] || estado;
+}
+
+function calcularPromedio(numeros) {
+  if (!numeros.length) return 0;
+
+  const total = numeros.reduce((acc, numero) => acc + Number(numero || 0), 0);
+
+  return Number((total / numeros.length).toFixed(1));
+}
+
+async function obtenerNidosPorEstado() {
+  const [estadosNido, nidosPorEstadoRaw] = await Promise.all([
+    prisma.estado_nido.findMany({
+      select: {
+        id_estado_nido: true,
+        nombre: true,
       },
-    },
+      orderBy: {
+        id_estado_nido: "asc",
+      },
+    }),
+
+    prisma.nido.groupBy({
+      by: ["id_estado_nido"],
+      _count: {
+        id_nido: true,
+      },
+    }),
+  ]);
+
+  return estadosNido.map((estado) => {
+    const encontrado = nidosPorEstadoRaw.find(
+      (item) => item.id_estado_nido === estado.id_estado_nido,
+    );
+
+    return {
+      estado: estado.nombre,
+      total: encontrado?._count?.id_nido || 0,
+    };
   });
 }
 
-async function contarCorralesPorEstado(nombreEstado) {
-  return prisma.corral.count({
-    where: {
-      estado_corral: {
-        nombre: {
-          equals: nombreEstado,
-          mode: "insensitive",
-        },
-      },
+async function obtenerAlertasPorNivel() {
+  const alertasPorNivelRaw = await prisma.alertas.groupBy({
+    by: ["nivel"],
+    _count: {
+      id_alerta: true,
     },
+  });
+
+  const nivelesBase = ["baja", "media", "alta", "critica"];
+
+  return nivelesBase.map((nivel) => {
+    const encontrado = alertasPorNivelRaw.find((item) => item.nivel === nivel);
+
+    return {
+      nivel,
+      label: formatNivelLabel(nivel),
+      total: encontrado?._count?.id_alerta || 0,
+    };
   });
 }
 
-async function contarUsuariosPorEstado(nombreEstado) {
-  return prisma.usuario.count({
-    where: {
-      estado_usuario: {
-        nombre: {
-          equals: nombreEstado,
-          mode: "insensitive",
-        },
-      },
-    },
-  });
-}
-
-async function obtenerAlertasRecientes(limite = 5) {
+async function obtenerAlertasRecientes(limit = 5) {
   const alertas = await prisma.alertas.findMany({
-    take: limite,
-    where: {
-      estado: {
-        in: ["pendiente", "en_proceso"],
-      },
+    take: limit,
+    orderBy: {
+      fecha_generacion: "desc",
     },
     include: {
-      tipo_alerta: {
-        select: {
-          nombre: true,
-        },
-      },
-      corral: {
-        select: {
-          codigo: true,
-        },
-      },
-      nido: {
-        select: {
-          codigo_nido: true,
-        },
-      },
+      tipo_alerta: true,
+      corral: true,
+      nido: true,
     },
-    orderBy: [
-      {
-        nivel: "desc",
-      },
-      {
-        fecha_generacion: "desc",
-      },
-    ],
   });
 
-  return serializeBigInt(alertas);
+  return alertas.map((alerta) => ({
+    id: alerta.id_alerta,
+    titulo: alerta.titulo,
+    mensaje: alerta.mensaje,
+    nivel: alerta.nivel,
+    nivelLabel: formatNivelLabel(alerta.nivel),
+    estado: alerta.estado,
+    estadoLabel: formatEstadoAlertaLabel(alerta.estado),
+    tipo: alerta.tipo_alerta?.nombre || "Sin tipo",
+    corral: alerta.corral?.codigo || null,
+    nido: alerta.nido?.codigo_nido || null,
+    fecha: alerta.fecha_generacion,
+  }));
 }
 
-async function obtenerUltimosNidos(limite = 5) {
-  const nidos = await prisma.nido.findMany({
-    take: limite,
-    include: {
-      especie: {
-        select: {
-          nombre_comun: true,
+async function obtenerActividadReciente(limit = 8) {
+  const [ultimosNidos, ultimasAlertas, ultimasTemperaturas, ultimasEclosiones] =
+    await Promise.all([
+      prisma.nido.findMany({
+        take: 5,
+        orderBy: {
+          fecha_creacion: "desc",
         },
-      },
-      estado_nido: {
-        select: {
-          nombre: true,
-        },
-      },
-      sector_corral: {
-        select: {
-          codigo_sector: true,
-          corral: {
-            select: {
-              codigo: true,
+        include: {
+          especie: true,
+          sector_corral: {
+            include: {
+              corral: true,
             },
           },
         },
-      },
-    },
-    orderBy: {
-      fecha_creacion: "desc",
-    },
+      }),
+
+      prisma.alertas.findMany({
+        take: 5,
+        orderBy: {
+          fecha_generacion: "desc",
+        },
+        include: {
+          corral: true,
+          nido: true,
+        },
+      }),
+
+      prisma.registro_temperatura.findMany({
+        take: 5,
+        orderBy: {
+          fecha_registro: "desc",
+        },
+        include: {
+          detalle_temperatura: true,
+          sector_corral: {
+            include: {
+              corral: true,
+            },
+          },
+        },
+      }),
+
+      prisma.eclosion.findMany({
+        take: 5,
+        orderBy: {
+          fecha_registro: "desc",
+        },
+        include: {
+          nido: true,
+        },
+      }),
+    ]);
+
+  const actividadNidos = ultimosNidos.map((nido) => ({
+    id: `nido-${nido.id_nido}`,
+    tipo: "nido",
+    titulo: `Nido ${nido.codigo_nido} registrado`,
+    descripcion: `${nido.especie?.nombre_comun || "Sin especie"} · ${
+      nido.sector_corral?.corral?.codigo || "Sin corral"
+    } · Sector ${nido.sector_corral?.codigo_sector || "N/A"}`,
+    fecha: nido.fecha_creacion,
+  }));
+
+  const actividadAlertas = ultimasAlertas.map((alerta) => ({
+    id: `alerta-${alerta.id_alerta}`,
+    tipo: "alerta",
+    titulo: `Alerta ${formatNivelLabel(alerta.nivel)} generada`,
+    descripcion: alerta.corral?.codigo
+      ? `${alerta.titulo} · ${alerta.corral.codigo}`
+      : alerta.titulo,
+    fecha: alerta.fecha_generacion,
+  }));
+
+  const actividadTemperaturas = ultimasTemperaturas.map((registro) => {
+    const temperaturas = registro.detalle_temperatura.map((detalle) =>
+      Number(detalle.temperatura),
+    );
+
+    const promedio = calcularPromedio(temperaturas);
+
+    return {
+      id: `temperatura-${registro.id_registro_temperatura}`,
+      tipo: "temperatura",
+      titulo: "Registro de temperatura agregado",
+      descripcion: `${
+        registro.sector_corral?.corral?.codigo || "Corral sin código"
+      } · Promedio ${promedio} °C`,
+      fecha: registro.fecha_registro,
+    };
   });
 
-  return serializeBigInt(nidos);
+  const actividadEclosiones = ultimasEclosiones.map((eclosion) => {
+    const totalVivos =
+      Number(eclosion.neonatos_vivos_fuera_arena || 0) +
+      Number(eclosion.neonatos_vivos_dentro_arena || 0);
+
+    return {
+      id: `eclosion-${eclosion.id_eclosion}`,
+      tipo: "eclosion",
+      titulo: "Eclosión registrada",
+      descripcion: `${
+        eclosion.nido?.codigo_nido || "Nido sin código"
+      } · ${totalVivos} neonatos vivos`,
+      fecha: eclosion.fecha_registro,
+    };
+  });
+
+  return [
+    ...actividadNidos,
+    ...actividadAlertas,
+    ...actividadTemperaturas,
+    ...actividadEclosiones,
+  ]
+    .sort((a, b) => new Date(b.fecha) - new Date(a.fecha))
+    .slice(0, limit);
 }
 
-async function obtenerUltimasEclosiones(limite = 5) {
-  const eclosiones = await prisma.eclosion.findMany({
-    take: limite,
-    include: {
-      nido: {
-        select: {
-          codigo_nido: true,
-        },
+async function obtenerTendenciaMensual() {
+  const [nidos, eclosiones, exhumaciones] = await Promise.all([
+    prisma.nido.findMany({
+      select: {
+        fecha_creacion: true,
       },
-      condicion_marea: {
-        select: {
-          nombre: true,
-        },
+    }),
+
+    prisma.eclosion.findMany({
+      select: {
+        fecha_registro: true,
       },
-    },
-    orderBy: {
-      fecha_registro: "desc",
-    },
+    }),
+
+    prisma.exhumacion.findMany({
+      select: {
+        fecha_registro: true,
+      },
+    }),
+  ]);
+
+  const meses = [
+    "Ene",
+    "Feb",
+    "Mar",
+    "Abr",
+    "May",
+    "Jun",
+    "Jul",
+    "Ago",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dic",
+  ];
+
+  const tendencia = meses.map((mes) => ({
+    mes,
+    nidos: 0,
+    eclosiones: 0,
+    exhumaciones: 0,
+  }));
+
+  nidos.forEach((nido) => {
+    const mes = new Date(nido.fecha_creacion).getMonth();
+    tendencia[mes].nidos += 1;
   });
 
-  return serializeBigInt(eclosiones);
+  eclosiones.forEach((eclosion) => {
+    const mes = new Date(eclosion.fecha_registro).getMonth();
+    tendencia[mes].eclosiones += 1;
+  });
+
+  exhumaciones.forEach((exhumacion) => {
+    const mes = new Date(exhumacion.fecha_registro).getMonth();
+    tendencia[mes].exhumaciones += 1;
+  });
+
+  return tendencia;
 }
 
-async function obtenerUltimasExhumaciones(limite = 5) {
-  const exhumaciones = await prisma.exhumacion.findMany({
-    take: limite,
+async function obtenerOcupacionCorrales() {
+  const corrales = await prisma.corral.findMany({
     include: {
-      nido: {
-        select: {
-          codigo_nido: true,
-        },
-      },
-      tipo_depredador: {
-        select: {
-          nombre: true,
+      estado_corral: true,
+      sector_corral: {
+        include: {
+          nido: true,
         },
       },
     },
     orderBy: {
-      fecha_registro: "desc",
+      codigo: "asc",
     },
   });
 
-  return serializeBigInt(exhumaciones);
+  return corrales.map((corral) => {
+    const totalSectores = corral.sector_corral.length;
+
+    const sectoresOcupados = corral.sector_corral.filter(
+      (sector) => sector.nido.length > 0,
+    ).length;
+
+    const porcentaje =
+      totalSectores > 0
+        ? Math.round((sectoresOcupados / totalSectores) * 100)
+        : 0;
+
+    return {
+      id: corral.id_corral,
+      codigo: corral.codigo,
+      estado: corral.estado_corral?.nombre || "Sin estado",
+      totalSectores,
+      sectoresOcupados,
+      sectoresDisponibles: totalSectores - sectoresOcupados,
+      porcentaje,
+    };
+  });
+}
+
+async function obtenerResultadosPorEspecie() {
+  const especies = await prisma.especie.findMany({
+    include: {
+      nido: {
+        include: {
+          eclosion: true,
+        },
+      },
+    },
+    orderBy: {
+      nombre_comun: "asc",
+    },
+  });
+
+  return especies.map((especie) => {
+    const totalNidos = especie.nido.length;
+
+    const totalHuevos = especie.nido.reduce(
+      (total, nido) => total + Number(nido.cantidad_huevos || 0),
+      0,
+    );
+
+    const totalNeonatosVivos = especie.nido.reduce((total, nido) => {
+      if (!nido.eclosion) return total;
+
+      return (
+        total +
+        Number(nido.eclosion.neonatos_vivos_fuera_arena || 0) +
+        Number(nido.eclosion.neonatos_vivos_dentro_arena || 0)
+      );
+    }, 0);
+
+    const tasaExito =
+      totalHuevos > 0
+        ? Math.round((totalNeonatosVivos / totalHuevos) * 100)
+        : 0;
+
+    return {
+      id: especie.id_especie,
+      especie: especie.nombre_comun,
+      nombreCientifico: especie.nombre_cientifico,
+      totalNidos,
+      totalHuevos,
+      totalNeonatosVivos,
+      tasaExito,
+    };
+  });
+}
+
+async function obtenerTemperaturaPromedio() {
+  const registros = await prisma.registro_temperatura.findMany({
+    take: 12,
+    orderBy: {
+      fecha_hora_medicion: "asc",
+    },
+    include: {
+      detalle_temperatura: true,
+      sector_corral: {
+        include: {
+          corral: true,
+        },
+      },
+    },
+  });
+
+  return registros.map((registro) => {
+    const temperaturas = registro.detalle_temperatura.map((detalle) =>
+      Number(detalle.temperatura),
+    );
+
+    const promedio = calcularPromedio(temperaturas);
+
+    return {
+      id: registro.id_registro_temperatura,
+      fecha: registro.fecha_hora_medicion,
+      promedio,
+      corral: registro.sector_corral?.corral?.codigo || "Sin corral",
+      sector: registro.sector_corral?.codigo_sector || "Sin sector",
+    };
+  });
 }
 
 async function obtenerDashboardAdmin() {
   const [
-    totalUsuarios,
-    usuariosActivos,
-    usuariosInactivos,
-    totalCorrales,
-    corralesActivos,
-    corralesMantenimiento,
-    corralesCerrados,
-    totalNidos,
     nidosRegistrados,
-    nidosIncubacion,
-    nidosProximos,
     nidosEclosionados,
-    nidosExhumados,
-    totalEclosiones,
-    totalExhumaciones,
-    totalAlertas,
-    alertasPendientes,
-    alertasProceso,
+    corralesActivos,
     alertasCriticas,
-    registrosTemperatura,
+    usuariosActivos,
+    nidosPorEstado,
+    alertasPorNivel,
     alertasRecientes,
-    ultimosNidos,
-    ultimasEclosiones,
-    ultimasExhumaciones,
+    actividadReciente,
+    tendenciaMensual,
+    ocupacionCorrales,
+    resultadosPorEspecie,
+    temperaturaPromedio,
   ] = await Promise.all([
-    prisma.usuario.count(),
-    contarUsuariosPorEstado("Activo"),
-    contarUsuariosPorEstado("Inactivo"),
-
-    prisma.corral.count(),
-    contarCorralesPorEstado("Activo"),
-    contarCorralesPorEstado("En mantenimiento"),
-    contarCorralesPorEstado("Cerrado"),
-
     prisma.nido.count(),
-    contarNidosPorEstado("Registrado"),
-    contarNidosPorEstado("En incubación"),
-    contarNidosPorEstado("Próximo a eclosión"),
-    contarNidosPorEstado("Eclosionado"),
-    contarNidosPorEstado("Exhumado"),
 
     prisma.eclosion.count(),
-    prisma.exhumacion.count(),
 
-    prisma.alertas.count(),
+    prisma.corral.count({
+      where: {
+        estado_corral: {
+          nombre: "Activo",
+        },
+      },
+    }),
+
+    prisma.alertas.count({
+      where: {
+        nivel: "critica",
+        estado: "pendiente",
+      },
+    }),
+
+    prisma.usuario.count({
+      where: {
+        estado_usuario: {
+          nombre: "Activo",
+        },
+      },
+    }),
+
+    obtenerNidosPorEstado(),
+    obtenerAlertasPorNivel(),
+    obtenerAlertasRecientes(5),
+    obtenerActividadReciente(8),
+    obtenerTendenciaMensual(),
+    obtenerOcupacionCorrales(),
+    obtenerResultadosPorEspecie(),
+    obtenerTemperaturaPromedio(),
+  ]);
+
+  const tasaEclosion =
+    nidosRegistrados > 0
+      ? Math.round((nidosEclosionados / nidosRegistrados) * 100)
+      : 0;
+
+  return serializeBigInt({
+    tipoDashboard: "admin",
+    resumen: {
+      nidosRegistrados,
+      tasaEclosion,
+      corralesActivos,
+      alertasCriticas,
+      usuariosActivos,
+    },
+    nidosPorEstado,
+    alertasPorNivel,
+    alertasRecientes,
+    actividadReciente,
+    tendenciaMensual,
+    ocupacionCorrales,
+    resultadosPorEspecie,
+    temperaturaPromedio,
+  });
+}
+
+async function obtenerDashboardTecnico() {
+  const [
+    nidosRegistrados,
+    nidosEclosionados,
+    alertasPendientes,
+    alertasCriticas,
+    registrosTemperatura,
+    nidosPorEstado,
+    alertasPorNivel,
+    alertasRecientes,
+    actividadReciente,
+    temperaturaPromedio,
+  ] = await Promise.all([
+    prisma.nido.count(),
+
+    prisma.eclosion.count(),
+
     prisma.alertas.count({
       where: {
         estado: "pendiente",
       },
     }),
-    prisma.alertas.count({
-      where: {
-        estado: "en_proceso",
-      },
-    }),
+
     prisma.alertas.count({
       where: {
         nivel: "critica",
-        estado: {
-          not: "resuelta",
-        },
+        estado: "pendiente",
       },
     }),
 
     prisma.registro_temperatura.count(),
 
-    obtenerAlertasRecientes(5),
-    obtenerUltimosNidos(5),
-    obtenerUltimasEclosiones(5),
-    obtenerUltimasExhumaciones(5),
+    obtenerNidosPorEstado(),
+    obtenerAlertasPorNivel(),
+    obtenerAlertasRecientes(6),
+    obtenerActividadReciente(8),
+    obtenerTemperaturaPromedio(),
   ]);
 
-  return {
-    usuarios: {
-      total: totalUsuarios,
-      activos: usuariosActivos,
-      inactivos: usuariosInactivos,
-    },
-    corrales: {
-      total: totalCorrales,
-      activos: corralesActivos,
-      mantenimiento: corralesMantenimiento,
-      cerrados: corralesCerrados,
-    },
-    nidos: {
-      total: totalNidos,
-      registrados: nidosRegistrados,
-      incubacion: nidosIncubacion,
-      proximos: nidosProximos,
-      eclosionados: nidosEclosionados,
-      exhumados: nidosExhumados,
-    },
-    operaciones: {
-      eclosiones: totalEclosiones,
-      exhumaciones: totalExhumaciones,
+  const tasaEclosion =
+    nidosRegistrados > 0
+      ? Math.round((nidosEclosionados / nidosRegistrados) * 100)
+      : 0;
+
+  return serializeBigInt({
+    tipoDashboard: "tecnico",
+    resumen: {
+      nidosRegistrados,
+      tasaEclosion,
+      alertasPendientes,
+      alertasCriticas,
       registrosTemperatura,
     },
-    alertas: {
-      total: totalAlertas,
-      pendientes: alertasPendientes,
-      enProceso: alertasProceso,
-      criticas: alertasCriticas,
-    },
-    recientes: {
-      alertas: alertasRecientes,
-      nidos: ultimosNidos,
-      eclosiones: ultimasEclosiones,
-      exhumaciones: ultimasExhumaciones,
-    },
-  };
-}
-
-async function obtenerDashboardTecnico(usuarioAutenticado = null) {
-  const idUsuario =
-    usuarioAutenticado?.id_usuario || usuarioAutenticado?.id || null;
-
-  const whereUsuario = idUsuario
-    ? {
-        registrado_por: Number(idUsuario),
-      }
-    : {};
-
-  const [
-    nidosRegistradosPorTecnico,
-    registrosTemperaturaPorTecnico,
-    eclosionesPorTecnico,
-    exhumacionesPorTecnico,
-    alertasPendientes,
-    alertasProceso,
-    alertasCriticas,
-    nidosIncubacion,
-    nidosProximos,
+    nidosPorEstado,
+    alertasPorNivel,
     alertasRecientes,
-    ultimosNidos,
-  ] = await Promise.all([
-    prisma.nido.count({
-      where: whereUsuario,
-    }),
-
-    prisma.registro_temperatura.count({
-      where: whereUsuario,
-    }),
-
-    prisma.eclosion.count({
-      where: whereUsuario,
-    }),
-
-    prisma.exhumacion.count({
-      where: idUsuario
-        ? {
-            realizado_por: Number(idUsuario),
-          }
-        : {},
-    }),
-
-    prisma.alertas.count({
-      where: {
-        estado: "pendiente",
-      },
-    }),
-
-    prisma.alertas.count({
-      where: {
-        estado: "en_proceso",
-      },
-    }),
-
-    prisma.alertas.count({
-      where: {
-        nivel: "critica",
-        estado: {
-          not: "resuelta",
-        },
-      },
-    }),
-
-    contarNidosPorEstado("En incubación"),
-    contarNidosPorEstado("Próximo a eclosión"),
-
-    obtenerAlertasRecientes(8),
-    obtenerUltimosNidos(5),
-  ]);
-
-  return {
-    tecnico: {
-      idUsuario,
-    },
-    registros: {
-      nidos: nidosRegistradosPorTecnico,
-      temperaturas: registrosTemperaturaPorTecnico,
-      eclosiones: eclosionesPorTecnico,
-      exhumaciones: exhumacionesPorTecnico,
-    },
-    nidos: {
-      incubacion: nidosIncubacion,
-      proximos: nidosProximos,
-    },
-    alertas: {
-      pendientes: alertasPendientes,
-      enProceso: alertasProceso,
-      criticas: alertasCriticas,
-    },
-    recientes: {
-      alertas: alertasRecientes,
-      nidos: ultimosNidos,
-    },
-  };
+    actividadReciente,
+    temperaturaPromedio,
+  });
 }
 
 module.exports = {

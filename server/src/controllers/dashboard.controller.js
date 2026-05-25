@@ -1,44 +1,39 @@
 const dashboardService = require("../services/dashboard.service");
 
-function getAuthenticatedUser(req) {
-  return req.usuario || req.user || req.authUser || null;
-}
-
 const obtenerDashboardAdmin = async (req, res) => {
   try {
     const dashboard = await dashboardService.obtenerDashboardAdmin();
 
-    return res.json({
-      ok: true,
-      dashboard,
+    return res.status(200).json({
+      success: true,
+      message: "Dashboard de administrador obtenido correctamente",
+      data: dashboard,
     });
   } catch (error) {
-    console.error("Error al obtener dashboard admin:", error);
+    console.error("Error al obtener dashboard de administrador:", error);
 
     return res.status(500).json({
-      ok: false,
-      message: "Error al obtener el dashboard del administrador",
+      success: false,
+      message: "Error al obtener los datos del dashboard de administrador",
     });
   }
 };
 
 const obtenerDashboardTecnico = async (req, res) => {
   try {
-    const usuarioAutenticado = getAuthenticatedUser(req);
+    const dashboard = await dashboardService.obtenerDashboardTecnico();
 
-    const dashboard =
-      await dashboardService.obtenerDashboardTecnico(usuarioAutenticado);
-
-    return res.json({
-      ok: true,
-      dashboard,
+    return res.status(200).json({
+      success: true,
+      message: "Dashboard de técnico obtenido correctamente",
+      data: dashboard,
     });
   } catch (error) {
-    console.error("Error al obtener dashboard técnico:", error);
+    console.error("Error al obtener dashboard de técnico:", error);
 
     return res.status(500).json({
-      ok: false,
-      message: "Error al obtener el dashboard del técnico",
+      success: false,
+      message: "Error al obtener los datos del dashboard de técnico",
     });
   }
 };

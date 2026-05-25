@@ -1,7 +1,13 @@
 import {
-  adminSummary,
-  estadoOperativo,
-} from "../../../data/dashboardAdmin.data";
+  AlertTriangle,
+  Egg,
+  Fence,
+  Percent,
+  Users,
+  Activity,
+  ShieldCheck,
+  Bell,
+} from "lucide-react";
 
 const toneStyles = {
   green: {
@@ -26,7 +32,104 @@ const toneStyles = {
   },
 };
 
-function AdminSummaryBar() {
+function SummarySkeleton() {
+  return (
+    <section className="rounded-[18px] border border-[#C9DDD8] bg-white shadow-sm">
+      <div className="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <div className="h-5 w-52 animate-pulse rounded-full bg-slate-100" />
+          <div className="mt-2 h-3 w-72 animate-pulse rounded-full bg-slate-100" />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {[1, 2, 3].map((item) => (
+            <div
+              key={item}
+              className="h-[46px] w-[150px] animate-pulse rounded-full border border-[#D7E7E2] bg-[#F7FBFA]"
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="border-t border-[#DDEBE7] px-5 py-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {[1, 2, 3, 4, 5].map((item) => (
+            <div
+              key={item}
+              className="h-[82px] animate-pulse rounded-2xl border border-[#D7E7E2] bg-[#F8FCFA]"
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AdminSummaryBar({ resumen, loading = false }) {
+  if (loading) return <SummarySkeleton />;
+
+  const safeResumen = {
+    nidosRegistrados: resumen?.nidosRegistrados || 0,
+    tasaEclosion: resumen?.tasaEclosion || 0,
+    corralesActivos: resumen?.corralesActivos || 0,
+    alertasCriticas: resumen?.alertasCriticas || 0,
+    usuariosActivos: resumen?.usuariosActivos || 0,
+  };
+
+  const estadoOperativo = [
+    {
+      label: "Sistema",
+      value: "Operativo",
+      icon: ShieldCheck,
+      tone: "green",
+    },
+    {
+      label: "Alertas críticas pendientes",
+      value: safeResumen.alertasCriticas,
+      icon: Bell,
+      tone: safeResumen.alertasCriticas > 0 ? "red" : "green",
+    },
+    {
+      label: "Usuarios activos",
+      value: safeResumen.usuariosActivos,
+      icon: Users,
+      tone: "blue",
+    },
+  ];
+
+  const summaryItems = [
+    {
+      label: "Nidos registrados",
+      value: safeResumen.nidosRegistrados,
+      icon: Egg,
+      tone: "green",
+    },
+    {
+      label: "Tasa de eclosión",
+      value: `${safeResumen.tasaEclosion}%`,
+      icon: Percent,
+      tone: "blue",
+    },
+    {
+      label: "Corrales activos",
+      value: safeResumen.corralesActivos,
+      icon: Fence,
+      tone: "green",
+    },
+    {
+      label: "Alertas críticas pendientes",
+      value: safeResumen.alertasCriticas,
+      icon: AlertTriangle,
+      tone: safeResumen.alertasCriticas > 0 ? "red" : "orange",
+    },
+    {
+      label: "Usuarios activos",
+      value: safeResumen.usuariosActivos,
+      icon: Activity,
+      tone: "orange",
+    },
+  ];
+
   return (
     <section className="rounded-[18px] border border-[#C9DDD8] bg-white shadow-sm">
       <div className="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
@@ -34,12 +137,12 @@ function AdminSummaryBar() {
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-[#0F7A4F]" />
             <h2 className="text-[17px] font-bold text-[#0B2F2A]">
-              {adminSummary.temporada}
+              Temporada actual
             </h2>
           </div>
 
           <p className="mt-1 text-[12px] text-slate-500">
-            {adminSummary.descripcion}
+            Resumen general del monitoreo y operación del sistema IncuBase.
           </p>
         </div>
 
@@ -75,7 +178,7 @@ function AdminSummaryBar() {
 
       <div className="border-t border-[#DDEBE7] px-5 py-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {adminSummary.items.map((item) => {
+          {summaryItems.map((item) => {
             const Icon = item.icon;
             const tone = toneStyles[item.tone] || toneStyles.green;
 

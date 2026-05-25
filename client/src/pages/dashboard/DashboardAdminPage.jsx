@@ -22,6 +22,24 @@ import AlertCard from "../../components/dashboard/AlertCard";
 import { obtenerDashboardAdmin } from "../../services/dashboard.service";
 import { formatTiempoRelativo } from "../../utils/fecha.helpers";
 
+const initialDashboard = {
+  resumen: {
+    nidosRegistrados: 0,
+    tasaEclosion: 0,
+    corralesActivos: 0,
+    alertasCriticas: 0,
+    usuariosActivos: 0,
+  },
+  nidosPorEstado: [],
+  alertasPorNivel: [],
+  alertasRecientes: [],
+  actividadReciente: [],
+  tendenciaMensual: [],
+  ocupacionCorrales: [],
+  resultadosPorEspecie: [],
+  temperaturaPromedio: [],
+};
+
 function normalizeText(value) {
   return String(value || "")
     .toLowerCase()
@@ -67,16 +85,16 @@ function getNivelDot(nivel) {
     baja: "bg-emerald-500",
     media: "bg-orange-400",
     alta: "bg-red-500",
-    critica: "bg-red-500",
+    critica: "bg-red-600",
   };
 
   return dots[nivel] || "bg-gray-400";
 }
 
 function getAlertaDescription(alerta) {
-  const corral = alerta.corral?.codigo;
-  const nido = alerta.nido?.codigo_nido;
-  const tipo = alerta.tipo_alerta?.nombre;
+  const corral = alerta.corral;
+  const nido = alerta.nido;
+  const tipo = alerta.tipo;
 
   if (corral && nido) return `${corral} · ${nido}`;
   if (corral) return corral;
@@ -86,7 +104,7 @@ function getAlertaDescription(alerta) {
   return alerta.mensaje || "Sin detalle";
 }
 
-function AdminRecentAlerts({ alertas, loading }) {
+function AdminRecentAlerts({ alertas = [], loading }) {
   const navigate = useNavigate();
 
   return (
@@ -121,23 +139,23 @@ function AdminRecentAlerts({ alertas, loading }) {
           </div>
         ) : alertas.length > 0 ? (
           alertas.map((alerta) => {
-            const tipoNombre = alerta.tipo_alerta?.nombre || "";
+            const tipoNombre = alerta.tipo || "";
             const Icon = getAlertaIcon(tipoNombre);
 
             return (
               <AlertCard
-                key={alerta.id_alerta}
+                key={alerta.id}
                 title={alerta.titulo}
                 description={getAlertaDescription(alerta)}
-                level={formatNivel(alerta.nivel)}
-                time={formatTiempoRelativo(alerta.fecha_generacion)}
+                level={alerta.nivelLabel || formatNivel(alerta.nivel)}
+                time={formatTiempoRelativo(alerta.fecha)}
                 color={getNivelColor(alerta.nivel)}
                 dot={getNivelDot(alerta.nivel)}
                 icon={Icon}
                 onClick={() =>
                   navigate("/alertas", {
                     state: {
-                      focusAlertaId: alerta.id_alerta,
+                      focusAlertaId: alerta.id,
                     },
                   })
                 }
@@ -163,20 +181,33 @@ function AdminRecentAlerts({ alertas, loading }) {
 }
 
 function DashboardAdminPage() {
-  const [dashboard, setDashboard] = useState(null);
+  const [dashboard, setDashboard] = useState(initialDashboard);
   const [loadingDashboard, setLoadingDashboard] = useState(true);
+  const [errorDashboard, setErrorDashboard] = useState("");
 
   useEffect(() => {
     async function cargarDashboard() {
       try {
         setLoadingDashboard(true);
+        setErrorDashboard("");
 
-        const response = await obtenerDashboardAdmin();
+        const data = await obtenerDashboardAdmin();
 
-        setDashboard(response.dashboard || null);
+        setDashboard({
+          ...initialDashboard,
+          ...data,
+          resumen: {
+            ...initialDashboard.resumen,
+            ...(data?.resumen || {}),
+          },
+        });
       } catch (error) {
         console.error("Error cargando dashboard admin:", error);
-        setDashboard(null);
+
+        setDashboard(initialDashboard);
+        setErrorDashboard(
+          "No se pudieron cargar los datos del dashboard. Intenta nuevamente.",
+        );
       } finally {
         setLoadingDashboard(false);
       }
@@ -185,33 +216,65 @@ function DashboardAdminPage() {
     cargarDashboard();
   }, []);
 
-  const alertasRecientes = dashboard?.recientes?.alertas || [];
-
   return (
     <main className="min-h-full bg-[#EEF5F2] px-6 py-6">
       <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-5">
-        <AdminSummaryBar />
+        {errorDashboard ? (
+          <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700">
+            {errorDashboard}
+          </div>
+        ) : null}
 
-        <section className="grid grid-cols-1 gap-5 xl:grid-cols-[1.15fr_0.85fr]">
-          <NidosEstadoChart />
-          <AlertasNivelChart />
-        </section>
-
-        <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          <TendenciaMensualChart />
-          <OcupacionCorralesChart />
-        </section>
-
-        <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          <ResultadosEspeciesChart />
-          <TemperaturaPromedioChart />
-        </section>
-        <AdminRecentAlerts
-          alertas={alertasRecientes}
+        <AdminSummaryBar
+          resumen={dashboard.resumen}
           loading={loadingDashboard}
         />
 
-        <AdminActivityPanel />
+        <section className="grid grid-cols-1 gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+          <NidosEstadoChart
+            data={dashboard.nidosPorEstado}
+            loading={loadingDashboard}
+          />
+
+          <AlertasNivelChart
+            data={dashboard.alertasPorNivel}
+            loading={loadingDashboard}
+          />
+        </section>
+
+        <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          <TendenciaMensualChart
+            data={dashboard.tendenciaMensual}
+            loading={loadingDashboard}
+          />
+
+          <OcupacionCorralesChart
+            data={dashboard.ocupacionCorrales}
+            loading={loadingDashboard}
+          />
+        </section>
+
+        <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          <ResultadosEspeciesChart
+            data={dashboard.resultadosPorEspecie}
+            loading={loadingDashboard}
+          />
+
+          <TemperaturaPromedioChart
+            data={dashboard.temperaturaPromedio}
+            loading={loadingDashboard}
+          />
+        </section>
+
+        <AdminRecentAlerts
+          alertas={dashboard.alertasRecientes}
+          loading={loadingDashboard}
+        />
+
+        <AdminActivityPanel
+          actividad={dashboard.actividadReciente}
+          loading={loadingDashboard}
+        />
       </div>
     </main>
   );
