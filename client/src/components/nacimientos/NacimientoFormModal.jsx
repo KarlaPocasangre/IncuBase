@@ -1,18 +1,274 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import BaseModal from "../common/BaseModal";
 import ModalActions from "../common/ModalActions";
 import ModalButton from "../common/ModalButton";
 import DateTimeInput from "../common/DateTimeInput";
 
+import { getCondicionesMareaRequest } from "../../services/catalogos.service";
+
+import {
+  showNacimientoValidationErrors,
+  showRegisterError,
+  showRegisterSuccess,
+  showUpdateError,
+  showUpdateSuccess,
+} from "../../utils/alerts";
+
+import { MODULES } from "../../constants/modules";
+
+function getCurrentDatetimeLocal() {
+  const now = new Date();
+  const timezoneOffset = now.getTimezoneOffset() * 60000;
+  const localDate = new Date(now.getTime() - timezoneOffset);
+
+  return localDate.toISOString().slice(0, 16);
+}
+
 function formatDateForInput(dateString) {
   if (!dateString) return "";
-  return dateString.replace(" ", "T");
+
+  const date = new Date(dateString);
+
+  if (!Number.isNaN(date.getTime())) {
+    const timezoneOffset = date.getTimezoneOffset() * 60000;
+    const localDate = new Date(date.getTime() - timezoneOffset);
+
+    return localDate.toISOString().slice(0, 16);
+  }
+
+  return String(dateString).replace(" ", "T").slice(0, 16);
 }
 
 function formatDateForTable(dateString) {
   if (!dateString) return "";
+
   return dateString.replace("T", " ");
+}
+
+function normalizeText(value) {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+function toNumber(value) {
+  if (value === "" || value === null || value === undefined) return 0;
+
+  return Number(value);
+}
+
+function isValidDate(value) {
+  if (!value) return false;
+
+  const date = new Date(value);
+
+  return !Number.isNaN(date.getTime());
+}
+
+function validateNonNegativeInteger(value, label, errors) {
+  const numberValue = toNumber(value);
+
+  if (Number.isNaN(numberValue)) {
+    errors.push(`${label} debe ser numérico.`);
+    return 0;
+  }
+
+  if (!Number.isInteger(numberValue)) {
+    errors.push(`${label} debe ser un número entero.`);
+    return numberValue;
+  }
+
+  if (numberValue < 0) {
+    errors.push(`${label} no puede ser negativo.`);
+    return numberValue;
+  }
+
+  return numberValue;
+}
+
+function getCantidadHuevos(nacimiento) {
+  return Number(
+    nacimiento?.raw?.nido?.cantidad_huevos ||
+      nacimiento?.nidoData?.cantidad_huevos ||
+      nacimiento?.cantidadHuevos ||
+      0,
+  );
+}
+
+function getInitialCondicionMarea(nacimiento) {
+  return (
+    nacimiento?.raw?.id_condicion_marea ||
+    nacimiento?.raw?.condicion_marea?.id_condicion_marea ||
+    nacimiento?.idCondicionMarea ||
+    ""
+  );
+}
+
+function getInitialMareaNombre(nacimiento) {
+  return nacimiento?.raw?.condicion_marea?.nombre || nacimiento?.marea || "";
+}
+
+function buildInitialForm(nacimiento) {
+  return {
+    nido: nacimiento?.nido || nacimiento?.raw?.nido?.codigo_nido || "",
+
+    fechaEclosion: formatDateForInput(
+      nacimiento?.raw?.fecha_hora_eclosion || nacimiento?.fechaEclosion,
+    ),
+
+    fechaLiberacion: formatDateForInput(
+      nacimiento?.raw?.fecha_hora_liberacion || nacimiento?.fechaLiberacion,
+    ),
+
+    responsable:
+      nacimiento?.raw?.responsable_liberacion ||
+      nacimiento?.responsableLiberacion ||
+      nacimiento?.responsable ||
+      "",
+
+    idCondicionMarea: getInitialCondicionMarea(nacimiento),
+    marea: getInitialMareaNombre(nacimiento),
+
+    vivosFueraArena:
+      nacimiento?.raw?.neonatos_vivos_fuera_arena ??
+      nacimiento?.vivosFueraArena ??
+      nacimiento?.neonatosVivosFueraArena ??
+      "",
+
+    muertosFueraArena:
+      nacimiento?.raw?.neonatos_muertos_fuera_arena ??
+      nacimiento?.muertosFueraArena ??
+      nacimiento?.neonatosMuertosFueraArena ??
+      "",
+
+    vivosDentroArena:
+      nacimiento?.raw?.neonatos_vivos_dentro_arena ??
+      nacimiento?.vivosDentroArena ??
+      nacimiento?.neonatosVivosDentroArena ??
+      "",
+
+    muertosDentroArena:
+      nacimiento?.raw?.neonatos_muertos_dentro_arena ??
+      nacimiento?.muertosDentroArena ??
+      nacimiento?.neonatosMuertosDentroArena ??
+      "",
+
+    observaciones:
+      nacimiento?.raw?.observaciones || nacimiento?.observaciones || "",
+  };
+}
+
+function validateForm(form, nacimiento) {
+  const errors = [];
+  const now = new Date();
+
+  if (!form.fechaEclosion) {
+    errors.push("La fecha de eclosión es obligatoria.");
+  }
+
+  if (form.fechaEclosion && !isValidDate(form.fechaEclosion)) {
+    errors.push("La fecha de eclosión no es válida.");
+  }
+
+  if (form.fechaLiberacion && !isValidDate(form.fechaLiberacion)) {
+    errors.push("La fecha de liberación no es válida.");
+  }
+
+  const fechaEclosion = form.fechaEclosion
+    ? new Date(form.fechaEclosion)
+    : null;
+
+  const fechaLiberacion = form.fechaLiberacion
+    ? new Date(form.fechaLiberacion)
+    : null;
+
+  if (fechaEclosion && fechaEclosion > now) {
+    errors.push("La fecha de eclosión no puede ser futura.");
+  }
+
+  if (fechaLiberacion && fechaLiberacion > now) {
+    errors.push("La fecha de liberación no puede ser futura.");
+  }
+
+  if (fechaEclosion && fechaLiberacion && fechaEclosion > fechaLiberacion) {
+    errors.push(
+      "La fecha de eclosión no puede ser mayor que la fecha de liberación.",
+    );
+  }
+
+  if (!form.idCondicionMarea) {
+    errors.push("Debe seleccionar una condición de marea.");
+  }
+
+  const responsable = String(form.responsable || "").trim();
+
+  if (form.fechaLiberacion && !responsable) {
+    errors.push(
+      "Debe indicar el responsable de liberación cuando hay fecha de liberación.",
+    );
+  }
+
+  if (!form.fechaLiberacion && responsable) {
+    errors.push(
+      "Debe indicar la fecha de liberación cuando hay responsable de liberación.",
+    );
+  }
+
+  const vivosFueraArena = validateNonNegativeInteger(
+    form.vivosFueraArena,
+    "Neonatos vivos fuera de la arena",
+    errors,
+  );
+
+  const muertosFueraArena = validateNonNegativeInteger(
+    form.muertosFueraArena,
+    "Neonatos muertos fuera de la arena",
+    errors,
+  );
+
+  const vivosDentroArena = validateNonNegativeInteger(
+    form.vivosDentroArena,
+    "Neonatos vivos dentro de la arena",
+    errors,
+  );
+
+  const muertosDentroArena = validateNonNegativeInteger(
+    form.muertosDentroArena,
+    "Neonatos muertos dentro de la arena",
+    errors,
+  );
+
+  const totalNeonatos =
+    vivosFueraArena + muertosFueraArena + vivosDentroArena + muertosDentroArena;
+
+  if (totalNeonatos <= 0) {
+    errors.push("Debe registrar al menos un neonato vivo o muerto.");
+  }
+
+  const cantidadHuevos = getCantidadHuevos(nacimiento);
+
+  if (cantidadHuevos > 0 && totalNeonatos > cantidadHuevos) {
+    errors.push(
+      `El total de neonatos (${totalNeonatos}) no puede superar la cantidad de huevos del nido (${cantidadHuevos}).`,
+    );
+  }
+
+  if (String(form.observaciones || "").trim().length > 1000) {
+    errors.push("Las observaciones no pueden superar los 1000 caracteres.");
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors,
+    vivosFueraArena,
+    muertosFueraArena,
+    vivosDentroArena,
+    muertosDentroArena,
+    totalNeonatos,
+  };
 }
 
 const initialForm = {
@@ -20,7 +276,8 @@ const initialForm = {
   fechaEclosion: "",
   fechaLiberacion: "",
   responsable: "",
-  marea: "Marea Alta",
+  idCondicionMarea: "",
+  marea: "",
   vivosFueraArena: "",
   muertosFueraArena: "",
   vivosDentroArena: "",
@@ -48,46 +305,67 @@ function NacimientoFormModal({
   onClose,
   onSave,
 }) {
-  const currentNacimiento = nacimiento || item;
+  const currentNacimiento = useMemo(
+    () => nacimiento || item,
+    [nacimiento, item],
+  );
+
   const isEdit = mode === "edit";
 
   const [form, setForm] = useState(initialForm);
+  const [condicionesMarea, setCondicionesMarea] = useState([]);
+  const [loadingMareas, setLoadingMareas] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const maxDate = getCurrentDatetimeLocal();
+
+  useEffect(() => {
+    async function cargarCondicionesMarea() {
+      try {
+        setLoadingMareas(true);
+
+        const data = await getCondicionesMareaRequest();
+
+        setCondicionesMarea(data || []);
+      } catch (error) {
+        console.error("Error cargando condiciones de marea:", error);
+        setCondicionesMarea([]);
+      } finally {
+        setLoadingMareas(false);
+      }
+    }
+
+    if (open) {
+      cargarCondicionesMarea();
+    }
+  }, [open]);
 
   useEffect(() => {
     if (open && currentNacimiento && isEdit) {
-      setForm({
-        nido: currentNacimiento.nido || "",
-        fechaEclosion: formatDateForInput(currentNacimiento.fechaEclosion),
-        fechaLiberacion: formatDateForInput(currentNacimiento.fechaLiberacion),
-        responsable:
-          currentNacimiento.responsableLiberacion ||
-          currentNacimiento.responsable ||
-          "",
-        marea: currentNacimiento.marea || "Marea Alta",
-        vivosFueraArena:
-          currentNacimiento.vivosFueraArena ??
-          currentNacimiento.neonatosVivosFueraArena ??
-          "",
-        muertosFueraArena:
-          currentNacimiento.muertosFueraArena ??
-          currentNacimiento.neonatosMuertosFueraArena ??
-          "",
-        vivosDentroArena:
-          currentNacimiento.vivosDentroArena ??
-          currentNacimiento.neonatosVivosDentroArena ??
-          "",
-        muertosDentroArena:
-          currentNacimiento.muertosDentroArena ??
-          currentNacimiento.neonatosMuertosDentroArena ??
-          "",
-        observaciones: currentNacimiento.observaciones || "",
-      });
+      setForm(buildInitialForm(currentNacimiento));
+      return;
     }
 
     if (open && !isEdit) {
       setForm(initialForm);
     }
   }, [open, currentNacimiento, isEdit]);
+
+  useEffect(() => {
+    if (!open || !form.marea || form.idCondicionMarea) return;
+
+    const mareaEncontrada = condicionesMarea.find((marea) => {
+      return normalizeText(marea.nombre) === normalizeText(form.marea);
+    });
+
+    if (!mareaEncontrada) return;
+
+    setForm((prev) => ({
+      ...prev,
+      idCondicionMarea: String(mareaEncontrada.id_condicion_marea),
+      marea: mareaEncontrada.nombre,
+    }));
+  }, [open, condicionesMarea, form.marea, form.idCondicionMarea]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -98,10 +376,36 @@ function NacimientoFormModal({
     }));
   };
 
+  const handleMareaChange = (event) => {
+    const idCondicionMarea = event.target.value;
+
+    const mareaSeleccionada = condicionesMarea.find((marea) => {
+      return String(marea.id_condicion_marea) === String(idCondicionMarea);
+    });
+
+    setForm((prev) => ({
+      ...prev,
+      idCondicionMarea,
+      marea: mareaSeleccionada?.nombre || "",
+    }));
+  };
+
   const handleNumberChange = (event) => {
     const { name, value } = event.target;
 
-    if (Number(value) < 0) return;
+    if (value === "") {
+      setForm((prev) => ({
+        ...prev,
+        [name]: "",
+      }));
+      return;
+    }
+
+    const numberValue = Number(value);
+
+    if (Number.isNaN(numberValue)) return;
+    if (numberValue < 0) return;
+    if (!Number.isInteger(numberValue)) return;
 
     setForm((prev) => ({
       ...prev,
@@ -109,40 +413,94 @@ function NacimientoFormModal({
     }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
-    const vivos =
-      Number(form.vivosFueraArena || 0) + Number(form.vivosDentroArena || 0);
+    const validation = validateForm(form, currentNacimiento);
 
+    if (!validation.isValid) {
+      showNacimientoValidationErrors({
+        errors: validation.errors,
+      });
+      return;
+    }
+
+    const vivos = validation.vivosFueraArena + validation.vivosDentroArena;
     const muertos =
-      Number(form.muertosFueraArena || 0) +
-      Number(form.muertosDentroArena || 0);
+      validation.muertosFueraArena + validation.muertosDentroArena;
 
-    onSave({
+    const payload = {
       ...currentNacimiento,
       ...form,
-      id: currentNacimiento?.id || Date.now(),
+
+      id: currentNacimiento?.id || currentNacimiento?.idEclosion || Date.now(),
+      idEclosion: currentNacimiento?.idEclosion || currentNacimiento?.id,
+      idNido: currentNacimiento?.idNido || currentNacimiento?.raw?.id_nido,
+
       nido: form.nido,
+
       fechaEclosion: formatDateForTable(form.fechaEclosion),
       fechaLiberacion: formatDateForTable(form.fechaLiberacion),
-      responsable: form.responsable,
-      responsableLiberacion: form.responsable,
+
+      fechaHoraEclosion: form.fechaEclosion,
+      fechaHoraLiberacion: form.fechaLiberacion || null,
+
+      responsable: form.responsable.trim(),
+      responsableLiberacion: form.responsable.trim(),
+
+      idCondicionMarea: Number(form.idCondicionMarea),
       marea: form.marea,
 
       vivos,
       muertos,
 
-      vivosFueraArena: Number(form.vivosFueraArena || 0),
-      muertosFueraArena: Number(form.muertosFueraArena || 0),
-      vivosDentroArena: Number(form.vivosDentroArena || 0),
-      muertosDentroArena: Number(form.muertosDentroArena || 0),
+      vivosFueraArena: validation.vivosFueraArena,
+      muertosFueraArena: validation.muertosFueraArena,
+      vivosDentroArena: validation.vivosDentroArena,
+      muertosDentroArena: validation.muertosDentroArena,
 
-      neonatosVivosFueraArena: Number(form.vivosFueraArena || 0),
-      neonatosMuertosFueraArena: Number(form.muertosFueraArena || 0),
-      neonatosVivosDentroArena: Number(form.vivosDentroArena || 0),
-      neonatosMuertosDentroArena: Number(form.muertosDentroArena || 0),
-    });
+      neonatosVivosFueraArena: validation.vivosFueraArena,
+      neonatosMuertosFueraArena: validation.muertosFueraArena,
+      neonatosVivosDentroArena: validation.vivosDentroArena,
+      neonatosMuertosDentroArena: validation.muertosDentroArena,
+
+      observaciones: form.observaciones.trim(),
+    };
+
+    try {
+      setSaving(true);
+
+      await onSave(payload);
+
+      if (isEdit) {
+        showUpdateSuccess({
+          module: MODULES.ECLOSION,
+        });
+      } else {
+        showRegisterSuccess({
+          module: MODULES.ECLOSION,
+        });
+      }
+    } catch (error) {
+      const message =
+        error?.response?.data?.message ||
+        error?.message ||
+        "No se pudo guardar el nacimiento.";
+
+      if (isEdit) {
+        showUpdateError({
+          module: MODULES.ECLOSION,
+        });
+      } else {
+        showRegisterError({
+          module: MODULES.ECLOSION,
+        });
+      }
+
+      console.error(message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -164,6 +522,7 @@ function NacimientoFormModal({
             name="fechaEclosion"
             value={form.fechaEclosion}
             onChange={handleChange}
+            max={maxDate}
             required
           />
 
@@ -172,6 +531,8 @@ function NacimientoFormModal({
             name="fechaLiberacion"
             value={form.fechaLiberacion}
             onChange={handleChange}
+            min={form.fechaEclosion || undefined}
+            max={maxDate}
           />
         </div>
 
@@ -183,48 +544,45 @@ function NacimientoFormModal({
               onChange={handleChange}
               placeholder="Nombre del responsable"
               className={inputClass}
-              required
             />
           </Field>
 
           <Field label="Condición de marea">
             <select
-              name="marea"
-              value={form.marea}
-              onChange={handleChange}
+              name="idCondicionMarea"
+              value={form.idCondicionMarea}
+              onChange={handleMareaChange}
               className={inputClass}
               required
+              disabled={loadingMareas}
             >
-              <option>Marea Alta</option>
-              <option>Marea Media</option>
-              <option>Marea Baja</option>
+              <option value="">
+                {loadingMareas ? "Cargando..." : "Selecciona una condición"}
+              </option>
+
+              {condicionesMarea.map((marea) => (
+                <option
+                  key={marea.id_condicion_marea}
+                  value={marea.id_condicion_marea}
+                >
+                  {marea.nombre}
+                </option>
+              ))}
             </select>
           </Field>
         </div>
 
-        {isEdit && (
-          <Field label="Nido">
-            <input
-              name="nido"
-              value={form.nido}
-              className={`${inputClass} ${disabledInputClass}`}
-              disabled
-            />
-          </Field>
-        )}
-
-        {!isEdit && (
-          <Field label="Nido">
-            <input
-              name="nido"
-              value={form.nido}
-              onChange={handleChange}
-              placeholder="Código del nido"
-              className={inputClass}
-              required
-            />
-          </Field>
-        )}
+        <Field label="Nido">
+          <input
+            name="nido"
+            value={form.nido}
+            onChange={isEdit ? undefined : handleChange}
+            placeholder="Código del nido"
+            className={`${inputClass} ${isEdit ? disabledInputClass : ""}`}
+            disabled={isEdit}
+            required
+          />
+        </Field>
 
         <section className="rounded-xl border border-[#DDEBE7] bg-[#F8FCFA] p-4">
           <NumberRow
@@ -262,12 +620,22 @@ function NacimientoFormModal({
             value={form.observaciones}
             onChange={handleChange}
             placeholder="Comentarios adicionales sobre el nacimiento..."
+            maxLength={1000}
             className={textareaClass}
           />
+
+          <span className="mt-1 block text-right text-[11px] text-slate-400">
+            {form.observaciones.length}/1000
+          </span>
         </Field>
 
         <ModalActions className="pt-3">
-          <ModalButton variant="cancel" size="sm" onClick={onClose}>
+          <ModalButton
+            variant="cancel"
+            size="sm"
+            onClick={onClose}
+            disabled={saving}
+          >
             Cancelar
           </ModalButton>
 
@@ -275,8 +643,13 @@ function NacimientoFormModal({
             variant={isEdit ? "update" : "add"}
             size="sm"
             type="submit"
+            disabled={saving}
           >
-            {isEdit ? "Actualizar Registro" : "Guardar Registro"}
+            {saving
+              ? "Guardando..."
+              : isEdit
+                ? "Actualizar Registro"
+                : "Guardar Registro"}
           </ModalButton>
         </ModalActions>
       </form>
@@ -304,6 +677,7 @@ function NumberRow({ label, name, value, onChange }) {
       <input
         type="number"
         min="0"
+        step="1"
         name={name}
         value={value}
         onChange={onChange}

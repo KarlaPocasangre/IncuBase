@@ -481,3 +481,28 @@ export const showCorralFullAlert = ({ corralCode = "" } = {}) => {
       : "Un corral alcanzó su capacidad máxima.",
   });
 };
+/* =========================================================
+   ALERTAS DE VALIDACIÓN DE NACIMIENTOS / ECLOSIÓN
+========================================================= */
+
+export const showNacimientoValidationErrors = ({ errors = [] } = {}) => {
+  const errorsList = Array.isArray(errors) ? errors : [String(errors)];
+
+  return Swal.fire({
+    icon: "warning",
+    title: "Datos inválidos del nacimiento",
+    html: `
+      <div style="text-align: left;">
+        <p style="margin-bottom: 10px;">
+          Revisa los siguientes puntos antes de continuar:
+        </p>
+        <ul style="padding-left: 18px; margin: 0;">
+          ${errorsList.map((error) => `<li>${error}</li>`).join("")}
+        </ul>
+      </div>
+    `,
+    confirmButtonText: "Entendido",
+    buttonsStyling: false,
+    customClass,
+  });
+};

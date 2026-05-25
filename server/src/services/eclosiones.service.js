@@ -18,16 +18,73 @@ function toNumber(value, fieldName) {
   return numberValue;
 }
 
-function toNonNegativeNumber(value, fieldName) {
-  const numberValue = Number(value || 0);
+function toOptionalText(value) {
+  if (value === undefined || value === null) return null;
 
-  if (Number.isNaN(numberValue) || numberValue < 0) {
-    throw new Error(
-      `El campo ${fieldName} debe ser un número mayor o igual a 0`,
-    );
+  const text = String(value).trim();
+
+  return text.length > 0 ? text : null;
+}
+
+function toDate(value, fieldName) {
+  if (!value) {
+    throw new Error(`El campo ${fieldName} es obligatorio`);
+  }
+
+  const dateValue = new Date(value);
+
+  if (Number.isNaN(dateValue.getTime())) {
+    throw new Error(`El campo ${fieldName} debe ser una fecha válida`);
+  }
+
+  return dateValue;
+}
+
+function toOptionalDate(value, fieldName) {
+  if (!value) return null;
+
+  const dateValue = new Date(value);
+
+  if (Number.isNaN(dateValue.getTime())) {
+    throw new Error(`El campo ${fieldName} debe ser una fecha válida`);
+  }
+
+  return dateValue;
+}
+
+function validateNotFuture(dateValue, fieldName) {
+  const now = new Date();
+
+  if (dateValue && dateValue.getTime() > now.getTime()) {
+    throw new Error(`La ${fieldName} no puede ser una fecha futura`);
+  }
+}
+
+function toNonNegativeInteger(value, fieldName) {
+  const numberValue = Number(value ?? 0);
+
+  if (Number.isNaN(numberValue)) {
+    throw new Error(`El campo ${fieldName} debe ser numérico`);
+  }
+
+  if (!Number.isInteger(numberValue)) {
+    throw new Error(`El campo ${fieldName} debe ser un número entero`);
+  }
+
+  if (numberValue < 0) {
+    throw new Error(`El campo ${fieldName} no puede ser negativo`);
   }
 
   return numberValue;
+}
+
+function getTotalNeonatos(data) {
+  return (
+    Number(data.neonatos_vivos_fuera_arena || 0) +
+    Number(data.neonatos_muertos_fuera_arena || 0) +
+    Number(data.neonatos_vivos_dentro_arena || 0) +
+    Number(data.neonatos_muertos_dentro_arena || 0)
+  );
 }
 
 async function obtenerEstadoNidoPorNombre(nombre) {
@@ -39,6 +96,138 @@ async function obtenerEstadoNidoPorNombre(nombre) {
       },
     },
   });
+}
+
+async function validarCondicionMarea(idCondicionMarea) {
+  if (!idCondicionMarea) {
+    throw new Error("Debe seleccionar la condición de marea");
+  }
+
+  const id = toNumber(idCondicionMarea, "idCondicionMarea");
+
+  const condicionMarea = await prisma.condicion_marea.findUnique({
+    where: {
+      id_condicion_marea: id,
+    },
+  });
+
+  if (!condicionMarea) {
+    throw new Error("La condición de marea seleccionada no existe");
+  }
+
+  return condicionMarea;
+}
+
+function buildEclosionPayload(data, eclosionActual = null) {
+  const fechaHoraEclosion = data.fechaHoraEclosion
+    ? toDate(data.fechaHoraEclosion, "fechaHoraEclosion")
+    : eclosionActual?.fecha_hora_eclosion;
+
+  if (!fechaHoraEclosion) {
+    throw new Error("La fecha y hora de eclosión es obligatoria");
+  }
+
+  const fechaHoraLiberacion = data.fechaHoraLiberacion
+    ? toOptionalDate(data.fechaHoraLiberacion, "fechaHoraLiberacion")
+    : null;
+
+  validateNotFuture(fechaHoraEclosion, "fecha de eclosión");
+  validateNotFuture(fechaHoraLiberacion, "fecha de liberación");
+
+  if (
+    fechaHoraLiberacion &&
+    fechaHoraEclosion.getTime() > fechaHoraLiberacion.getTime()
+  ) {
+    throw new Error(
+      "La fecha de eclosión no puede ser mayor que la fecha de liberación",
+    );
+  }
+
+  const responsableLiberacion = toOptionalText(data.responsableLiberacion);
+
+  if (fechaHoraLiberacion && !responsableLiberacion) {
+    throw new Error(
+      "Debe indicar el responsable de liberación cuando existe fecha de liberación",
+    );
+  }
+
+  if (!fechaHoraLiberacion && responsableLiberacion) {
+    throw new Error(
+      "Debe indicar la fecha de liberación cuando existe responsable de liberación",
+    );
+  }
+
+  const observaciones = toOptionalText(data.observaciones);
+
+  if (observaciones && observaciones.length > 1000) {
+    throw new Error("Las observaciones no pueden superar los 1000 caracteres");
+  }
+
+  const payload = {
+    fecha_hora_eclosion: fechaHoraEclosion,
+    neonatos_vivos_fuera_arena: toNonNegativeInteger(
+      data.neonatosVivosFueraArena,
+      "neonatos vivos fuera de la arena",
+    ),
+    neonatos_muertos_fuera_arena: toNonNegativeInteger(
+      data.neonatosMuertosFueraArena,
+      "neonatos muertos fuera de la arena",
+    ),
+    neonatos_vivos_dentro_arena: toNonNegativeInteger(
+      data.neonatosVivosDentroArena,
+      "neonatos vivos dentro de la arena",
+    ),
+    neonatos_muertos_dentro_arena: toNonNegativeInteger(
+      data.neonatosMuertosDentroArena,
+      "neonatos muertos dentro de la arena",
+    ),
+    fecha_hora_liberacion: fechaHoraLiberacion,
+    id_condicion_marea: toNumber(data.idCondicionMarea, "idCondicionMarea"),
+    responsable_liberacion: responsableLiberacion,
+    observaciones,
+  };
+
+  const totalNeonatos = getTotalNeonatos(payload);
+
+  if (totalNeonatos <= 0) {
+    throw new Error("Debe registrar al menos un neonato vivo o muerto");
+  }
+
+  return payload;
+}
+
+function validarCoherenciaConNido(payload, nido) {
+  if (!nido) {
+    throw new Error("El nido asociado a la eclosión no existe");
+  }
+
+  const totalNeonatos = getTotalNeonatos(payload);
+  const cantidadHuevos = Number(nido.cantidad_huevos || 0);
+
+  if (cantidadHuevos > 0 && totalNeonatos > cantidadHuevos) {
+    throw new Error(
+      `El total de neonatos (${totalNeonatos}) no puede superar la cantidad de huevos del nido (${cantidadHuevos})`,
+    );
+  }
+
+  const fechaSiembra = nido.fecha_hora_siembra
+    ? new Date(nido.fecha_hora_siembra)
+    : null;
+
+  const fechaDesove = nido.fecha_hora_desove
+    ? new Date(nido.fecha_hora_desove)
+    : null;
+
+  const fechaReferencia = fechaSiembra || fechaDesove;
+
+  if (
+    fechaReferencia &&
+    payload.fecha_hora_eclosion.getTime() < fechaReferencia.getTime()
+  ) {
+    throw new Error(
+      "La fecha de eclosión no puede ser anterior a la fecha de siembra o desove del nido",
+    );
+  }
 }
 
 async function obtenerEclosiones(filters = {}) {
@@ -92,6 +281,12 @@ async function obtenerEclosiones(filters = {}) {
           },
         },
       },
+      {
+        responsable_liberacion: {
+          contains: busqueda,
+          mode: "insensitive",
+        },
+      },
     ];
   }
 
@@ -103,6 +298,8 @@ async function obtenerEclosiones(filters = {}) {
           id_nido: true,
           codigo_nido: true,
           cantidad_huevos: true,
+          fecha_hora_siembra: true,
+          fecha_hora_desove: true,
           estado_nido: {
             select: {
               nombre: true,
@@ -231,13 +428,7 @@ async function crearEclosion(data, usuarioAutenticado) {
     );
   }
 
-  if (!data.fechaHoraEclosion) {
-    throw new Error("La fecha y hora de eclosión es obligatoria");
-  }
-
-  if (!data.idCondicionMarea) {
-    throw new Error("Debe seleccionar la condición de marea");
-  }
+  await validarCondicionMarea(data.idCondicionMarea);
 
   const nido = await prisma.nido.findUnique({
     where: {
@@ -262,37 +453,17 @@ async function crearEclosion(data, usuarioAutenticado) {
     throw new Error('No existe el estado de nido "Eclosionado" en catálogos');
   }
 
-  const payload = {
-    id_nido: idNido,
-    fecha_hora_eclosion: new Date(data.fechaHoraEclosion),
-    neonatos_vivos_fuera_arena: toNonNegativeNumber(
-      data.neonatosVivosFueraArena,
-      "neonatosVivosFueraArena",
-    ),
-    neonatos_muertos_fuera_arena: toNonNegativeNumber(
-      data.neonatosMuertosFueraArena,
-      "neonatosMuertosFueraArena",
-    ),
-    neonatos_vivos_dentro_arena: toNonNegativeNumber(
-      data.neonatosVivosDentroArena,
-      "neonatosVivosDentroArena",
-    ),
-    neonatos_muertos_dentro_arena: toNonNegativeNumber(
-      data.neonatosMuertosDentroArena,
-      "neonatosMuertosDentroArena",
-    ),
-    fecha_hora_liberacion: data.fechaHoraLiberacion
-      ? new Date(data.fechaHoraLiberacion)
-      : null,
-    id_condicion_marea: Number(data.idCondicionMarea),
-    responsable_liberacion: data.responsableLiberacion || null,
-    observaciones: data.observaciones || null,
-    registrado_por: Number(registradoPor),
-  };
+  const payload = buildEclosionPayload(data);
+
+  validarCoherenciaConNido(payload, nido);
 
   const eclosionCreada = await prisma.$transaction(async (tx) => {
     const nuevaEclosion = await tx.eclosion.create({
-      data: payload,
+      data: {
+        id_nido: idNido,
+        ...payload,
+        registrado_por: Number(registradoPor),
+      },
     });
 
     await tx.nido.update({
@@ -317,45 +488,26 @@ async function actualizarEclosion(id, data) {
     where: {
       id_eclosion: idEclosion,
     },
+    include: {
+      nido: true,
+    },
   });
 
   if (!eclosionActual) {
     throw new Error("No se encontró la eclosión solicitada");
   }
 
+  await validarCondicionMarea(data.idCondicionMarea);
+
+  const payload = buildEclosionPayload(data, eclosionActual);
+
+  validarCoherenciaConNido(payload, eclosionActual.nido);
+
   await prisma.eclosion.update({
     where: {
       id_eclosion: idEclosion,
     },
-    data: {
-      fecha_hora_eclosion: data.fechaHoraEclosion
-        ? new Date(data.fechaHoraEclosion)
-        : eclosionActual.fecha_hora_eclosion,
-      neonatos_vivos_fuera_arena: toNonNegativeNumber(
-        data.neonatosVivosFueraArena,
-        "neonatosVivosFueraArena",
-      ),
-      neonatos_muertos_fuera_arena: toNonNegativeNumber(
-        data.neonatosMuertosFueraArena,
-        "neonatosMuertosFueraArena",
-      ),
-      neonatos_vivos_dentro_arena: toNonNegativeNumber(
-        data.neonatosVivosDentroArena,
-        "neonatosVivosDentroArena",
-      ),
-      neonatos_muertos_dentro_arena: toNonNegativeNumber(
-        data.neonatosMuertosDentroArena,
-        "neonatosMuertosDentroArena",
-      ),
-      fecha_hora_liberacion: data.fechaHoraLiberacion
-        ? new Date(data.fechaHoraLiberacion)
-        : null,
-      id_condicion_marea: data.idCondicionMarea
-        ? Number(data.idCondicionMarea)
-        : eclosionActual.id_condicion_marea,
-      responsable_liberacion: data.responsableLiberacion || null,
-      observaciones: data.observaciones || null,
-    },
+    data: payload,
   });
 
   return obtenerEclosionPorId(idEclosion);
