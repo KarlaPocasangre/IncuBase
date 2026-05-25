@@ -1,7 +1,15 @@
 const prisma = require("../config/prisma");
 
+function serializeBigInt(data) {
+  return JSON.parse(
+    JSON.stringify(data, (_, value) =>
+      typeof value === "bigint" ? Number(value) : value,
+    ),
+  );
+}
+
 const obtenerRoles = async () => {
-  return prisma.rol.findMany({
+  const roles = await prisma.rol.findMany({
     select: {
       id_rol: true,
       nombre_rol: true,
@@ -11,10 +19,12 @@ const obtenerRoles = async () => {
       id_rol: "asc",
     },
   });
+
+  return serializeBigInt(roles);
 };
 
 const obtenerEstadosUsuario = async () => {
-  return prisma.estado_usuario.findMany({
+  const estados = await prisma.estado_usuario.findMany({
     select: {
       id_estado_usuario: true,
       nombre: true,
@@ -24,10 +34,12 @@ const obtenerEstadosUsuario = async () => {
       id_estado_usuario: "asc",
     },
   });
+
+  return serializeBigInt(estados);
 };
 
 const obtenerTiposCorral = async () => {
-  return prisma.tipo_corral.findMany({
+  const tipos = await prisma.tipo_corral.findMany({
     select: {
       id_tipo_corral: true,
       nombre: true,
@@ -37,10 +49,12 @@ const obtenerTiposCorral = async () => {
       id_tipo_corral: "asc",
     },
   });
+
+  return serializeBigInt(tipos);
 };
 
 const obtenerEstadosCorral = async () => {
-  return prisma.estado_corral.findMany({
+  const estados = await prisma.estado_corral.findMany({
     select: {
       id_estado_corral: true,
       nombre: true,
@@ -50,10 +64,12 @@ const obtenerEstadosCorral = async () => {
       id_estado_corral: "asc",
     },
   });
+
+  return serializeBigInt(estados);
 };
 
 const obtenerEstadosNido = async () => {
-  return prisma.estado_nido.findMany({
+  const estados = await prisma.estado_nido.findMany({
     select: {
       id_estado_nido: true,
       nombre: true,
@@ -63,10 +79,12 @@ const obtenerEstadosNido = async () => {
       id_estado_nido: "asc",
     },
   });
+
+  return serializeBigInt(estados);
 };
 
 const obtenerEspecies = async () => {
-  return prisma.especie.findMany({
+  const especies = await prisma.especie.findMany({
     select: {
       id_especie: true,
       nombre_comun: true,
@@ -77,10 +95,12 @@ const obtenerEspecies = async () => {
       nombre_comun: "asc",
     },
   });
+
+  return serializeBigInt(especies);
 };
 
 const obtenerTiposAlerta = async () => {
-  return prisma.tipo_alerta.findMany({
+  const tipos = await prisma.tipo_alerta.findMany({
     select: {
       id_tipo_alerta: true,
       nombre: true,
@@ -90,10 +110,12 @@ const obtenerTiposAlerta = async () => {
       id_tipo_alerta: "asc",
     },
   });
+
+  return serializeBigInt(tipos);
 };
 
 const obtenerTiposDepredador = async () => {
-  return prisma.tipo_depredador.findMany({
+  const tipos = await prisma.tipo_depredador.findMany({
     select: {
       id_tipo_depredador: true,
       nombre: true,
@@ -103,10 +125,12 @@ const obtenerTiposDepredador = async () => {
       id_tipo_depredador: "asc",
     },
   });
+
+  return serializeBigInt(tipos);
 };
 
 const obtenerCondicionesMarea = async () => {
-  return prisma.condicion_marea.findMany({
+  const condiciones = await prisma.condicion_marea.findMany({
     select: {
       id_condicion_marea: true,
       nombre: true,
@@ -116,6 +140,8 @@ const obtenerCondicionesMarea = async () => {
       id_condicion_marea: "asc",
     },
   });
+
+  return serializeBigInt(condiciones);
 };
 
 module.exports = {

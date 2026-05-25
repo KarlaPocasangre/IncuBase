@@ -7,6 +7,10 @@ const corralesRoutes = require("./routes/corrales.routes");
 const nidosRoutes = require("./routes/nidos.routes");
 const usuarioRoutes = require("./routes/usuario.routes");
 const catalogosRoutes = require("./routes/catalogos.routes");
+const alertasRoutes = require("./routes/alertas.routes");
+const eclosionesRoutes = require("./routes/eclosiones.routes");
+const exhumacionesRoutes = require("./routes/exhumaciones.routes");
+const dashboardRoutes = require("./routes/dashboard.routes");
 
 const app = express();
 
@@ -25,5 +29,9 @@ app.use("/api/corrales", corralesRoutes);
 app.use("/api/nidos", nidosRoutes);
 app.use("/api/usuarios", usuarioRoutes);
 app.use("/api/catalogos", catalogosRoutes);
+app.use("/api/alertas", alertasRoutes);
+app.use("/api/eclosiones", eclosionesRoutes);
+app.use("/api/exhumaciones", exhumacionesRoutes);
+app.use("/api/dashboard", dashboardRoutes);
 
 module.exports = app;
