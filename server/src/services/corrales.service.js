@@ -1,0 +1,325 @@
+const prisma = require("../config/prisma");
+
+const serializeBigInt = (data) => {
+  return JSON.parse(
+    JSON.stringify(data, (_, value) =>
+      typeof value === "bigint" ? Number(value) : value,
+    ),
+  );
+};
+
+const formatCorral = (corral) => {
+  return {
+    id_corral: corral.id_corral,
+    id: corral.id_corral,
+
+    codigo: corral.codigo,
+    ubicacion: corral.ubicacion,
+
+    fechaInstalacion: corral.fecha_instalacion,
+    fechaCreacion: corral.fecha_creacion,
+
+    idTipoCorral: corral.id_tipo_corral,
+    idEstadoCorral: corral.id_estado_corral,
+
+    tipo: corral.tipo_corral?.nombre || "Sin tipo",
+    estado: corral.estado_corral?.nombre || "Sin estado",
+
+    observaciones: corral.observaciones || "",
+
+    creadoPor: corral.creado_por,
+
+    usuario: corral.usuario
+      ? {
+          idUsuario: corral.usuario.id_usuario,
+          nombre: corral.usuario.nombre,
+          apellido: corral.usuario.apellido,
+          email: corral.usuario.email,
+        }
+      : null,
+
+    tipo_corral: corral.tipo_corral,
+    estado_corral: corral.estado_corral,
+    sectores: corral.sector_corral || [],
+  };
+};
+
+const obtenerStatsCorrales = async () => {
+  const total = await prisma.corral.count();
+
+  const estados = await prisma.estado_corral.findMany({
+    include: {
+      _count: {
+        select: {
+          corral: true,
+        },
+      },
+    },
+  });
+
+  const stats = {
+    total,
+    activos: 0,
+    cerrados: 0,
+    mantenimiento: 0,
+  };
+
+  estados.forEach((estado) => {
+    const nombre = estado.nombre.toLowerCase();
+
+    if (nombre === "activo") {
+      stats.activos = estado._count.corral;
+    }
+
+    if (nombre === "cerrado") {
+      stats.cerrados = estado._count.corral;
+    }
+
+    if (nombre === "en mantenimiento") {
+      stats.mantenimiento = estado._count.corral;
+    }
+  });
+
+  return stats;
+};
+
+const obtenerCorrales = async (filtros = {}) => {
+  const { search, idTipoCorral, idEstadoCorral, fechaInicio, fechaFin } =
+    filtros;
+
+  const where = {};
+
+  if (search) {
+    where.OR = [
+      {
+        codigo: {
+          contains: search,
+          mode: "insensitive",
+        },
+      },
+      {
+        ubicacion: {
+          contains: search,
+          mode: "insensitive",
+        },
+      },
+    ];
+  }
+
+  if (idTipoCorral) {
+    where.id_tipo_corral = Number(idTipoCorral);
+  }
+
+  if (idEstadoCorral) {
+    where.id_estado_corral = Number(idEstadoCorral);
+  }
+
+  if (fechaInicio || fechaFin) {
+    where.fecha_instalacion = {};
+
+    if (fechaInicio) {
+      where.fecha_instalacion.gte = new Date(fechaInicio);
+    }
+
+    if (fechaFin) {
+      where.fecha_instalacion.lte = new Date(fechaFin);
+    }
+  }
+
+  const corrales = await prisma.corral.findMany({
+    where,
+    include: {
+      tipo_corral: true,
+      estado_corral: true,
+      usuario: {
+        select: {
+          id_usuario: true,
+          nombre: true,
+          apellido: true,
+          email: true,
+        },
+      },
+    },
+    orderBy: {
+      id_corral: "asc",
+    },
+  });
+
+  const stats = await obtenerStatsCorrales();
+
+  return serializeBigInt({
+    corrales: corrales.map(formatCorral),
+    stats,
+  });
+};
+
+const obtenerCorralPorId = async (idCorral) => {
+  const corral = await prisma.corral.findUnique({
+    where: {
+      id_corral: Number(idCorral),
+    },
+    include: {
+      tipo_corral: true,
+      estado_corral: true,
+      usuario: {
+        select: {
+          id_usuario: true,
+          nombre: true,
+          apellido: true,
+          email: true,
+        },
+      },
+      sector_corral: {
+        orderBy: [
+          {
+            fila: "asc",
+          },
+          {
+            columna: "asc",
+          },
+        ],
+      },
+    },
+  });
+
+  if (!corral) return null;
+
+  return serializeBigInt(formatCorral(corral));
+};
+
+const generarCodigoCorral = async () => {
+  const ultimoCorral = await prisma.corral.findFirst({
+    orderBy: {
+      id_corral: "desc",
+    },
+  });
+
+  const siguienteNumero = ultimoCorral ? Number(ultimoCorral.id_corral) + 1 : 1;
+
+  return `COR-${String(siguienteNumero).padStart(4, "0")}`;
+};
+
+const crearCorral = async (data) => {
+  const codigoGenerado = await generarCodigoCorral();
+
+  const corral = await prisma.corral.create({
+    data: {
+      codigo: codigoGenerado,
+      ubicacion: data.ubicacion,
+      fecha_instalacion: new Date(data.fechaInstalacion),
+      id_tipo_corral: Number(data.idTipoCorral),
+      id_estado_corral: Number(data.idEstadoCorral),
+      observaciones: data.observaciones || null,
+      creado_por: Number(data.creadoPor),
+    },
+    include: {
+      tipo_corral: true,
+      estado_corral: true,
+      usuario: {
+        select: {
+          id_usuario: true,
+          nombre: true,
+          apellido: true,
+          email: true,
+        },
+      },
+    },
+  });
+
+  return serializeBigInt(formatCorral(corral));
+};
+
+const actualizarCorral = async (idCorral, data) => {
+  const corralExiste = await prisma.corral.findUnique({
+    where: {
+      id_corral: Number(idCorral),
+    },
+  });
+
+  if (!corralExiste) {
+    throw new Error("CORRAL_NO_ENCONTRADO");
+  }
+
+  const corral = await prisma.corral.update({
+    where: {
+      id_corral: Number(idCorral),
+    },
+    data: {
+      ubicacion: data.ubicacion,
+      fecha_instalacion: new Date(data.fechaInstalacion),
+      id_tipo_corral: Number(data.idTipoCorral),
+      id_estado_corral: Number(data.idEstadoCorral),
+      observaciones: data.observaciones || null,
+    },
+    include: {
+      tipo_corral: true,
+      estado_corral: true,
+      usuario: {
+        select: {
+          id_usuario: true,
+          nombre: true,
+          apellido: true,
+          email: true,
+        },
+      },
+    },
+  });
+
+  return serializeBigInt(formatCorral(corral));
+};
+
+const cerrarCorral = async (idCorral) => {
+  const corralExiste = await prisma.corral.findUnique({
+    where: {
+      id_corral: Number(idCorral),
+    },
+  });
+
+  if (!corralExiste) {
+    throw new Error("CORRAL_NO_ENCONTRADO");
+  }
+
+  const estadoCerrado = await prisma.estado_corral.findFirst({
+    where: {
+      nombre: {
+        equals: "Cerrado",
+        mode: "insensitive",
+      },
+    },
+  });
+
+  if (!estadoCerrado) {
+    throw new Error("ESTADO_CERRADO_NO_EXISTE");
+  }
+
+  const corral = await prisma.corral.update({
+    where: {
+      id_corral: Number(idCorral),
+    },
+    data: {
+      id_estado_corral: estadoCerrado.id_estado_corral,
+    },
+    include: {
+      tipo_corral: true,
+      estado_corral: true,
+      usuario: {
+        select: {
+          id_usuario: true,
+          nombre: true,
+          apellido: true,
+          email: true,
+        },
+      },
+    },
+  });
+
+  return serializeBigInt(formatCorral(corral));
+};
+
+module.exports = {
+  obtenerCorrales,
+  obtenerCorralPorId,
+  crearCorral,
+  actualizarCorral,
+  cerrarCorral,
+};

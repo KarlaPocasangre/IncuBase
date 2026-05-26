@@ -1,142 +1,161 @@
 import {
-  CalendarPlus,
-  Circle,
+  CalendarDays,
+  ChartNoAxesColumnIncreasing,
   FileSearch,
   Pencil,
   Plus,
-  Search,
   Skull,
-  ChartNoAxesColumnIncreasing,
   Turtle,
-  Wrench,
+  XCircle,
 } from "lucide-react";
 
-export const nacimientosConfig = {
-  pageTitle: "Eclosion",
-  pageSubtitle: "Gestion de Nacimientos",
+import NacimientoFormModal from "../../components/nacimientos/NacimientoFormModal";
+import NacimientoDetailModal from "../../components/nacimientos/NacimientoDetailModal";
 
-  cardTitle: "Gestion de Nacimientos",
+export const nacimientosConfig = {
+  pageTitle: "Eclosión",
+  pageSubtitle: "Gestión de Nacimientos",
+
+  cardTitle: "Gestión de Nacimientos",
   cardDescription: "Administra los nacimientos del sistema IncuBase",
+  cardIcon: Turtle,
+  cardIconColor: "text-[#0F7A4F]",
+
   buttonText: "Registrar Nacimiento",
   buttonIcon: Plus,
   buttonRedirectTo: "/nacimientos",
 
-  searchPlaceholder: "Buscar por codigo de nido...",
-  filters: ["Rango de fecha", "Marea", "Responsable"],
+  FormModal: NacimientoFormModal,
+  DetailModal: NacimientoDetailModal,
+
+  searchPlaceholder: "Buscar por código de nido...",
+
+  searchKeys: [
+    "nido",
+    "marea",
+    "fechaEclosion",
+    "responsable",
+    "responsableLiberacion",
+  ],
+
+  defaultSort: {
+    key: "nido",
+    direction: "asc",
+    type: "text",
+  },
 
   stats: [
     {
       title: "Eclosiones",
-      value: 200,
-      icon: Circle,
+      value: 0,
+      icon: Turtle,
       iconColor: "text-[#7BB9A0]",
     },
     {
       title: "Neonatos Vivos",
-      value: 2000,
+      value: 0,
       icon: Turtle,
       iconColor: "text-[#7BB9A0]",
     },
     {
       title: "Neonatos muertos",
-      value: 300,
+      value: 0,
       icon: Skull,
       iconColor: "text-[#7BB9A0]",
     },
     {
       title: "Tasa de supervivencia",
-      value: "40%",
+      value: "0%",
       icon: ChartNoAxesColumnIncreasing,
       iconColor: "text-[#7BB9A0]",
     },
   ],
 
+  filters: [
+    {
+      type: "date",
+      key: "fechaEclosion",
+      label: "Rango de fecha",
+      icon: CalendarDays,
+    },
+    {
+      type: "select",
+      key: "marea",
+      label: "Todas las mareas",
+      options: [],
+    },
+    {
+      type: "select",
+      key: "responsable",
+      label: "Todos los responsables",
+      options: [],
+    },
+  ],
+
   columns: [
     {
-      header: "Nido",
       key: "nido",
+      header: "Nido",
+      sortable: true,
+      sortType: "text",
+      defaultSortDirection: "asc",
     },
     {
-      header: "Vivos",
       key: "vivos",
+      header: "Vivos",
+      sortable: true,
+      sortType: "number",
+      defaultSortDirection: "desc",
     },
     {
-      header: "Muertos",
       key: "muertos",
+      header: "Muertos",
+      sortable: true,
+      sortType: "number",
+      defaultSortDirection: "desc",
     },
     {
-      header: "Marea",
       key: "marea",
+      header: "Marea",
     },
     {
-      header: "Fecha de Eclosion",
       key: "fechaEclosion",
-      renderHeader: () => (
-        <span className="flex items-center gap-2">
-          Fecha de Eclosion
-          <CalendarPlus className="h-5 w-5 text-[#52645E]" />
-        </span>
-      ),
+      header: "Fecha de Eclosión",
+      sortable: true,
+      sortType: "date",
+      defaultSortDirection: "asc",
     },
     {
-      header: "Responsable",
       key: "responsable",
+      header: "Responsable",
     },
     {
-      header: "Acciones",
       key: "acciones",
-      render: () => (
-        <div className="flex items-center gap-5">
-          <button
-            type="button"
-            className="rounded-md p-1 transition hover:bg-[#E6A11D]/10"
-          >
-            <Pencil className="h-5 w-5 text-[#E6A11D]" />
-          </button>
-
-          <button
-            type="button"
-            className="rounded-md p-1 transition hover:bg-blue-100"
-          >
-            <FileSearch className="h-5 w-5 text-blue-400" />
-          </button>
-        </div>
-      ),
+      header: "Acciones",
     },
   ],
 
-  data: [
+  actions: [
     {
-      nido: "C2HJJ-09",
-      vivos: 80,
-      muertos: 23,
-      marea: "Marea Alta",
-      fechaEclosion: "2023-10-02 15:04",
-      responsable: "Jose Gilverto",
+      key: "edit",
+      label: "Editar",
+      icon: Pencil,
+      color: "text-[#E6A11D]",
+      hover: "hover:bg-orange-50",
     },
+
     {
-      nido: "C2HJJ-09",
-      vivos: 100,
-      muertos: 23,
-      marea: "Marea Alta",
-      fechaEclosion: "2023-10-02 15:04",
-      responsable: "Ana Caceres",
-    },
-    {
-      nido: "C2HJJ-09",
-      vivos: 23,
-      muertos: 43,
-      marea: "Marea Baja",
-      fechaEclosion: "2005-01-01 11:45",
-      responsable: "Mario Tesorero",
-    },
-    {
-      nido: "C2HJJ-09",
-      vivos: 23,
-      muertos: 32,
-      marea: "Marea Baja",
-      fechaEclosion: "2026-11-01 21:00",
-      responsable: "Juan Ramon",
+      key: "detail",
+      label: "Ver detalle",
+      icon: FileSearch,
+      color: "text-blue-400",
+      hover: "hover:bg-blue-50",
     },
   ],
+
+  emptyTitle: "No hay nacimientos registrados",
+  emptyDescription:
+    "Registra un nacimiento para visualizar la información de eclosión.",
+
+  data: [],
 };

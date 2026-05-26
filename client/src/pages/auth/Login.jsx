@@ -6,7 +6,9 @@ import AuthCard from "../../components/auth/AuthCard";
 import NoticeModal from "../../components/legal/NoticeModal";
 import TermsModal from "../../components/legal/TermsModal";
 import PrivacyModal from "../../components/legal/PrivacyModal";
+
 import { loginRequest } from "../../services/auth.service";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 function Login() {
   const [email, setEmail] = useState("");
@@ -27,10 +29,8 @@ function Login() {
     privacidad: false,
   });
 
-  const [pendingToken, setPendingToken] = useState("");
-  const [pendingUser, setPendingUser] = useState(null);
-
   const navigate = useNavigate();
+  const { cargarPerfil } = useAuth();
 
   const validar = () => {
     const nuevosErrores = {};
@@ -116,11 +116,7 @@ function Login() {
     try {
       setLoading(true);
 
-      const response = await loginRequest({ email, password });
-      const data = response.data;
-
-      setPendingToken(data.token);
-      setPendingUser(data.usuario);
+      await loginRequest({ email, password });
 
       setChecks({
         aviso: false,
@@ -140,11 +136,24 @@ function Login() {
     }
   };
 
-  const handleConfirmarAviso = () => {
-    localStorage.setItem("token", pendingToken);
-    localStorage.setItem("usuario", JSON.stringify(pendingUser));
-    setMostrarAviso(false);
-    navigate("/");
+  const handleConfirmarAviso = async () => {
+    try {
+      const usuarioPerfil = await cargarPerfil();
+
+      if (!usuarioPerfil) {
+        setErrorGeneral("No se pudo cargar el perfil del usuario");
+        setMostrarAviso(false);
+        return;
+      }
+
+      setMostrarAviso(false);
+      navigate("/", { replace: true });
+    } catch (error) {
+      console.error("Error cargando perfil:", error);
+
+      setErrorGeneral("No se pudo cargar el perfil del usuario");
+      setMostrarAviso(false);
+    }
   };
 
   const getInputClasses = (field) => {

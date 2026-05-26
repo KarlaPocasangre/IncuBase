@@ -1,12 +1,24 @@
 import { CalendarDays } from "lucide-react";
 import { useRef } from "react";
 
-function DateTimeInput({ label, name, value, onChange, required = false }) {
+function DateTimeInput({
+  label,
+  name,
+  value,
+  onChange,
+  required = false,
+  max,
+  min,
+}) {
   const inputRef = useRef(null);
 
   const abrirCalendario = () => {
-    if (inputRef.current) {
+    if (!inputRef.current) return;
+
+    if (typeof inputRef.current.showPicker === "function") {
       inputRef.current.showPicker();
+    } else {
+      inputRef.current.focus();
     }
   };
 
@@ -24,13 +36,16 @@ function DateTimeInput({ label, name, value, onChange, required = false }) {
           value={value}
           onChange={onChange}
           required={required}
-          className="h-[45px] w-full rounded-lg border border-[#D7E4E0] bg-white px-4 pr-10 text-sm text-[#111827] shadow-sm outline-none transition focus:border-[#7BB9A0] focus:ring-4 focus:ring-[#7BB9A0]/20"
+          max={max}
+          min={min}
+          className="input-base pr-10"
         />
 
         <button
           type="button"
           onClick={abrirCalendario}
           className="absolute right-4 top-1/2 -translate-y-1/2 text-[#6B7280] transition hover:text-[#007A4D]"
+          aria-label="Abrir selector de fecha y hora"
         >
           <CalendarDays size={17} />
         </button>
