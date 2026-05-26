@@ -25,26 +25,6 @@ const normalizeText = (value) => {
     .trim();
 };
 
-const obtenerNidosPorCorral = async (idCorral) => {
-  const nidos = await prisma.nido.findMany({
-    where: {
-      sector_corral: {
-        id_corral: Number(idCorral),
-      },
-    },
-    include: {
-      estado_nido: true,
-      especie: true,
-      sector_corral: true,
-    },
-    orderBy: {
-      id_nido: "asc",
-    },
-  });
-
-  return serializeBigInt(nidos);
-};
-
 const getNumeroFila = (fila) => {
   const filas = {
     A: 1,
@@ -408,11 +388,82 @@ const crearNido = async (data) => {
     include: {
       estado_nido: true,
       especie: true,
-      sector_corral: true,
+      usuario: {
+        select: {
+          id_usuario: true,
+          nombre: true,
+          apellido: true,
+          email: true,
+        },
+      },
+      sector_corral: {
+        include: {
+          corral: true,
+        },
+      },
     },
   });
 
   return serializeBigInt(nido);
+};
+
+const obtenerNidos = async () => {
+  const nidos = await prisma.nido.findMany({
+    include: {
+      estado_nido: true,
+      especie: true,
+      usuario: {
+        select: {
+          id_usuario: true,
+          nombre: true,
+          apellido: true,
+          email: true,
+        },
+      },
+      sector_corral: {
+        include: {
+          corral: true,
+        },
+      },
+    },
+    orderBy: {
+      id_nido: "asc",
+    },
+  });
+
+  return serializeBigInt(nidos);
+};
+
+const obtenerNidosPorCorral = async (idCorral) => {
+  const nidos = await prisma.nido.findMany({
+    where: {
+      sector_corral: {
+        id_corral: Number(idCorral),
+      },
+    },
+    include: {
+      estado_nido: true,
+      especie: true,
+      usuario: {
+        select: {
+          id_usuario: true,
+          nombre: true,
+          apellido: true,
+          email: true,
+        },
+      },
+      sector_corral: {
+        include: {
+          corral: true,
+        },
+      },
+    },
+    orderBy: {
+      id_nido: "asc",
+    },
+  });
+
+  return serializeBigInt(nidos);
 };
 
 const buscarNidoPorCodigo = async (codigoNido) => {
@@ -430,6 +481,14 @@ const buscarNidoPorCodigo = async (codigoNido) => {
     include: {
       estado_nido: true,
       especie: true,
+      usuario: {
+        select: {
+          id_usuario: true,
+          nombre: true,
+          apellido: true,
+          email: true,
+        },
+      },
       sector_corral: {
         include: {
           corral: {
@@ -448,25 +507,6 @@ const buscarNidoPorCodigo = async (codigoNido) => {
   }
 
   return serializeBigInt(nido);
-};
-
-const obtenerNidos = async () => {
-  const nidos = await prisma.nido.findMany({
-    include: {
-      estado_nido: true,
-      especie: true,
-      sector_corral: {
-        include: {
-          corral: true,
-        },
-      },
-    },
-    orderBy: {
-      id_nido: "asc",
-    },
-  });
-
-  return serializeBigInt(nidos);
 };
 
 const eliminarNido = async (idNido) => {

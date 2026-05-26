@@ -6,6 +6,7 @@ import {
   FileSearch,
   Plus,
   Timer,
+  Pencil,
   XCircle,
 } from "lucide-react";
 
@@ -37,9 +38,10 @@ export const nidosConfig = {
   FormModal: NidoFormModal,
   DetailModal: NidoDetailModal,
 
-  searchPlaceholder: "Buscar por código de nido...",
+  searchPlaceholder: "Buscar por código de nido, especie, corral o usuario...",
 
   searchKeys: [
+    "codigo",
     "codigoNido",
     "especie",
     "ubicacion",
@@ -165,20 +167,25 @@ export const nidosConfig = {
 
   actions: [
     {
+      key: "edit",
+      label: "Editar",
+      icon: Pencil,
+      color: "text-[#E6A11D]",
+      hover: "hover:bg-orange-50",
+    },
+    {
       key: "detail",
       label: "Ver detalle",
       icon: FileSearch,
       color: "text-blue-400",
       hover: "hover:bg-blue-50",
     },
-
     {
       key: "delete",
       label: "Eliminar",
       icon: XCircle,
       color: "text-red-400",
       hover: "hover:bg-red-50",
-
       hiddenWhen: (nido) => nido.estado !== "Registrado",
     },
   ],
