@@ -15,6 +15,11 @@ import {
   obtenerResumenReportes,
 } from "../../services/reportes.service";
 
+import {
+  exportReporteToExcel,
+  exportReporteToPdf,
+} from "../../utils/reportesExport.helpers";
+
 import { generalSummary, reportTypes } from "./reportes.config";
 
 const EMPTY_REPORT = {
@@ -181,6 +186,10 @@ function buildSummaryData(resumen) {
 
     return item;
   });
+}
+
+function reporteTieneDatos(report) {
+  return Array.isArray(report?.rows) && report.rows.length > 0;
 }
 
 function ReportesPage() {
@@ -351,18 +360,28 @@ function ReportesPage() {
   };
 
   const handleExportPdf = () => {
-    console.log("Exportar PDF:", {
-      selectedReportId,
-      filters,
+    if (!reporteTieneDatos(reportData)) {
+      console.warn("No hay datos disponibles para exportar a PDF.");
+      return;
+    }
+
+    exportReporteToPdf({
       report: reportData,
+      filters,
+      rol: rolLabel,
     });
   };
 
-  const handleExportExcel = () => {
-    console.log("Exportar Excel:", {
-      selectedReportId,
-      filters,
+  const handleExportExcel = async () => {
+    if (!reporteTieneDatos(reportData)) {
+      console.warn("No hay datos disponibles para exportar a Excel.");
+      return;
+    }
+
+    await exportReporteToExcel({
       report: reportData,
+      filters,
+      rol: rolLabel,
     });
   };
 
