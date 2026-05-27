@@ -388,6 +388,8 @@ const crearNido = async (data) => {
     include: {
       estado_nido: true,
       especie: true,
+      eclosion: true,
+      exhumacion: true,
       usuario: {
         select: {
           id_usuario: true,
@@ -412,6 +414,8 @@ const obtenerNidos = async () => {
     include: {
       estado_nido: true,
       especie: true,
+      eclosion: true,
+      exhumacion: true,
       usuario: {
         select: {
           id_usuario: true,
@@ -444,6 +448,8 @@ const obtenerNidosPorCorral = async (idCorral) => {
     include: {
       estado_nido: true,
       especie: true,
+      eclosion: true,
+      exhumacion: true,
       usuario: {
         select: {
           id_usuario: true,
@@ -481,6 +487,8 @@ const buscarNidoPorCodigo = async (codigoNido) => {
     include: {
       estado_nido: true,
       especie: true,
+      eclosion: true,
+      exhumacion: true,
       usuario: {
         select: {
           id_usuario: true,

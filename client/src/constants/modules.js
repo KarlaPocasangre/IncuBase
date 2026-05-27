@@ -34,4 +34,8 @@ export const MODULES = {
     displayName: "Registro de temperatura",
     article: "El",
   },
+  NACIMIENTOS: {
+  label: "nacimiento",
+  article: "El",
+},
 };
