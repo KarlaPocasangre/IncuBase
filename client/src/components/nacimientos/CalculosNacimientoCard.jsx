@@ -9,6 +9,7 @@ function CalculosNacimientoCard({
   nidoSeleccionado,
   onGuardar,
   onLimpiar,
+  totalCoincideConHuevos,
 }) {
   return (
     <aside className="space-y-4">
@@ -64,6 +65,12 @@ function CalculosNacimientoCard({
           )}
         </div>
       </div>
+
+      {nidoSeleccionado && !totalCoincideConHuevos && (
+        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">
+          El total de neonatos debe coincidir con la cantidad de huevos del nido.
+        </p>
+      )}
 
       <SaveButton onClick={onGuardar}>Guardar Registro</SaveButton>
 

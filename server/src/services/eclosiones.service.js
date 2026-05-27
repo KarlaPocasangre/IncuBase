@@ -132,7 +132,6 @@ function buildEclosionPayload(data, eclosionActual = null) {
     : null;
 
   validateNotFuture(fechaHoraEclosion, "fecha de eclosión");
-  validateNotFuture(fechaHoraLiberacion, "fecha de liberación");
 
   if (
     fechaHoraLiberacion &&
@@ -204,9 +203,9 @@ function validarCoherenciaConNido(payload, nido) {
   const totalNeonatos = getTotalNeonatos(payload);
   const cantidadHuevos = Number(nido.cantidad_huevos || 0);
 
-  if (cantidadHuevos > 0 && totalNeonatos > cantidadHuevos) {
+  if (cantidadHuevos > 0 && totalNeonatos !== cantidadHuevos) {
     throw new Error(
-      `El total de neonatos (${totalNeonatos}) no puede superar la cantidad de huevos del nido (${cantidadHuevos})`,
+      `El total de neonatos (${totalNeonatos}) debe ser igual a la cantidad de huevos del nido (${cantidadHuevos})`,
     );
   }
 
