@@ -302,6 +302,10 @@ async function crearExhumacion(data, usuarioAutenticado) {
     throw new Error("Este nido ya tiene una exhumación registrada");
   }
 
+  if (nido.exhumacion) {
+    throw new Error("Este nido ya tiene una exhumación registrada");
+  }
+
   const estadoExhumado = await obtenerEstadoNidoPorNombre("Exhumado");
 
   if (!estadoExhumado) {

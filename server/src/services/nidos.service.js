@@ -338,14 +338,16 @@ const buscarNidoPorCodigo = async (codigoNido) => {
 const obtenerNidos = async () => {
   const nidos = await prisma.nido.findMany({
     include: {
-      estado_nido: true,
-      especie: true,
-      sector_corral: {
-        include: {
-          corral: true,
-        },
+    estado_nido: true,
+    especie: true,
+    eclosion: true,
+    exhumacion: true,
+    sector_corral: {
+      include: {
+        corral: true,
       },
     },
+  },
     orderBy: {
       id_nido: "asc",
     },
