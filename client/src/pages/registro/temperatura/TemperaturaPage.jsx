@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Activity, History, Thermometer } from "lucide-react";
 
 import TemperaturaForm from "../../../components/temperatura/TemperaturaForm";
@@ -8,19 +8,43 @@ import TemperaturaDetailModal from "../../../components/temperatura/TemperaturaD
 import SaveButton from "../../../components/common/SaveButton";
 import ClearButton from "../../../components/common/ClearButton";
 
+import { crearRegistroTemperatura } from "../../../services/temperaturas.service";
+import {
+  obtenerCorrales,
+  obtenerSectoresPorCorral,
+} from "../../../services/corrales.service";
+
+import {
+  buildTemperaturaPayload,
+  getMedicionesValidas,
+  validarFormularioTemperatura,
+} from "../../../utils/temperaturas.helpers";
+
+import {
+  showInvalidDataAlert,
+  showRegisterError,
+  showRegisterSuccess,
+} from "../../../utils/alerts";
+
 import {
   temperaturaTabs,
-  corralesOptions,
-  sectoresOptions,
   temperaturaStats,
   registrosTemperaturaMock,
   getPromedioMediciones,
   getEstadoPorPromedio,
+  formatEstadoTemperatura,
 } from "./temperatura.config";
 
 function TemperaturaPage() {
   const [activeTab, setActiveTab] = useState(temperaturaTabs.registro);
   const [selectedRegistro, setSelectedRegistro] = useState(null);
+
+  const [corrales, setCorrales] = useState([]);
+  const [sectores, setSectores] = useState([]);
+
+  const [loading, setLoading] = useState(false);
+  const [loadingCorrales, setLoadingCorrales] = useState(false);
+  const [loadingSectores, setLoadingSectores] = useState(false);
 
   const [formData, setFormData] = useState({
     idCorral: "",
@@ -38,24 +62,90 @@ function TemperaturaPage() {
     },
   ]);
 
-  const sectoresFiltrados = useMemo(() => {
-    if (!formData.idCorral) return [];
+  useEffect(() => {
+    const cargarCorrales = async () => {
+      try {
+        setLoadingCorrales(true);
 
-    return sectoresOptions.filter(
-      (sector) => Number(sector.idCorral) === Number(formData.idCorral),
-    );
+        const data = await obtenerCorrales();
+
+        const corralesData = data.corrales || [];
+
+        const corralesFormateados = corralesData.map((corral) => ({
+          id: corral.id || corral.id_corral,
+          codigo: corral.codigo,
+          ubicacion: corral.ubicacion,
+          estado: corral.estado,
+          tipo: corral.tipo,
+        }));
+
+        setCorrales(corralesFormateados);
+      } catch (error) {
+        console.error("Error al cargar corrales:", error);
+        setCorrales([]);
+      } finally {
+        setLoadingCorrales(false);
+      }
+    };
+
+    cargarCorrales();
+  }, []);
+
+  useEffect(() => {
+    const cargarSectores = async () => {
+      if (!formData.idCorral) {
+        setSectores([]);
+        return;
+      }
+
+      try {
+        setLoadingSectores(true);
+
+        const data = await obtenerSectoresPorCorral(formData.idCorral);
+
+        const sectoresData = data.sectores || [];
+
+        const sectoresFormateados = sectoresData.map((sector) => ({
+          id: sector.id || sector.idSectorCorral,
+          idSectorCorral: sector.idSectorCorral,
+          idCorral: sector.idCorral,
+          codigo: sector.codigo,
+          fila: sector.fila,
+          columna: sector.columna,
+          descripcion: sector.descripcion,
+          tieneNido: sector.tieneNido,
+          nido: sector.nido,
+        }));
+
+        setSectores(sectoresFormateados);
+      } catch (error) {
+        console.error("Error al cargar sectores:", error);
+        setSectores([]);
+      } finally {
+        setLoadingSectores(false);
+      }
+    };
+
+    cargarSectores();
   }, [formData.idCorral]);
 
-  const promedio = useMemo(() => {
-    const medicionesValidas = mediciones.filter(
-      (item) =>
-        item.temperatura !== "" && !Number.isNaN(Number(item.temperatura)),
-    );
-
-    return getPromedioMediciones(medicionesValidas);
+  const medicionesValidas = useMemo(() => {
+    return getMedicionesValidas(mediciones);
   }, [mediciones]);
 
-  const estadoPromedio = getEstadoPorPromedio(promedio);
+  const promedio = useMemo(() => {
+    return getPromedioMediciones(mediciones);
+  }, [mediciones]);
+
+  const estadoPromedio = useMemo(() => {
+    return getEstadoPorPromedio(promedio);
+  }, [promedio]);
+
+  const mensajeValidacion = useMemo(() => {
+    return validarFormularioTemperatura(formData, mediciones);
+  }, [formData, mediciones]);
+
+  const puedeGuardar = !mensajeValidacion && !loading;
 
   const handleChangeForm = (event) => {
     const { name, value } = event.target;
@@ -65,6 +155,10 @@ function TemperaturaPage() {
       [name]: value,
       ...(name === "idCorral" ? { idSector: "" } : {}),
     }));
+
+    if (name === "idCorral") {
+      setSectores([]);
+    }
   };
 
   const handleAddMedicion = () => {
@@ -106,6 +200,8 @@ function TemperaturaPage() {
       observaciones: "",
     });
 
+    setSectores([]);
+
     setMediciones([
       {
         id: crypto.randomUUID(),
@@ -116,18 +212,61 @@ function TemperaturaPage() {
     ]);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
-    console.log({
-      ...formData,
-      mediciones,
-      promedio,
-      estado: estadoPromedio,
-    });
+    const errorValidacion = validarFormularioTemperatura(formData, mediciones);
 
-    // Más adelante aquí irá el POST al backend.
+    if (errorValidacion) {
+      showInvalidDataAlert(errorValidacion);
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const payload = buildTemperaturaPayload(formData, mediciones);
+
+      await crearRegistroTemperatura(payload);
+
+      await showRegisterSuccess(
+        "Registro de temperatura guardado correctamente",
+      );
+
+      handleClearForm();
+    } catch (error) {
+      const message =
+        error.response?.data?.message ||
+        error.message ||
+        "Error al registrar la temperatura";
+
+      showRegisterError(message);
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const corralSeleccionado =
+    corrales.find((corral) => Number(corral.id) === Number(formData.idCorral))
+      ?.codigo || "Sin seleccionar";
+
+  const sectorSeleccionado =
+    sectores.find((sector) => Number(sector.id) === Number(formData.idSector))
+      ?.codigo || "Sin seleccionar";
+
+  const promedioLabel =
+    promedio === null || promedio === undefined
+      ? "Sin datos"
+      : `${promedio} °C`;
+
+  const estadoLabel = formatEstadoTemperatura(estadoPromedio);
+
+  const estadoClassName =
+    estadoPromedio === "fuera_rango"
+      ? "text-red-600"
+      : estadoPromedio === "normal"
+        ? "text-emerald-600"
+        : "text-gray-500";
 
   return (
     <div className="space-y-6">
@@ -173,6 +312,7 @@ function TemperaturaPage() {
                   Módulo de temperatura
                 </h2>
               </div>
+
               <p className="mt-1 text-sm text-gray-500">
                 Registra mediciones y consulta el historial de monitoreo.
               </p>
@@ -217,9 +357,11 @@ function TemperaturaPage() {
               <div className="space-y-6">
                 <TemperaturaForm
                   formData={formData}
-                  corralesOptions={corralesOptions}
-                  sectoresFiltrados={sectoresFiltrados}
+                  corralesOptions={corrales}
+                  sectoresFiltrados={sectores}
                   onChange={handleChangeForm}
+                  loadingCorrales={loadingCorrales}
+                  loadingSectores={loadingSectores}
                 />
 
                 <MedicionesTemperaturaCard
@@ -242,55 +384,46 @@ function TemperaturaPage() {
                 </p>
 
                 <div className="mt-5 space-y-3">
-                  <ResumenItem
-                    label="Corral"
-                    value={
-                      corralesOptions.find(
-                        (corral) =>
-                          Number(corral.id) === Number(formData.idCorral),
-                      )?.codigo || "Sin seleccionar"
-                    }
-                  />
+                  <ResumenItem label="Corral" value={corralSeleccionado} />
 
-                  <ResumenItem
-                    label="Sector"
-                    value={
-                      sectoresOptions.find(
-                        (sector) =>
-                          Number(sector.id) === Number(formData.idSector),
-                      )?.codigo || "Sin seleccionar"
-                    }
-                  />
+                  <ResumenItem label="Sector" value={sectorSeleccionado} />
 
                   <ResumenItem
                     label="Mediciones"
-                    value={`${mediciones.length} registradas`}
+                    value={`${medicionesValidas.length} registradas`}
                   />
 
-                  <ResumenItem
-                    label="Promedio"
-                    value={promedio ? `${promedio} °C` : "Sin datos"}
-                  />
+                  <ResumenItem label="Promedio" value={promedioLabel} />
 
                   <ResumenItem
                     label="Estado"
-                    value={
-                      estadoPromedio === "fuera_rango"
-                        ? "Fuera de rango"
-                        : "Normal"
-                    }
-                    valueClassName={
-                      estadoPromedio === "fuera_rango"
-                        ? "text-red-600"
-                        : "text-emerald-600"
-                    }
+                    value={estadoLabel}
+                    valueClassName={estadoClassName}
                   />
                 </div>
+
+                {mensajeValidacion && (
+                  <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-700">
+                    {mensajeValidacion}
+                  </div>
+                )}
+
                 <div className="mt-6 flex flex-col gap-3">
-                  <SaveButton type="submit">Guardar registro</SaveButton>
+                  <SaveButton
+                    type="submit"
+                    disabled={!puedeGuardar}
+                    className={
+                      !puedeGuardar ? "cursor-not-allowed opacity-60" : ""
+                    }
+                  >
+                    {loading ? "Guardando..." : "Guardar registro"}
+                  </SaveButton>
 
                   <ClearButton
-                    onClick={handleClearForm}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      handleClearForm();
+                    }}
                     variant="form"
                     className="w-full"
                   >
@@ -324,6 +457,7 @@ function ResumenItem({ label, value, valueClassName = "text-[#163832]" }) {
       <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
         {label}
       </p>
+
       <p className={`mt-1 text-sm font-bold ${valueClassName}`}>{value}</p>
     </div>
   );

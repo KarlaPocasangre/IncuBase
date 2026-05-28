@@ -8,6 +8,30 @@ const serializeBigInt = (data) => {
   );
 };
 
+const createError = (message, statusCode = 400) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+};
+
+const toBigInt = (value, fieldName) => {
+  if (value === null || value === undefined || value === "") {
+    throw createError(`El campo ${fieldName} es obligatorio`);
+  }
+
+  const numberValue = Number(value);
+
+  if (
+    Number.isNaN(numberValue) ||
+    !Number.isInteger(numberValue) ||
+    numberValue <= 0
+  ) {
+    throw createError(`El campo ${fieldName} debe ser un identificador válido`);
+  }
+
+  return BigInt(numberValue);
+};
+
 const formatCorral = (corral) => {
   return {
     id_corral: corral.id_corral,
@@ -154,9 +178,11 @@ const obtenerCorrales = async (filtros = {}) => {
 };
 
 const obtenerCorralPorId = async (idCorral) => {
+  const idCorralBigInt = toBigInt(idCorral, "idCorral");
+
   const corral = await prisma.corral.findUnique({
     where: {
-      id_corral: Number(idCorral),
+      id_corral: idCorralBigInt,
     },
     include: {
       tipo_corral: true,
@@ -185,6 +211,75 @@ const obtenerCorralPorId = async (idCorral) => {
   if (!corral) return null;
 
   return serializeBigInt(formatCorral(corral));
+};
+
+const obtenerSectoresPorCorral = async (idCorral) => {
+  const idCorralBigInt = toBigInt(idCorral, "idCorral");
+
+  const corral = await prisma.corral.findUnique({
+    where: {
+      id_corral: idCorralBigInt,
+    },
+    select: {
+      id_corral: true,
+      codigo: true,
+    },
+  });
+
+  if (!corral) {
+    throw createError("El corral seleccionado no existe", 404);
+  }
+
+  const sectores = await prisma.sector_corral.findMany({
+    where: {
+      id_corral: idCorralBigInt,
+    },
+    include: {
+      nido: {
+        select: {
+          id_nido: true,
+          codigo_nido: true,
+          estado_nido: {
+            select: {
+              nombre: true,
+            },
+          },
+        },
+      },
+    },
+    orderBy: [
+      {
+        fila: "asc",
+      },
+      {
+        columna: "asc",
+      },
+    ],
+  });
+
+  const sectoresFormateados = sectores.map((sector) => {
+    const nidoActivo = sector.nido?.[0] || null;
+
+    return {
+      id: sector.id_sector_corral,
+      idSectorCorral: sector.id_sector_corral,
+      idCorral: sector.id_corral,
+      codigo: sector.codigo_sector,
+      fila: sector.fila,
+      columna: sector.columna,
+      descripcion: `Fila ${sector.fila} · Columna ${sector.columna}`,
+      tieneNido: Boolean(nidoActivo),
+      nido: nidoActivo
+        ? {
+            id: nidoActivo.id_nido,
+            codigo: nidoActivo.codigo_nido,
+            estado: nidoActivo.estado_nido?.nombre || "Sin estado",
+          }
+        : null,
+    };
+  });
+
+  return serializeBigInt(sectoresFormateados);
 };
 
 const generarCodigoCorral = async () => {
@@ -230,9 +325,11 @@ const crearCorral = async (data) => {
 };
 
 const actualizarCorral = async (idCorral, data) => {
+  const idCorralBigInt = toBigInt(idCorral, "idCorral");
+
   const corralExiste = await prisma.corral.findUnique({
     where: {
-      id_corral: Number(idCorral),
+      id_corral: idCorralBigInt,
     },
   });
 
@@ -242,7 +339,7 @@ const actualizarCorral = async (idCorral, data) => {
 
   const corral = await prisma.corral.update({
     where: {
-      id_corral: Number(idCorral),
+      id_corral: idCorralBigInt,
     },
     data: {
       ubicacion: data.ubicacion,
@@ -269,9 +366,11 @@ const actualizarCorral = async (idCorral, data) => {
 };
 
 const cerrarCorral = async (idCorral) => {
+  const idCorralBigInt = toBigInt(idCorral, "idCorral");
+
   const corralExiste = await prisma.corral.findUnique({
     where: {
-      id_corral: Number(idCorral),
+      id_corral: idCorralBigInt,
     },
   });
 
@@ -294,7 +393,7 @@ const cerrarCorral = async (idCorral) => {
 
   const corral = await prisma.corral.update({
     where: {
-      id_corral: Number(idCorral),
+      id_corral: idCorralBigInt,
     },
     data: {
       id_estado_corral: estadoCerrado.id_estado_corral,
@@ -319,6 +418,7 @@ const cerrarCorral = async (idCorral) => {
 module.exports = {
   obtenerCorrales,
   obtenerCorralPorId,
+  obtenerSectoresPorCorral,
   crearCorral,
   actualizarCorral,
   cerrarCorral,

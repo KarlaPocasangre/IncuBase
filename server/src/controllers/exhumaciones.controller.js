@@ -6,13 +6,12 @@ function getAuthenticatedUser(req) {
 
 const obtenerExhumaciones = async (req, res) => {
   try {
-    const exhumaciones = await exhumacionesService.obtenerExhumaciones(
-      req.query,
-    );
+    const resultado = await exhumacionesService.obtenerExhumaciones(req.query);
 
     return res.json({
       ok: true,
-      exhumaciones,
+      message: "Exhumaciones obtenidas correctamente",
+      ...resultado,
     });
   } catch (error) {
     console.error("Error al obtener exhumaciones:", error);

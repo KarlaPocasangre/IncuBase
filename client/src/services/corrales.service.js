@@ -37,6 +37,11 @@ export const obtenerCorralPorId = async (idCorral) => {
   return response.data;
 };
 
+export const obtenerSectoresPorCorral = async (idCorral) => {
+  const response = await httpGet(`/api/corrales/${idCorral}/sectores`);
+  return response.data;
+};
+
 export const crearCorral = async (data) => {
   const response = await httpPost("/api/corrales", data);
   return response.data;
