@@ -6,8 +6,126 @@ import {
   getTemperatureStatus,
 } from "../../pages/registro/temperatura/temperatura.config";
 
+function formatFecha(value) {
+  if (!value) return "Sin fecha";
+
+  const fecha = new Date(value);
+
+  if (Number.isNaN(fecha.getTime())) {
+    return String(value);
+  }
+
+  return fecha.toLocaleString("es-SV", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function getCorralCodigo(registro) {
+  if (typeof registro?.corral === "string") return registro.corral;
+
+  return (
+    registro?.corral?.codigo ||
+    registro?.sector_corral?.corral?.codigo ||
+    registro?.codigoCorral ||
+    "Sin corral"
+  );
+}
+
+function getCorralUbicacion(registro) {
+  if (typeof registro?.corral === "object") {
+    return registro?.corral?.ubicacion || "Sin ubicación";
+  }
+
+  return registro?.sector_corral?.corral?.ubicacion || "Sin ubicación";
+}
+
+function getSectorCodigo(registro) {
+  if (typeof registro?.sector === "string") return registro.sector;
+
+  return (
+    registro?.sector?.codigo ||
+    registro?.sector_corral?.codigo_sector ||
+    registro?.codigoSector ||
+    "Sin sector"
+  );
+}
+
+function getFechaMedicion(registro) {
+  return (
+    registro?.fechaMedicion ||
+    registro?.fechaHoraMedicion ||
+    registro?.fecha_hora_medicion ||
+    null
+  );
+}
+
+function getResponsable(registro) {
+  if (registro?.registradoPor) return registro.registradoPor;
+  if (registro?.usuarioRegistro) return registro.usuarioRegistro;
+
+  if (registro?.usuario) {
+    return `${registro.usuario.nombre || ""} ${
+      registro.usuario.apellido || ""
+    }`.trim();
+  }
+
+  return "Sin responsable";
+}
+
+function getPromedio(registro) {
+  return (
+    registro?.promedio ??
+    registro?.promedio_temperatura ??
+    registro?.promedioTemperatura ??
+    0
+  );
+}
+
+function getMediciones(registro) {
+  return registro?.mediciones || registro?.detalle_temperatura || [];
+}
+
+function getMedicionId(medicion, index) {
+  return medicion?.id || medicion?.id_detalle_temperatura || index;
+}
+
+function getProfundidad(medicion) {
+  return (
+    medicion?.profundidad ??
+    medicion?.profundidadCm ??
+    medicion?.profundidad_cm ??
+    0
+  );
+}
+
+function getOrden(medicion) {
+  return (
+    medicion?.orden ||
+    medicion?.ordenMedicion ||
+    medicion?.orden_medicion ||
+    "Sin orden"
+  );
+}
+
+function getTemperatura(medicion) {
+  return medicion?.temperatura ?? 0;
+}
+
 function TemperaturaDetailModal({ registro, onClose }) {
   if (!registro) return null;
+
+  const corralCodigo = getCorralCodigo(registro);
+  const corralUbicacion = getCorralUbicacion(registro);
+  const sectorCodigo = getSectorCodigo(registro);
+  const fechaMedicion = formatFecha(getFechaMedicion(registro));
+  const responsable = getResponsable(registro);
+  const promedio = getPromedio(registro);
+  const mediciones = getMediciones(registro);
+  const estado = registro?.estado || "sin_datos";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
@@ -17,6 +135,7 @@ function TemperaturaDetailModal({ registro, onClose }) {
             <h2 className="text-lg font-bold text-[#163832]">
               Detalle de temperatura
             </h2>
+
             <p className="mt-1 text-sm text-gray-500">
               Información completa del registro seleccionado
             </p>
@@ -41,7 +160,7 @@ function TemperaturaDetailModal({ registro, onClose }) {
 
               <div>
                 <h3 className="text-base font-bold text-[#163832]">
-                  {registro.corral} · {registro.sector}
+                  {corralCodigo} · {sectorCodigo}
                 </h3>
 
                 <p className="mt-1 text-sm text-gray-500">
@@ -55,19 +174,25 @@ function TemperaturaDetailModal({ registro, onClose }) {
             <DetailItem
               icon={MapPin}
               label="Ubicación"
-              value={`${registro.corral} · ${registro.sector}`}
+              value={`${corralCodigo} · ${sectorCodigo}`}
+            />
+
+            <DetailItem
+              icon={MapPin}
+              label="Ubicación del corral"
+              value={corralUbicacion}
             />
 
             <DetailItem
               icon={CalendarClock}
               label="Fecha de medición"
-              value={registro.fechaMedicion}
+              value={fechaMedicion}
             />
 
             <DetailItem
               icon={User}
               label="Registrado por"
-              value={registro.registradoPor}
+              value={responsable}
             />
 
             <div className="rounded-xl border border-[#D8E5DF] bg-white p-4">
@@ -77,10 +202,10 @@ function TemperaturaDetailModal({ registro, onClose }) {
 
               <span
                 className={`mt-2 inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${getEstadoTemperaturaStyles(
-                  registro.estado,
+                  estado,
                 )}`}
               >
-                {formatEstadoTemperatura(registro.estado)}
+                {formatEstadoTemperatura(estado)}
               </span>
             </div>
           </div>
@@ -90,60 +215,72 @@ function TemperaturaDetailModal({ registro, onClose }) {
               <h3 className="text-base font-bold text-[#163832]">
                 Mediciones registradas
               </h3>
+
               <p className="mt-1 text-sm text-gray-500">
                 Detalle por profundidad y temperatura.
               </p>
             </div>
 
             <div className="divide-y divide-[#E5ECE9]">
-              {registro.mediciones.map((medicion) => {
-                const status = getTemperatureStatus(medicion.temperatura);
+              {mediciones.length > 0 ? (
+                mediciones.map((medicion, index) => {
+                  const temperatura = getTemperatura(medicion);
+                  const status = getTemperatureStatus(temperatura);
 
-                return (
-                  <div
-                    key={medicion.id}
-                    className="grid grid-cols-1 gap-3 px-5 py-4 sm:grid-cols-4 sm:items-center"
-                  >
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                        Profundidad
-                      </p>
-                      <p className="mt-1 text-sm font-bold text-[#163832]">
-                        {medicion.profundidad} cm
-                      </p>
-                    </div>
+                  return (
+                    <div
+                      key={getMedicionId(medicion, index)}
+                      className="grid grid-cols-1 gap-3 px-5 py-4 sm:grid-cols-4 sm:items-center"
+                    >
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                          Profundidad
+                        </p>
 
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                        Temperatura
-                      </p>
-                      <p className="mt-1 text-sm font-bold text-[#163832]">
-                        {medicion.temperatura} °C
-                      </p>
-                    </div>
+                        <p className="mt-1 text-sm font-bold text-[#163832]">
+                          {getProfundidad(medicion)} cm
+                        </p>
+                      </div>
 
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                        Orden
-                      </p>
-                      <p className="mt-1 text-sm font-bold text-[#163832]">
-                        {medicion.orden}
-                      </p>
-                    </div>
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                          Temperatura
+                        </p>
 
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                        Estado
-                      </p>
-                      <p
-                        className={`mt-1 text-sm font-bold ${status.className}`}
-                      >
-                        {status.label}
-                      </p>
+                        <p className="mt-1 text-sm font-bold text-[#163832]">
+                          {temperatura} °C
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                          Orden
+                        </p>
+
+                        <p className="mt-1 text-sm font-bold text-[#163832]">
+                          {getOrden(medicion)}
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                          Estado
+                        </p>
+
+                        <p
+                          className={`mt-1 text-sm font-bold ${status.className}`}
+                        >
+                          {status.label}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })
+              ) : (
+                <div className="px-5 py-6 text-center text-sm text-gray-500">
+                  No hay mediciones asociadas a este registro.
+                </div>
+              )}
             </div>
 
             <div className="border-t border-[#D8E5DF] bg-[#F8FCFA] px-5 py-4">
@@ -153,7 +290,7 @@ function TemperaturaDetailModal({ registro, onClose }) {
                 </p>
 
                 <p className="text-lg font-bold text-[#163832]">
-                  {registro.promedio} °C
+                  {Number(promedio) > 0 ? `${promedio} °C` : "Sin datos"}
                 </p>
               </div>
             </div>
@@ -179,12 +316,15 @@ function DetailItem({ icon: Icon, label, value }) {
     <div className="rounded-xl border border-[#D8E5DF] bg-white p-4">
       <div className="flex items-center gap-2">
         <Icon className="h-4 w-4 text-[#0F6B3D]" />
+
         <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
           {label}
         </p>
       </div>
 
-      <p className="mt-2 text-sm font-bold text-[#163832]">{value}</p>
+      <p className="mt-2 text-sm font-bold text-[#163832]">
+        {value || "Sin datos"}
+      </p>
     </div>
   );
 }

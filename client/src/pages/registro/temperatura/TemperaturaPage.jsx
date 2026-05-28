@@ -1,5 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
-import { Activity, History, Thermometer } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  History,
+  Thermometer,
+  Waves,
+} from "lucide-react";
 
 import TemperaturaForm from "../../../components/temperatura/TemperaturaForm";
 import MedicionesTemperaturaCard from "../../../components/temperatura/MedicionesTemperaturaCard";
@@ -8,7 +15,12 @@ import TemperaturaDetailModal from "../../../components/temperatura/TemperaturaD
 import SaveButton from "../../../components/common/SaveButton";
 import ClearButton from "../../../components/common/ClearButton";
 
-import { crearRegistroTemperatura } from "../../../services/temperaturas.service";
+import {
+  crearRegistroTemperatura,
+  obtenerRegistrosTemperatura,
+  obtenerResumenTemperaturas,
+} from "../../../services/temperaturas.service";
+
 import {
   obtenerCorrales,
   obtenerSectoresPorCorral,
@@ -28,12 +40,41 @@ import {
 
 import {
   temperaturaTabs,
-  temperaturaStats,
-  registrosTemperaturaMock,
   getPromedioMediciones,
   getEstadoPorPromedio,
   formatEstadoTemperatura,
 } from "./temperatura.config";
+
+const TEMPERATURA_MODULE = {
+  article: "El",
+  label: "registro de temperatura",
+};
+
+const initialFormData = {
+  idCorral: "",
+  idSector: "",
+  fechaHoraMedicion: "",
+  observaciones: "",
+};
+
+const initialResumenTemperatura = {
+  registrosHoy: 0,
+  totalRegistros: 0,
+  totalMediciones: 0,
+  promedioGeneral: 0,
+  temperaturaMaxima: 0,
+  temperaturaMinima: 0,
+  fueraRango: 0,
+  registrosConAlerta: 0,
+  estadoGeneral: "sin_datos",
+};
+
+const createInitialMedicion = () => ({
+  id: crypto.randomUUID(),
+  profundidad: "",
+  temperatura: "",
+  orden: "Primera medición",
+});
 
 function TemperaturaPage() {
   const [activeTab, setActiveTab] = useState(temperaturaTabs.registro);
@@ -41,35 +82,51 @@ function TemperaturaPage() {
 
   const [corrales, setCorrales] = useState([]);
   const [sectores, setSectores] = useState([]);
+  const [registrosTemperatura, setRegistrosTemperatura] = useState([]);
+  const [resumenTemperatura, setResumenTemperatura] = useState(
+    initialResumenTemperatura,
+  );
 
   const [loading, setLoading] = useState(false);
   const [loadingCorrales, setLoadingCorrales] = useState(false);
   const [loadingSectores, setLoadingSectores] = useState(false);
+  const [loadingTemperaturas, setLoadingTemperaturas] = useState(false);
 
-  const [formData, setFormData] = useState({
-    idCorral: "",
-    idSector: "",
-    fechaHoraMedicion: "",
-    observaciones: "",
-  });
+  const [formData, setFormData] = useState(initialFormData);
+  const [mediciones, setMediciones] = useState([createInitialMedicion()]);
 
-  const [mediciones, setMediciones] = useState([
-    {
-      id: crypto.randomUUID(),
-      profundidad: "",
-      temperatura: "",
-      orden: "Primera medición",
-    },
-  ]);
+  const cargarDatosTemperatura = useCallback(async () => {
+    try {
+      setLoadingTemperaturas(true);
+
+      const [resumenResponse, registrosResponse] = await Promise.all([
+        obtenerResumenTemperaturas(),
+        obtenerRegistrosTemperatura(),
+      ]);
+
+      setResumenTemperatura(
+        resumenResponse?.resumen || initialResumenTemperatura,
+      );
+
+      setRegistrosTemperatura(registrosResponse?.registros || []);
+    } catch (error) {
+      console.error("Error al cargar datos de temperatura:", error);
+      setResumenTemperatura(initialResumenTemperatura);
+      setRegistrosTemperatura([]);
+    } finally {
+      setLoadingTemperaturas(false);
+    }
+  }, []);
 
   useEffect(() => {
+    let isMounted = true;
+
     const cargarCorrales = async () => {
       try {
         setLoadingCorrales(true);
 
         const data = await obtenerCorrales();
-
-        const corralesData = data.corrales || [];
+        const corralesData = data?.corrales || [];
 
         const corralesFormateados = corralesData.map((corral) => ({
           id: corral.id || corral.id_corral,
@@ -79,19 +136,36 @@ function TemperaturaPage() {
           tipo: corral.tipo,
         }));
 
-        setCorrales(corralesFormateados);
+        if (isMounted) {
+          setCorrales(corralesFormateados);
+        }
       } catch (error) {
         console.error("Error al cargar corrales:", error);
-        setCorrales([]);
+
+        if (isMounted) {
+          setCorrales([]);
+        }
       } finally {
-        setLoadingCorrales(false);
+        if (isMounted) {
+          setLoadingCorrales(false);
+        }
       }
     };
 
     cargarCorrales();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   useEffect(() => {
+    cargarDatosTemperatura();
+  }, [cargarDatosTemperatura]);
+
+  useEffect(() => {
+    let isMounted = true;
+
     const cargarSectores = async () => {
       if (!formData.idCorral) {
         setSectores([]);
@@ -102,14 +176,14 @@ function TemperaturaPage() {
         setLoadingSectores(true);
 
         const data = await obtenerSectoresPorCorral(formData.idCorral);
-
-        const sectoresData = data.sectores || [];
+        const sectoresData = data?.sectores || [];
 
         const sectoresFormateados = sectoresData.map((sector) => ({
-          id: sector.id || sector.idSectorCorral,
-          idSectorCorral: sector.idSectorCorral,
-          idCorral: sector.idCorral,
-          codigo: sector.codigo,
+          id: sector.id || sector.idSectorCorral || sector.id_sector_corral,
+          idSectorCorral:
+            sector.idSectorCorral || sector.id_sector_corral || sector.id,
+          idCorral: sector.idCorral || sector.id_corral,
+          codigo: sector.codigo || sector.codigo_sector,
           fila: sector.fila,
           columna: sector.columna,
           descripcion: sector.descripcion,
@@ -117,16 +191,27 @@ function TemperaturaPage() {
           nido: sector.nido,
         }));
 
-        setSectores(sectoresFormateados);
+        if (isMounted) {
+          setSectores(sectoresFormateados);
+        }
       } catch (error) {
         console.error("Error al cargar sectores:", error);
-        setSectores([]);
+
+        if (isMounted) {
+          setSectores([]);
+        }
       } finally {
-        setLoadingSectores(false);
+        if (isMounted) {
+          setLoadingSectores(false);
+        }
       }
     };
 
     cargarSectores();
+
+    return () => {
+      isMounted = false;
+    };
   }, [formData.idCorral]);
 
   const medicionesValidas = useMemo(() => {
@@ -146,6 +231,62 @@ function TemperaturaPage() {
   }, [formData, mediciones]);
 
   const puedeGuardar = !mensajeValidacion && !loading;
+
+  const statsTemperatura = useMemo(() => {
+    const promedioGeneral =
+      resumenTemperatura.promedioGeneral > 0
+        ? `${resumenTemperatura.promedioGeneral} °C`
+        : "Sin datos";
+
+    const estadoGeneral =
+      resumenTemperatura.estadoGeneral === "fuera_rango"
+        ? "Fuera de rango"
+        : resumenTemperatura.estadoGeneral === "normal"
+          ? "Normal"
+          : "Sin datos";
+
+    const estadoGeneralFueraRango =
+      resumenTemperatura.estadoGeneral === "fuera_rango";
+
+    return [
+      {
+        title: "Registros hoy",
+        value: resumenTemperatura.registrosHoy,
+        description: loadingTemperaturas
+          ? "Cargando mediciones..."
+          : "Mediciones realizadas",
+        icon: Thermometer,
+        bgColor: "bg-emerald-50",
+        iconColor: "text-emerald-600",
+      },
+      {
+        title: "Promedio general",
+        value: promedioGeneral,
+        description: "Temperatura promedio",
+        icon: Waves,
+        bgColor: "bg-blue-50",
+        iconColor: "text-blue-600",
+      },
+      {
+        title: "Fuera de rango",
+        value: resumenTemperatura.fueraRango,
+        description: "Registros con alerta",
+        icon: AlertTriangle,
+        bgColor: "bg-red-50",
+        iconColor: "text-red-500",
+      },
+      {
+        title: "Estado general",
+        value: estadoGeneral,
+        description: "Últimas mediciones",
+        icon: CheckCircle2,
+        bgColor: estadoGeneralFueraRango ? "bg-red-50" : "bg-emerald-50",
+        iconColor: estadoGeneralFueraRango
+          ? "text-red-500"
+          : "text-emerald-600",
+      },
+    ];
+  }, [resumenTemperatura, loadingTemperaturas]);
 
   const handleChangeForm = (event) => {
     const { name, value } = event.target;
@@ -187,29 +328,17 @@ function TemperaturaPage() {
   };
 
   const handleRemoveMedicion = (id) => {
-    if (mediciones.length === 1) return;
+    setMediciones((prev) => {
+      if (prev.length === 1) return prev;
 
-    setMediciones((prev) => prev.filter((item) => item.id !== id));
+      return prev.filter((item) => item.id !== id);
+    });
   };
 
   const handleClearForm = () => {
-    setFormData({
-      idCorral: "",
-      idSector: "",
-      fechaHoraMedicion: "",
-      observaciones: "",
-    });
-
+    setFormData(initialFormData);
     setSectores([]);
-
-    setMediciones([
-      {
-        id: crypto.randomUUID(),
-        profundidad: "",
-        temperatura: "",
-        orden: "Primera medición",
-      },
-    ]);
+    setMediciones([createInitialMedicion()]);
   };
 
   const handleSubmit = async (event) => {
@@ -218,7 +347,9 @@ function TemperaturaPage() {
     const errorValidacion = validarFormularioTemperatura(formData, mediciones);
 
     if (errorValidacion) {
-      showInvalidDataAlert(errorValidacion);
+      showInvalidDataAlert({
+        text: errorValidacion,
+      });
       return;
     }
 
@@ -228,19 +359,20 @@ function TemperaturaPage() {
       const payload = buildTemperaturaPayload(formData, mediciones);
 
       await crearRegistroTemperatura(payload);
+      await cargarDatosTemperatura();
 
-      await showRegisterSuccess(
-        "Registro de temperatura guardado correctamente",
-      );
+      await showRegisterSuccess({
+        module: TEMPERATURA_MODULE,
+      });
 
       handleClearForm();
     } catch (error) {
-      const message =
-        error.response?.data?.message ||
-        error.message ||
-        "Error al registrar la temperatura";
+      console.error("Error al registrar temperatura:", error);
 
-      showRegisterError(message);
+      showRegisterError({
+        module: TEMPERATURA_MODULE,
+        error,
+      });
     } finally {
       setLoading(false);
     }
@@ -271,7 +403,7 @@ function TemperaturaPage() {
   return (
     <div className="space-y-6">
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {temperaturaStats.map((stat) => {
+        {statsTemperatura.map((stat) => {
           const Icon = stat.icon;
 
           return (
@@ -284,6 +416,7 @@ function TemperaturaPage() {
                   <p className="text-sm font-medium text-gray-500">
                     {stat.title}
                   </p>
+
                   <h3 className="mt-2 text-3xl font-bold text-[#163832]">
                     {stat.value}
                   </h3>
@@ -308,6 +441,7 @@ function TemperaturaPage() {
             <div>
               <div className="flex items-center gap-2">
                 <Thermometer className="h-5 w-5 text-[#0F6B3D]" />
+
                 <h2 className="text-lg font-bold text-[#163832]">
                   Módulo de temperatura
                 </h2>
@@ -420,10 +554,8 @@ function TemperaturaPage() {
                   </SaveButton>
 
                   <ClearButton
-                    onClick={(event) => {
-                      event.preventDefault();
-                      handleClearForm();
-                    }}
+                    type="button"
+                    onClick={handleClearForm}
                     variant="form"
                     className="w-full"
                   >
@@ -434,8 +566,9 @@ function TemperaturaPage() {
             </form>
           ) : (
             <HistorialTemperatura
-              registros={registrosTemperaturaMock}
+              registros={registrosTemperatura}
               onViewDetail={setSelectedRegistro}
+              loading={loadingTemperaturas}
             />
           )}
         </div>

@@ -17,6 +17,51 @@ const customClass = {
 };
 
 /* =========================================================
+   HELPERS INTERNOS
+========================================================= */
+
+const defaultModule = {
+  article: "El",
+  label: "registro",
+};
+
+const normalizeModule = (module) => {
+  if (!module || typeof module !== "object") {
+    return defaultModule;
+  }
+
+  return {
+    article: module.article || defaultModule.article,
+    label: module.label || defaultModule.label,
+  };
+};
+
+const lowerFirst = (value = "") => {
+  return String(value).toLowerCase();
+};
+
+export const getErrorMessage = (
+  error,
+  fallback = "No se pudo completar la acción.",
+) => {
+  if (!error) return fallback;
+
+  if (typeof error === "string") {
+    return error;
+  }
+
+  return (
+    error?.response?.data?.message ||
+    error?.response?.data?.mensaje ||
+    error?.response?.data?.error?.message ||
+    error?.response?.data?.error ||
+    error?.response?.data?.detail ||
+    error?.message ||
+    fallback
+  );
+};
+
+/* =========================================================
    ALERTAS BASE
 ========================================================= */
 
@@ -235,77 +280,125 @@ const errorMessages = {
   [ACTIONS.CANCEL]: "cancelar",
 };
 
-export const showCrudSuccess = ({ module, action = ACTIONS.SAVE } = {}) => {
+export const showCrudSuccess = ({
+  module,
+  action = ACTIONS.SAVE,
+  title,
+} = {}) => {
+  const safeModule = normalizeModule(module);
   const message = successMessages[action] || "se procesó correctamente";
 
   return showToast({
     icon: "success",
-    title: `${module.article} ${module.label} ${message}.`,
+    title: title || `${safeModule.article} ${safeModule.label} ${message}.`,
   });
 };
 
-export const showCrudError = ({ module, action = ACTIONS.SAVE } = {}) => {
+export const showCrudError = ({
+  module,
+  action = ACTIONS.SAVE,
+  error,
+  title,
+  text,
+} = {}) => {
+  const safeModule = normalizeModule(module);
   const actionText = errorMessages[action] || "procesar";
 
+  const fallbackMessage = `No se pudo ${actionText} ${lowerFirst(
+    safeModule.article,
+  )} ${safeModule.label}.`;
+
   return showErrorAlert({
-    title: `Error al ${actionText}`,
-    text: `No se pudo ${actionText} ${module.article.toLowerCase()} ${module.label}.`,
+    title: title || `Error al ${actionText}`,
+    text: text || getErrorMessage(error, fallbackMessage),
   });
 };
 
-export const showRegisterSuccess = ({ module } = {}) => {
+export const showRegisterSuccess = ({ module, title } = {}) => {
   return showCrudSuccess({
     module,
+    title,
     action: ACTIONS.REGISTER,
   });
 };
 
-export const showUpdateSuccess = ({ module } = {}) => {
+export const showUpdateSuccess = ({ module, title } = {}) => {
   return showCrudSuccess({
     module,
+    title,
     action: ACTIONS.UPDATE,
   });
 };
 
 export const showStatusChangeSuccess = ({ module } = {}) => {
+  const safeModule = normalizeModule(module);
+
   return showToast({
     icon: "success",
-    title: `Estado de ${module.article.toLowerCase()} ${module.label} actualizado correctamente.`,
+    title: `Estado de ${lowerFirst(safeModule.article)} ${
+      safeModule.label
+    } actualizado correctamente.`,
   });
 };
 
 export const showCancelSuccess = ({ module } = {}) => {
+  const safeModule = normalizeModule(module);
+
   return showToast({
     icon: "success",
-    title: `${module.article} ${module.label} se anuló correctamente.`,
+    title: `${safeModule.article} ${safeModule.label} se anuló correctamente.`,
   });
 };
 
-export const showRegisterError = ({ module } = {}) => {
+export const showRegisterError = ({ module, error, title, text } = {}) => {
   return showCrudError({
     module,
+    error,
+    title,
+    text,
     action: ACTIONS.REGISTER,
   });
 };
 
-export const showUpdateError = ({ module } = {}) => {
+export const showUpdateError = ({ module, error, title, text } = {}) => {
   return showCrudError({
     module,
+    error,
+    title,
+    text,
     action: ACTIONS.UPDATE,
   });
 };
 
-export const showStatusChangeError = ({ module } = {}) => {
+export const showStatusChangeError = ({ module, error, text } = {}) => {
+  const safeModule = normalizeModule(module);
+
   return showErrorAlert({
     title: "Error al cambiar estado",
-    text: `No se pudo cambiar el estado de ${module.article.toLowerCase()} ${module.label}.`,
+    text:
+      text ||
+      getErrorMessage(
+        error,
+        `No se pudo cambiar el estado de ${lowerFirst(safeModule.article)} ${
+          safeModule.label
+        }.`,
+      ),
   });
 };
 
-export const showCancelError = ({ module } = {}) => {
+export const showCancelError = ({ module, error, text } = {}) => {
+  const safeModule = normalizeModule(module);
+
   return showErrorAlert({
     title: "Error al anular",
-    text: `No se pudo anular ${module.article.toLowerCase()} ${module.label}.`,
+    text:
+      text ||
+      getErrorMessage(
+        error,
+        `No se pudo anular ${lowerFirst(safeModule.article)} ${
+          safeModule.label
+        }.`,
+      ),
   });
 };
 
@@ -344,11 +437,15 @@ export const showUnsavedChangesConfirm = () => {
 ========================================================= */
 
 export const showStatusChangeConfirm = ({ module, newStatus = "" } = {}) => {
+  const safeModule = normalizeModule(module);
+
   return showConfirmAction({
     title: "¿Cambiar estado?",
     text: newStatus
-      ? `${module.article} ${module.label} pasará al estado "${newStatus}".`
-      : `Esta acción actualizará el estado de ${module.article.toLowerCase()} ${module.label}.`,
+      ? `${safeModule.article} ${safeModule.label} pasará al estado "${newStatus}".`
+      : `Esta acción actualizará el estado de ${lowerFirst(
+          safeModule.article,
+        )} ${safeModule.label}.`,
     confirmButtonText: "Sí, cambiar estado",
     cancelButtonText: "Cancelar",
     icon: "question",
@@ -376,9 +473,13 @@ export const showDisableUserConfirm = () => {
 };
 
 export const showCancelRecordConfirm = ({ module } = {}) => {
+  const safeModule = normalizeModule(module);
+
   return showConfirmAction({
     title: "¿Anular registro?",
-    text: `El registro no será eliminado, pero ${module.article.toLowerCase()} ${module.label} quedará marcado en el historial.`,
+    text: `El registro no será eliminado, pero ${lowerFirst(
+      safeModule.article,
+    )} ${safeModule.label} quedará marcado en el historial.`,
     confirmButtonText: "Sí, anular",
     cancelButtonText: "Cancelar",
     icon: "warning",
@@ -481,6 +582,7 @@ export const showCorralFullAlert = ({ corralCode = "" } = {}) => {
       : "Un corral alcanzó su capacidad máxima.",
   });
 };
+
 /* =========================================================
    ALERTAS DE VALIDACIÓN DE NACIMIENTOS / ECLOSIÓN
 ========================================================= */

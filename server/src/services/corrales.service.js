@@ -1,5 +1,8 @@
 const prisma = require("../config/prisma");
 
+const TOTAL_FILAS_CORRAL = 6;
+const TOTAL_COLUMNAS_CORRAL = 8;
+
 const serializeBigInt = (data) => {
   return JSON.parse(
     JSON.stringify(data, (_, value) =>
@@ -66,6 +69,23 @@ const formatCorral = (corral) => {
     estado_corral: corral.estado_corral,
     sectores: corral.sector_corral || [],
   };
+};
+
+const generarSectoresCorral = (idCorral, codigoCorral) => {
+  const sectores = [];
+
+  for (let fila = 1; fila <= TOTAL_FILAS_CORRAL; fila += 1) {
+    for (let columna = 1; columna <= TOTAL_COLUMNAS_CORRAL; columna += 1) {
+      sectores.push({
+        id_corral: idCorral,
+        fila,
+        columna,
+        codigo_sector: `${codigoCorral}-F${fila}-C${columna}`,
+      });
+    }
+  }
+
+  return sectores;
 };
 
 const obtenerStatsCorrales = async () => {
@@ -297,31 +317,56 @@ const generarCodigoCorral = async () => {
 const crearCorral = async (data) => {
   const codigoGenerado = await generarCodigoCorral();
 
-  const corral = await prisma.corral.create({
-    data: {
-      codigo: codigoGenerado,
-      ubicacion: data.ubicacion,
-      fecha_instalacion: new Date(data.fechaInstalacion),
-      id_tipo_corral: Number(data.idTipoCorral),
-      id_estado_corral: Number(data.idEstadoCorral),
-      observaciones: data.observaciones || null,
-      creado_por: Number(data.creadoPor),
-    },
-    include: {
-      tipo_corral: true,
-      estado_corral: true,
-      usuario: {
-        select: {
-          id_usuario: true,
-          nombre: true,
-          apellido: true,
-          email: true,
+  const corralCreado = await prisma.$transaction(async (tx) => {
+    const corral = await tx.corral.create({
+      data: {
+        codigo: codigoGenerado,
+        ubicacion: data.ubicacion,
+        fecha_instalacion: new Date(data.fechaInstalacion),
+        id_tipo_corral: Number(data.idTipoCorral),
+        id_estado_corral: Number(data.idEstadoCorral),
+        observaciones: data.observaciones || null,
+        creado_por: Number(data.creadoPor),
+      },
+    });
+
+    const sectores = generarSectoresCorral(corral.id_corral, corral.codigo);
+
+    await tx.sector_corral.createMany({
+      data: sectores,
+      skipDuplicates: true,
+    });
+
+    return tx.corral.findUnique({
+      where: {
+        id_corral: corral.id_corral,
+      },
+      include: {
+        tipo_corral: true,
+        estado_corral: true,
+        usuario: {
+          select: {
+            id_usuario: true,
+            nombre: true,
+            apellido: true,
+            email: true,
+          },
+        },
+        sector_corral: {
+          orderBy: [
+            {
+              fila: "asc",
+            },
+            {
+              columna: "asc",
+            },
+          ],
         },
       },
-    },
+    });
   });
 
-  return serializeBigInt(formatCorral(corral));
+  return serializeBigInt(formatCorral(corralCreado));
 };
 
 const actualizarCorral = async (idCorral, data) => {

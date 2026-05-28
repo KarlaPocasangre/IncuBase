@@ -30,16 +30,6 @@ function normalizeText(value) {
     .trim();
 }
 
-function toNumber(value, fieldName) {
-  const numberValue = Number(value);
-
-  if (Number.isNaN(numberValue)) {
-    throw createError(`El campo ${fieldName} debe ser numérico`);
-  }
-
-  return numberValue;
-}
-
 function toBigInt(value, fieldName) {
   if (value === null || value === undefined || value === "") {
     throw createError(`El campo ${fieldName} es obligatorio`);
@@ -158,12 +148,32 @@ function calcularPromedioTemperatura(detalles = []) {
   return total / detalles.length;
 }
 
+function getEstadoGeneralTemperatura(promedio) {
+  if (!promedio || promedio <= 0) return "sin_datos";
+
+  if (promedio < RANGO_NORMAL_MIN || promedio > RANGO_NORMAL_MAX) {
+    return "fuera_rango";
+  }
+
+  return "normal";
+}
+
 function obtenerNivelPorPromedio(promedio) {
   if (promedio >= 35 || promedio <= 24) return "critica";
   if (promedio >= 33 || promedio <= 26) return "alta";
   if (promedio >= 32 || promedio <= 27) return "media";
 
   return null;
+}
+
+function getInicioFinDiaActual() {
+  const inicio = new Date();
+  inicio.setHours(0, 0, 0, 0);
+
+  const fin = new Date();
+  fin.setHours(23, 59, 59, 999);
+
+  return { inicio, fin };
 }
 
 function validarOrdenesDuplicadas(mediciones) {
@@ -445,29 +455,80 @@ async function obtenerRegistrosTemperatura(filters = {}) {
     },
   });
 
-  const registrosConPromedio = registros.map((registro) => {
+  const registrosFormateados = registros.map((registro) => {
     const detalles = registro.detalle_temperatura || [];
     const promedio = calcularPromedioTemperatura(detalles);
+    const promedioRedondeado = Number(promedio.toFixed(2));
+    const estadoTemperatura = getEstadoGeneralTemperatura(promedio);
 
     return {
       ...registro,
-      promedio_temperatura: Number(promedio.toFixed(2)),
+
+      id: registro.id_registro_temperatura,
+      fechaHoraMedicion: registro.fecha_hora_medicion,
+      fechaRegistro: registro.fecha_registro,
+      observaciones: registro.observaciones,
+
+      corral: {
+        id: registro.sector_corral?.corral?.id_corral || null,
+        codigo: registro.sector_corral?.corral?.codigo || "Sin corral",
+        ubicacion: registro.sector_corral?.corral?.ubicacion || "",
+        estado:
+          registro.sector_corral?.corral?.estado_corral?.nombre || "Sin estado",
+      },
+
+      sector: {
+        id: registro.sector_corral?.id_sector_corral || null,
+        codigo: registro.sector_corral?.codigo_sector || "Sin sector",
+        fila: registro.sector_corral?.fila || "",
+        columna: registro.sector_corral?.columna || "",
+      },
+
+      usuarioRegistro: registro.usuario
+        ? `${registro.usuario.nombre} ${registro.usuario.apellido}`
+        : "Sin usuario",
+
+      promedio: promedioRedondeado,
+      promedio_temperatura: promedioRedondeado,
       total_mediciones: detalles.length,
+      estado: estadoTemperatura,
+
+      mediciones: detalles.map((detalle) => ({
+        id: detalle.id_detalle_temperatura,
+        profundidad: Number(detalle.profundidad_cm),
+        profundidadCm: Number(detalle.profundidad_cm),
+        temperatura: Number(detalle.temperatura),
+        orden: detalle.orden_medicion,
+        ordenMedicion: detalle.orden_medicion,
+      })),
+
+      tieneAlertaActiva: registro.alertas?.some(
+        (alerta) => alerta.estado !== "resuelta",
+      ),
     };
   });
 
-  return serializeBigInt(registrosConPromedio);
+  return serializeBigInt(registrosFormateados);
 }
 
 async function obtenerResumenTemperaturas() {
+  const { inicio, fin } = getInicioFinDiaActual();
+
+  const registrosHoy = await prisma.registro_temperatura.count({
+    where: {
+      fecha_hora_medicion: {
+        gte: inicio,
+        lte: fin,
+      },
+    },
+  });
+
   const registros = await prisma.registro_temperatura.findMany({
     include: {
       detalle_temperatura: true,
       alertas: true,
     },
   });
-
-  const totalRegistros = registros.length;
 
   const todasLasMediciones = registros.flatMap(
     (registro) => registro.detalle_temperatura || [],
@@ -482,7 +543,7 @@ async function obtenerResumenTemperaturas() {
         }, 0) / totalMediciones
       : 0;
 
-  const registrosConAlerta = registros.filter((registro) => {
+  const fueraRango = registros.filter((registro) => {
     return registro.alertas?.some((alerta) => alerta.estado !== "resuelta");
   }).length;
 
@@ -496,14 +557,20 @@ async function obtenerResumenTemperaturas() {
       ? Math.min(...todasLasMediciones.map((item) => Number(item.temperatura)))
       : 0;
 
-  return {
-    totalRegistros,
+  const promedioRedondeado = Number(promedioGeneral.toFixed(1));
+  const estadoGeneral = getEstadoGeneralTemperatura(promedioRedondeado);
+
+  return serializeBigInt({
+    registrosHoy,
+    totalRegistros: registros.length,
     totalMediciones,
-    promedioGeneral: Number(promedioGeneral.toFixed(2)),
+    promedioGeneral: promedioRedondeado,
     temperaturaMaxima,
     temperaturaMinima,
-    registrosConAlerta,
-  };
+    fueraRango,
+    registrosConAlerta: fueraRango,
+    estadoGeneral,
+  });
 }
 
 async function obtenerRegistroTemperaturaPorId(id) {
@@ -554,11 +621,25 @@ async function obtenerRegistroTemperaturaPorId(id) {
   }
 
   const promedio = calcularPromedioTemperatura(registro.detalle_temperatura);
+  const promedioRedondeado = Number(promedio.toFixed(2));
 
   return serializeBigInt({
     ...registro,
-    promedio_temperatura: Number(promedio.toFixed(2)),
+    id: registro.id_registro_temperatura,
+    fechaHoraMedicion: registro.fecha_hora_medicion,
+    fechaRegistro: registro.fecha_registro,
+    promedio: promedioRedondeado,
+    promedio_temperatura: promedioRedondeado,
     total_mediciones: registro.detalle_temperatura.length,
+    estado: getEstadoGeneralTemperatura(promedio),
+    mediciones: registro.detalle_temperatura.map((detalle) => ({
+      id: detalle.id_detalle_temperatura,
+      profundidad: Number(detalle.profundidad_cm),
+      profundidadCm: Number(detalle.profundidad_cm),
+      temperatura: Number(detalle.temperatura),
+      orden: detalle.orden_medicion,
+      ordenMedicion: detalle.orden_medicion,
+    })),
   });
 }
 

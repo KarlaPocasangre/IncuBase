@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import BaseModal from "../common/BaseModal";
 import ModalActions from "../common/ModalActions";
@@ -26,9 +26,13 @@ function formatDateTimeLocal(value) {
 function getCurrentDateTimeLocal() {
   const now = new Date();
 
-  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
 
-  return now.toISOString().slice(0, 16);
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 
 function normalizeText(value) {
@@ -39,12 +43,22 @@ function normalizeText(value) {
     .trim();
 }
 
+function getTipoCorralId(tipo) {
+  return String(tipo.id_tipo_corral || tipo.idTipoCorral || tipo.id || "");
+}
+
+function getEstadoCorralId(estado) {
+  return String(
+    estado.id_estado_corral || estado.idEstadoCorral || estado.id || "",
+  );
+}
+
 function getIdEstadoActivo(estadosCorral = []) {
   const estadoActivo = estadosCorral.find(
     (estado) => normalizeText(estado.nombre) === "activo",
   );
 
-  return estadoActivo?.id_estado_corral || "";
+  return getEstadoCorralId(estadoActivo || {});
 }
 
 const initialForm = {
@@ -59,7 +73,7 @@ const initialForm = {
 };
 
 const inputClass =
-  "h-[43px] w-full rounded-lg border border-[#D7E4E1] bg-[#F8FCFA] px-4 text-[13px] text-slate-600 outline-none shadow-sm transition focus:border-[#2F9A78] focus:ring-2 focus:ring-[#2F9A78]/20";
+  "h-[43px] w-full rounded-lg border border-[#D7E4E1] bg-[#F8FCFA] px-4 text-[13px] text-slate-600 outline-none shadow-sm transition focus:border-[#2F9A78] focus:ring-2 focus:ring-[#2F9A78]/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400";
 
 const textareaClass =
   "h-[104px] w-full resize-none rounded-lg border border-[#D7E4E1] bg-[#F8FCFA] p-4 text-[13px] text-slate-600 outline-none shadow-sm transition placeholder:text-slate-400 focus:border-[#2F9A78] focus:ring-2 focus:ring-[#2F9A78]/20";
@@ -82,7 +96,7 @@ function CorralFormModal({
   const [errorTipo, setErrorTipo] = useState("");
   const [errorEstado, setErrorEstado] = useState("");
 
-  const currentDateTime = getCurrentDateTimeLocal();
+  const currentDateTime = useMemo(() => getCurrentDateTimeLocal(), [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -92,12 +106,13 @@ function CorralFormModal({
         corralData.fechaInstalacionRaw ||
         corralData.raw?.fechaInstalacion ||
         corralData.raw?.fecha_instalacion ||
+        corralData.fechaInstalacion ||
         corralData.fecha_instalacion ||
         "";
 
       setForm({
-        id: corralData.id || corralData.id_corral || "",
-        id_corral: corralData.id_corral || corralData.id || "",
+        id: String(corralData.id || corralData.id_corral || ""),
+        id_corral: String(corralData.id_corral || corralData.id || ""),
 
         codigo: corralData.codigo || "",
         ubicacion: corralData.ubicacion || "",
@@ -136,15 +151,25 @@ function CorralFormModal({
       return;
     }
 
-    setForm({
-      ...initialForm,
-      idEstadoCorral: String(getIdEstadoActivo(estadosCorral)),
+    setForm((prev) => {
+      const alreadyInitialized =
+        prev.ubicacion ||
+        prev.fechaInstalacion ||
+        prev.idTipoCorral ||
+        prev.observaciones;
+
+      if (alreadyInitialized) return prev;
+
+      return {
+        ...initialForm,
+        idEstadoCorral: String(getIdEstadoActivo(estadosCorral)),
+      };
     });
 
     setErrorFecha("");
     setErrorTipo("");
     setErrorEstado("");
-  }, [open, corralData, isEdit, estadosCorral]);
+  }, [open, isEdit, corralData]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -161,19 +186,11 @@ function CorralFormModal({
     }
 
     if (name === "idTipoCorral") {
-      if (!value) {
-        setErrorTipo("Debes seleccionar el tipo de corral.");
-      } else {
-        setErrorTipo("");
-      }
+      setErrorTipo(value ? "" : "Debes seleccionar el tipo de corral.");
     }
 
     if (name === "idEstadoCorral") {
-      if (!value) {
-        setErrorEstado("Debes seleccionar el estado del corral.");
-      } else {
-        setErrorEstado("");
-      }
+      setErrorEstado(value ? "" : "Debes seleccionar el estado del corral.");
     }
 
     setForm((prev) => ({
@@ -296,14 +313,15 @@ function CorralFormModal({
               >
                 <option value="">Selecciona el tipo de corral</option>
 
-                {tiposCorral.map((tipo) => (
-                  <option
-                    key={String(tipo.id_tipo_corral)}
-                    value={String(tipo.id_tipo_corral)}
-                  >
-                    {tipo.nombre}
-                  </option>
-                ))}
+                {tiposCorral.map((tipo) => {
+                  const idTipo = getTipoCorralId(tipo);
+
+                  return (
+                    <option key={idTipo} value={idTipo}>
+                      {tipo.nombre}
+                    </option>
+                  );
+                })}
               </select>
             </Field>
 
@@ -326,14 +344,15 @@ function CorralFormModal({
                 >
                   <option value="">Selecciona el estado</option>
 
-                  {estadosCorral.map((estado) => (
-                    <option
-                      key={String(estado.id_estado_corral)}
-                      value={String(estado.id_estado_corral)}
-                    >
-                      {estado.nombre}
-                    </option>
-                  ))}
+                  {estadosCorral.map((estado) => {
+                    const idEstado = getEstadoCorralId(estado);
+
+                    return (
+                      <option key={idEstado} value={idEstado}>
+                        {estado.nombre}
+                      </option>
+                    );
+                  })}
                 </select>
               </Field>
 
