@@ -1,11 +1,33 @@
 const prisma = require("../config/prisma");
 
+const {
+  addDays,
+  endOfDay,
+  formatDistanceToNowStrict,
+  isAfter,
+  isBefore,
+  startOfDay,
+} = require("date-fns");
+
+const { es } = require("date-fns/locale");
+
+const DIAS_ECLOSION_ESTIMADA = 45;
+const DIAS_PROXIMIDAD_ECLOSION = 5;
+
 function serializeBigInt(data) {
   return JSON.parse(
     JSON.stringify(data, (_, value) =>
       typeof value === "bigint" ? Number(value) : value,
     ),
   );
+}
+
+function normalizeText(value) {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
 }
 
 function formatNivelLabel(nivel) {
@@ -16,7 +38,7 @@ function formatNivelLabel(nivel) {
     critica: "Crítica",
   };
 
-  return labels[nivel] || nivel;
+  return labels[normalizeText(nivel)] || nivel || "Sin nivel";
 }
 
 function formatEstadoAlertaLabel(estado) {
@@ -27,7 +49,7 @@ function formatEstadoAlertaLabel(estado) {
     cancelada: "Cancelada",
   };
 
-  return labels[estado] || estado;
+  return labels[normalizeText(estado)] || estado || "Sin estado";
 }
 
 function calcularPromedio(numeros) {
@@ -37,6 +59,57 @@ function calcularPromedio(numeros) {
 
   return Number((total / numeros.length).toFixed(1));
 }
+
+function nidoEstaActivo(nido) {
+  const estado = normalizeText(nido.estado_nido?.nombre);
+
+  return !["exhumado", "anulado"].includes(estado);
+}
+
+function nidoPendienteEclosion(nido) {
+  const estado = normalizeText(nido.estado_nido?.nombre);
+
+  return !["eclosionado", "exhumado", "anulado"].includes(estado);
+}
+
+function getTiempoRelativo(fecha) {
+  if (!fecha) return "Sin fecha";
+
+  return `Hace ${formatDistanceToNowStrict(new Date(fecha), {
+    locale: es,
+    addSuffix: false,
+  })}`;
+}
+
+function getNivelAlerta(nivel) {
+  const nivelNormalizado = normalizeText(nivel);
+
+  if (nivelNormalizado === "alta" || nivelNormalizado === "critica") {
+    return {
+      level: "Alta",
+      color: "bg-red-100 text-red-700 border-red-200",
+      dot: "bg-red-500",
+    };
+  }
+
+  if (nivelNormalizado === "media" || nivelNormalizado === "moderada") {
+    return {
+      level: "Media",
+      color: "bg-amber-100 text-amber-700 border-amber-200",
+      dot: "bg-amber-500",
+    };
+  }
+
+  return {
+    level: "Baja",
+    color: "bg-emerald-100 text-emerald-700 border-emerald-200",
+    dot: "bg-emerald-500",
+  };
+}
+
+/* =========================
+   DASHBOARD ADMIN
+========================= */
 
 async function obtenerNidosPorEstado() {
   const [estadosNido, nidosPorEstadoRaw] = await Promise.all([
@@ -81,7 +154,9 @@ async function obtenerAlertasPorNivel() {
   const nivelesBase = ["baja", "media", "alta", "critica"];
 
   return nivelesBase.map((nivel) => {
-    const encontrado = alertasPorNivelRaw.find((item) => item.nivel === nivel);
+    const encontrado = alertasPorNivelRaw.find(
+      (item) => normalizeText(item.nivel) === nivel,
+    );
 
     return {
       nivel,
@@ -305,7 +380,11 @@ async function obtenerOcupacionCorrales() {
       estado_corral: true,
       sector_corral: {
         include: {
-          nido: true,
+          nido: {
+            include: {
+              estado_nido: true,
+            },
+          },
         },
       },
     },
@@ -317,8 +396,8 @@ async function obtenerOcupacionCorrales() {
   return corrales.map((corral) => {
     const totalSectores = corral.sector_corral.length;
 
-    const sectoresOcupados = corral.sector_corral.filter(
-      (sector) => sector.nido.length > 0,
+    const sectoresOcupados = corral.sector_corral.filter((sector) =>
+      sector.nido.some(nidoEstaActivo),
     ).length;
 
     const porcentaje =
@@ -344,6 +423,7 @@ async function obtenerResultadosPorEspecie() {
       nido: {
         include: {
           eclosion: true,
+          estado_nido: true,
         },
       },
     },
@@ -353,14 +433,15 @@ async function obtenerResultadosPorEspecie() {
   });
 
   return especies.map((especie) => {
-    const totalNidos = especie.nido.length;
+    const nidosActivos = especie.nido.filter(nidoEstaActivo);
+    const totalNidos = nidosActivos.length;
 
-    const totalHuevos = especie.nido.reduce(
+    const totalHuevos = nidosActivos.reduce(
       (total, nido) => total + Number(nido.cantidad_huevos || 0),
       0,
     );
 
-    const totalNeonatosVivos = especie.nido.reduce((total, nido) => {
+    const totalNeonatosVivos = nidosActivos.reduce((total, nido) => {
       if (!nido.eclosion) return total;
 
       return (
@@ -420,6 +501,184 @@ async function obtenerTemperaturaPromedio() {
   });
 }
 
+/* =========================
+   DASHBOARD TÉCNICO
+========================= */
+
+async function obtenerNidosActivosTecnico() {
+  const nidos = await prisma.nido.findMany({
+    include: {
+      estado_nido: true,
+    },
+  });
+
+  return nidos.filter(nidoEstaActivo).length;
+}
+
+async function obtenerProximosAEclosionTecnico() {
+  const hoy = startOfDay(new Date());
+  const limite = endOfDay(addDays(hoy, DIAS_PROXIMIDAD_ECLOSION));
+
+  const nidos = await prisma.nido.findMany({
+    include: {
+      estado_nido: true,
+    },
+  });
+
+  return nidos.filter((nido) => {
+    if (!nidoPendienteEclosion(nido)) return false;
+
+    const fechaEstimada = addDays(
+      new Date(nido.fecha_hora_siembra),
+      DIAS_ECLOSION_ESTIMADA,
+    );
+
+    return !isBefore(fechaEstimada, hoy) && !isAfter(fechaEstimada, limite);
+  }).length;
+}
+
+async function obtenerTemperaturasPendientesTecnico() {
+  const inicioHoy = startOfDay(new Date());
+  const finHoy = endOfDay(new Date());
+
+  const sectores = await prisma.sector_corral.findMany({
+    include: {
+      nido: {
+        include: {
+          estado_nido: true,
+        },
+      },
+      registro_temperatura: {
+        where: {
+          fecha_hora_medicion: {
+            gte: inicioHoy,
+            lte: finHoy,
+          },
+        },
+      },
+    },
+  });
+
+  const sectoresConNidosActivos = sectores.filter((sector) =>
+    sector.nido.some(nidoEstaActivo),
+  );
+
+  return sectoresConNidosActivos.filter(
+    (sector) => sector.registro_temperatura.length === 0,
+  ).length;
+}
+
+async function obtenerEspeciesMonitoreoTecnico() {
+  const especies = await prisma.especie.findMany({
+    include: {
+      nido: {
+        include: {
+          estado_nido: true,
+        },
+      },
+    },
+    orderBy: {
+      nombre_comun: "asc",
+    },
+  });
+
+  return especies
+    .map((especie) => {
+      const nidosActivos = especie.nido.filter(nidoEstaActivo);
+
+      const huevos = nidosActivos.reduce((total, nido) => {
+        return total + Number(nido.cantidad_huevos || 0);
+      }, 0);
+
+      return {
+        id: especie.id_especie,
+        name: especie.nombre_comun,
+        scientificName: especie.nombre_cientifico,
+        activeNests: nidosActivos.length,
+        eggs: huevos,
+        description:
+          especie.descripcion ||
+          "Especie registrada para seguimiento dentro del sistema IncuBase.",
+      };
+    })
+    .filter((especie) => especie.activeNests > 0 || especie.eggs > 0);
+}
+
+async function obtenerAlertasPendientesTecnico() {
+  const alertas = await prisma.alertas.findMany({
+    where: {
+      estado: {
+        equals: "pendiente",
+        mode: "insensitive",
+      },
+    },
+    include: {
+      tipo_alerta: true,
+      corral: true,
+      nido: {
+        include: {
+          especie: true,
+        },
+      },
+      registro_temperatura: {
+        include: {
+          sector_corral: {
+            include: {
+              corral: true,
+            },
+          },
+        },
+      },
+    },
+    orderBy: {
+      fecha_generacion: "desc",
+    },
+    take: 5,
+  });
+
+  return alertas.map((alerta) => {
+    const nivel = getNivelAlerta(alerta.nivel);
+
+    const corralTemperatura =
+      alerta.registro_temperatura?.sector_corral?.corral?.codigo;
+
+    const sectorTemperatura =
+      alerta.registro_temperatura?.sector_corral?.codigo_sector;
+
+    const corral = alerta.corral?.codigo || corralTemperatura;
+    const nido = alerta.nido?.codigo_nido;
+    const especie = alerta.nido?.especie?.nombre_comun;
+
+    let description = "Requiere revisión";
+
+    if (corral && sectorTemperatura) {
+      description = `${corral} · ${sectorTemperatura}`;
+    } else if (especie && nido) {
+      description = `${especie} · ${nido}`;
+    } else if (corral) {
+      description = corral;
+    } else if (alerta.mensaje) {
+      description = alerta.mensaje;
+    }
+
+    return {
+      id: alerta.id_alerta,
+      title: alerta.titulo,
+      description,
+      level: nivel.level,
+      time: getTiempoRelativo(alerta.fecha_generacion),
+      color: nivel.color,
+      dot: nivel.dot,
+      tipo: alerta.tipo_alerta?.nombre || "Alerta",
+      mensaje: alerta.mensaje,
+    };
+  });
+}
+
+/* =========================
+   EXPORTS
+========================= */
+
 async function obtenerDashboardAdmin() {
   const [
     nidosRegistrados,
@@ -443,22 +702,34 @@ async function obtenerDashboardAdmin() {
     prisma.corral.count({
       where: {
         estado_corral: {
-          nombre: "Activo",
+          nombre: {
+            equals: "Activo",
+            mode: "insensitive",
+          },
         },
       },
     }),
 
     prisma.alertas.count({
       where: {
-        nivel: "critica",
-        estado: "pendiente",
+        nivel: {
+          equals: "critica",
+          mode: "insensitive",
+        },
+        estado: {
+          equals: "pendiente",
+          mode: "insensitive",
+        },
       },
     }),
 
     prisma.usuario.count({
       where: {
         estado_usuario: {
-          nombre: "Activo",
+          nombre: {
+            equals: "Activo",
+            mode: "insensitive",
+          },
         },
       },
     }),
@@ -500,62 +771,40 @@ async function obtenerDashboardAdmin() {
 
 async function obtenerDashboardTecnico() {
   const [
-    nidosRegistrados,
-    nidosEclosionados,
+    nidosActivos,
+    proximosEclosion,
     alertasPendientes,
-    alertasCriticas,
-    registrosTemperatura,
-    nidosPorEstado,
-    alertasPorNivel,
-    alertasRecientes,
-    actividadReciente,
-    temperaturaPromedio,
+    tempPendientes,
+    especies,
+    alertas,
   ] = await Promise.all([
-    prisma.nido.count(),
-
-    prisma.eclosion.count(),
-
-    prisma.alertas.count({
-      where: {
-        estado: "pendiente",
-      },
-    }),
+    obtenerNidosActivosTecnico(),
+    obtenerProximosAEclosionTecnico(),
 
     prisma.alertas.count({
       where: {
-        nivel: "critica",
-        estado: "pendiente",
+        estado: {
+          equals: "pendiente",
+          mode: "insensitive",
+        },
       },
     }),
 
-    prisma.registro_temperatura.count(),
-
-    obtenerNidosPorEstado(),
-    obtenerAlertasPorNivel(),
-    obtenerAlertasRecientes(6),
-    obtenerActividadReciente(8),
-    obtenerTemperaturaPromedio(),
+    obtenerTemperaturasPendientesTecnico(),
+    obtenerEspeciesMonitoreoTecnico(),
+    obtenerAlertasPendientesTecnico(),
   ]);
-
-  const tasaEclosion =
-    nidosRegistrados > 0
-      ? Math.round((nidosEclosionados / nidosRegistrados) * 100)
-      : 0;
 
   return serializeBigInt({
     tipoDashboard: "tecnico",
     resumen: {
-      nidosRegistrados,
-      tasaEclosion,
+      nidosActivos,
+      proximosEclosion,
       alertasPendientes,
-      alertasCriticas,
-      registrosTemperatura,
+      tempPendientes,
     },
-    nidosPorEstado,
-    alertasPorNivel,
-    alertasRecientes,
-    actividadReciente,
-    temperaturaPromedio,
+    especies,
+    alertas,
   });
 }
 

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Eye, Search, Thermometer, CalendarClock } from "lucide-react";
+import { CalendarClock, Eye, Pencil, Search, Thermometer } from "lucide-react";
+
 import ClearButton from "../common/ClearButton";
 
 import {
@@ -7,20 +8,127 @@ import {
   getEstadoTemperaturaStyles,
 } from "../../pages/registro/temperatura/temperatura.config";
 
-function HistorialTemperatura({ registros, onViewDetail }) {
+function formatFecha(value) {
+  if (!value) return "Sin fecha";
+
+  const fecha = new Date(value);
+
+  if (Number.isNaN(fecha.getTime())) {
+    return String(value);
+  }
+
+  return fecha.toLocaleString("es-SV", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function getCorralCodigo(registro) {
+  if (typeof registro?.corral === "string") return registro.corral;
+
+  return (
+    registro?.corral?.codigo ||
+    registro?.sector_corral?.corral?.codigo ||
+    registro?.codigoCorral ||
+    "Sin corral"
+  );
+}
+
+function getSectorCodigo(registro) {
+  if (typeof registro?.sector === "string") return registro.sector;
+
+  return (
+    registro?.sector?.codigo ||
+    registro?.sector_corral?.codigo_sector ||
+    registro?.codigoSector ||
+    "Sin sector"
+  );
+}
+
+function getResponsable(registro) {
+  if (registro?.registradoPor) return registro.registradoPor;
+  if (registro?.usuarioRegistro) return registro.usuarioRegistro;
+
+  if (registro?.usuario) {
+    return `${registro.usuario.nombre || ""} ${
+      registro.usuario.apellido || ""
+    }`.trim();
+  }
+
+  return "Sin responsable";
+}
+
+function getFechaMedicion(registro) {
+  return (
+    registro?.fechaMedicion ||
+    registro?.fechaHoraMedicion ||
+    registro?.fecha_hora_medicion ||
+    null
+  );
+}
+
+function getPromedio(registro) {
+  return (
+    registro?.promedio ??
+    registro?.promedio_temperatura ??
+    registro?.promedioTemperatura ??
+    0
+  );
+}
+
+function getTotalMediciones(registro) {
+  return (
+    registro?.total_mediciones ||
+    registro?.totalMediciones ||
+    registro?.mediciones?.length ||
+    registro?.detalle_temperatura?.length ||
+    0
+  );
+}
+
+function getEstado(registro) {
+  return registro?.estado || "sin_datos";
+}
+
+function normalizeSearchValue(value) {
+  return String(value || "")
+    .toLowerCase()
+    .trim();
+}
+
+function HistorialTemperatura({
+  registros = [],
+  onViewDetail,
+  onEdit,
+  loading = false,
+}) {
   const [searchTerm, setSearchTerm] = useState("");
   const [estadoFilter, setEstadoFilter] = useState("Todos");
 
   const registrosFiltrados = useMemo(() => {
+    const busqueda = normalizeSearchValue(searchTerm);
+
     return registros.filter((registro) => {
+      const corral = normalizeSearchValue(getCorralCodigo(registro));
+      const sector = normalizeSearchValue(getSectorCodigo(registro));
+      const responsable = normalizeSearchValue(getResponsable(registro));
+      const fecha = normalizeSearchValue(
+        formatFecha(getFechaMedicion(registro)),
+      );
+      const estadoTexto = formatEstadoTemperatura(getEstado(registro));
+
       const matchesSearch =
-        registro.corral.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        registro.sector.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        registro.registradoPor.toLowerCase().includes(searchTerm.toLowerCase());
+        !busqueda ||
+        corral.includes(busqueda) ||
+        sector.includes(busqueda) ||
+        responsable.includes(busqueda) ||
+        fecha.includes(busqueda);
 
       const matchesEstado =
-        estadoFilter === "Todos" ||
-        formatEstadoTemperatura(registro.estado) === estadoFilter;
+        estadoFilter === "Todos" || estadoTexto === estadoFilter;
 
       return matchesSearch && matchesEstado;
     });
@@ -37,6 +145,7 @@ function HistorialTemperatura({ registros, onViewDetail }) {
         <div>
           <div className="flex items-center gap-2">
             <CalendarClock className="h-5 w-5 text-[#0F6B3D]" />
+
             <h3 className="text-base font-bold text-[#163832]">
               Historial de mediciones
             </h3>
@@ -74,6 +183,7 @@ function HistorialTemperatura({ registros, onViewDetail }) {
           <option value="Normal">Normal</option>
           <option value="Fuera de rango">Fuera de rango</option>
           <option value="En revisión">En revisión</option>
+          <option value="Sin datos">Sin datos</option>
         </select>
 
         <ClearButton
@@ -85,64 +195,101 @@ function HistorialTemperatura({ registros, onViewDetail }) {
         </ClearButton>
       </div>
 
-      {registrosFiltrados.length > 0 ? (
+      {loading ? (
+        <div className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-center">
+          <Thermometer className="h-10 w-10 animate-pulse text-[#7BB9A0]" />
+
+          <h3 className="mt-3 text-sm font-bold text-[#163832]">
+            Cargando historial
+          </h3>
+
+          <p className="mt-1 text-sm text-gray-500">
+            Obteniendo registros desde la base de datos...
+          </p>
+        </div>
+      ) : registrosFiltrados.length > 0 ? (
         <div className="space-y-3">
-          {registrosFiltrados.map((registro) => (
-            <article
-              key={registro.id}
-              className="rounded-2xl border border-[#D8E5DF] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#B6D5CC] hover:bg-[#F8FCFA] hover:shadow-sm"
-            >
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex items-start gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#D8E5DF] bg-white shadow-sm">
-                    <Thermometer className="h-5 w-5 text-[#163832]" />
+          {registrosFiltrados.map((registro) => {
+            const id = registro.id || registro.id_registro_temperatura;
+            const corral = getCorralCodigo(registro);
+            const sector = getSectorCodigo(registro);
+            const responsable = getResponsable(registro);
+            const fechaMedicion = formatFecha(getFechaMedicion(registro));
+            const promedio = getPromedio(registro);
+            const totalMediciones = getTotalMediciones(registro);
+            const estado = getEstado(registro);
+
+            return (
+              <article
+                key={id}
+                className="rounded-2xl border border-[#D8E5DF] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#B6D5CC] hover:bg-[#F8FCFA] hover:shadow-sm"
+              >
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#D8E5DF] bg-white shadow-sm">
+                      <Thermometer className="h-5 w-5 text-[#163832]" />
+                    </div>
+
+                    <div>
+                      <h4 className="text-sm font-bold text-[#163832]">
+                        {corral} · {sector}
+                      </h4>
+
+                      <p className="mt-1 text-xs text-gray-500">
+                        {fechaMedicion}
+                      </p>
+
+                      <p className="mt-1 text-xs text-gray-400">
+                        Registrado por: {responsable}
+                      </p>
+
+                      <p className="mt-1 text-xs text-gray-400">
+                        Mediciones: {totalMediciones}
+                      </p>
+                    </div>
                   </div>
 
-                  <div>
-                    <h4 className="text-sm font-bold text-[#163832]">
-                      {registro.corral} · {registro.sector}
-                    </h4>
+                  <div className="flex flex-wrap items-center gap-3 lg:justify-end">
+                    <div className="rounded-xl border border-[#D8E5DF] bg-[#F8FCFA] px-4 py-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                        Promedio
+                      </p>
 
-                    <p className="mt-1 text-xs text-gray-500">
-                      {registro.fechaMedicion}
-                    </p>
+                      <p className="text-sm font-bold text-[#163832]">
+                        {Number(promedio) > 0 ? `${promedio} °C` : "Sin datos"}
+                      </p>
+                    </div>
 
-                    <p className="mt-1 text-xs text-gray-400">
-                      Registrado por: {registro.registradoPor}
-                    </p>
+                    <span
+                      className={`rounded-full border px-3 py-1 text-xs font-semibold ${getEstadoTemperaturaStyles(
+                        estado,
+                      )}`}
+                    >
+                      {formatEstadoTemperatura(estado)}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => onViewDetail?.(registro)}
+                      className="flex h-9 items-center gap-2 rounded-xl border border-[#D8E5DF] px-3 text-xs font-semibold text-[#163832] transition hover:border-[#0F6B3D] hover:bg-[#EFF8F5] hover:text-[#0F6B3D]"
+                    >
+                      <Eye className="h-4 w-4" />
+                      Ver detalle
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onEdit?.(registro)}
+                      className="flex h-9 items-center gap-2 rounded-xl border border-[#D8E5DF] px-3 text-xs font-semibold text-[#163832] transition hover:border-[#0F6B3D] hover:bg-[#EFF8F5] hover:text-[#0F6B3D]"
+                    >
+                      <Pencil className="h-4 w-4" />
+                      Editar
+                    </button>
                   </div>
                 </div>
-
-                <div className="flex flex-wrap items-center gap-3 lg:justify-end">
-                  <div className="rounded-xl border border-[#D8E5DF] bg-[#F8FCFA] px-4 py-2">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                      Promedio
-                    </p>
-                    <p className="text-sm font-bold text-[#163832]">
-                      {registro.promedio} °C
-                    </p>
-                  </div>
-
-                  <span
-                    className={`rounded-full border px-3 py-1 text-xs font-semibold ${getEstadoTemperaturaStyles(
-                      registro.estado,
-                    )}`}
-                  >
-                    {formatEstadoTemperatura(registro.estado)}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => onViewDetail(registro)}
-                    className="flex h-9 items-center gap-2 rounded-xl border border-[#D8E5DF] px-3 text-xs font-semibold text-[#163832] transition hover:border-[#0F6B3D] hover:bg-[#EFF8F5] hover:text-[#0F6B3D]"
-                  >
-                    <Eye className="h-4 w-4" />
-                    Ver detalle
-                  </button>
-                </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       ) : (
         <div className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-center">

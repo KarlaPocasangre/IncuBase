@@ -1,5 +1,15 @@
 import { CalendarDays } from "lucide-react";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
+
+function getTodayDate() {
+  const today = new Date();
+
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
 
 function DateInput({
   label,
@@ -11,9 +21,17 @@ function DateInput({
   max,
   disabled = false,
   placeholder = "",
+  disableFutureDates = true,
   ...props
 }) {
   const inputRef = useRef(null);
+
+  const maxDate = useMemo(() => {
+    if (max) return max;
+    if (disableFutureDates) return getTodayDate();
+
+    return undefined;
+  }, [max, disableFutureDates]);
 
   const abrirCalendario = () => {
     if (!inputRef.current || disabled) return;
@@ -42,7 +60,7 @@ function DateInput({
           onChange={onChange}
           required={required}
           min={min}
-          max={max}
+          max={maxDate}
           disabled={disabled}
           placeholder={placeholder}
           className="input-base pr-10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"

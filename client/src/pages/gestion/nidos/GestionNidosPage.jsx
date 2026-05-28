@@ -3,10 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import ManagementPage from "../../../components/management/ManagementPage";
 import { nidosConfig } from "../../../feature/nidos/nidos.config";
 
-import {
-  obtenerNidos,
-  eliminarNido,
-} from "../../../services/nidos.service";
+import { obtenerNidos, eliminarNido } from "../../../services/nidos.service";
 
 import { obtenerCorrales } from "../../../services/corrales.service";
 import { getEspeciesRequest } from "../../../services/catalogos.service";
@@ -35,6 +32,7 @@ function getArrayResponse(data, key) {
   if (Array.isArray(data)) return data;
   if (Array.isArray(data?.[key])) return data[key];
   if (Array.isArray(data?.data?.[key])) return data.data[key];
+
   return [];
 }
 
@@ -88,6 +86,19 @@ function getSectorLabel(sector) {
   return `${fila}-${columna}`;
 }
 
+function getUsuarioLabel(usuario) {
+  if (!usuario) return "Sin usuario";
+
+  const nombreCompleto = `${usuario.nombre || ""} ${
+    usuario.apellido || ""
+  }`.trim();
+
+  if (nombreCompleto) return nombreCompleto;
+  if (usuario.email) return usuario.email;
+
+  return "Sin usuario";
+}
+
 function mapNido(nido) {
   const sector = getSectorLabel(nido.sector_corral);
   const corral = nido.sector_corral?.corral?.codigo || "Sin corral";
@@ -99,22 +110,33 @@ function mapNido(nido) {
 
   return {
     id: nido.id_nido,
+
+    codigo: nido.codigo_nido,
     codigoNido: nido.codigo_nido,
+
     especie: nido.especie?.nombre_comun || "Sin especie",
     ubicacion: `${corral} / ${sector}`,
     corral,
     sector,
+
     cantidadHuevos: nido.cantidad_huevos,
+
     estado,
+
     fechaDesove: formatDate(nido.fecha_hora_desove),
     fechaDesoveRaw: nido.fecha_hora_desove,
+
     fechaSiembra: formatDate(nido.fecha_hora_siembra),
     fechaSiembraRaw: nido.fecha_hora_siembra,
+
     profundidadNido: nido.profundidad_nido,
     largoCaparazon: nido.largo_caparazon,
     anchoCaparazon: nido.ancho_caparazon,
+
     procedenciaExacta: nido.procedencia_exacta || "",
-    registradoPor: "Usuario del sistema",
+
+    registradoPor: getUsuarioLabel(nido.usuario),
+
     observaciones: nido.observaciones || "",
   };
 }
@@ -160,17 +182,45 @@ function GestionNidosPage() {
 
   const stats = useMemo(() => {
     const total = nidos.length;
-    const incubacion = nidos.filter((n) => n.estado === "En incubación").length;
-    const proximos = nidos.filter(
-      (n) => n.estado === "Próximo a eclosión",
+
+    const incubacion = nidos.filter(
+      (nido) => nido.estado === "En incubación",
     ).length;
-    const exhumados = nidos.filter((n) => n.estado === "Exhumado").length;
+
+    const proximos = nidos.filter(
+      (nido) => nido.estado === "Próximo a eclosión",
+    ).length;
+
+    const exhumados = nidos.filter((nido) => nido.estado === "Exhumado").length;
 
     return nidosConfig.stats.map((stat) => {
-      if (stat.title === "Total de Nidos") return { ...stat, value: total };
-      if (stat.title === "En incubación") return { ...stat, value: incubacion };
-      if (stat.title === "Próximos a eclosión") return { ...stat, value: proximos };
-      if (stat.title === "Exhumados") return { ...stat, value: exhumados };
+      if (stat.title === "Total de Nidos") {
+        return {
+          ...stat,
+          value: total,
+        };
+      }
+
+      if (stat.title === "En incubación") {
+        return {
+          ...stat,
+          value: incubacion,
+        };
+      }
+
+      if (stat.title === "Próximos a eclosión") {
+        return {
+          ...stat,
+          value: proximos,
+        };
+      }
+
+      if (stat.title === "Exhumados") {
+        return {
+          ...stat,
+          value: exhumados,
+        };
+      }
 
       return stat;
     });

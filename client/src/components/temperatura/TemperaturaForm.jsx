@@ -1,12 +1,17 @@
 import { Fence, MapPin, ClipboardList } from "lucide-react";
 import DateTimeInput from "../common/DateTimeInput";
+import { MAX_OBSERVACIONES_TEMPERATURA } from "../../utils/temperaturas.helpers";
 
 function TemperaturaForm({
   formData,
-  corralesOptions,
-  sectoresFiltrados,
+  corralesOptions = [],
+  sectoresFiltrados = [],
   onChange,
+  loadingCorrales = false,
+  loadingSectores = false,
 }) {
+  const observacionesLength = formData.observaciones?.length || 0;
+
   return (
     <section className="rounded-2xl border border-[#D8E5DF] bg-white p-5 shadow-sm">
       <div className="mb-5">
@@ -35,9 +40,15 @@ function TemperaturaForm({
               name="idCorral"
               value={formData.idCorral}
               onChange={onChange}
-              className="select-base input-icon-left"
+              required
+              disabled={loadingCorrales}
+              className="select-base input-icon-left disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
             >
-              <option value="">Selecciona un corral</option>
+              <option value="">
+                {loadingCorrales
+                  ? "Cargando corrales..."
+                  : "Selecciona un corral"}
+              </option>
 
               {corralesOptions.map((corral) => (
                 <option key={corral.id} value={corral.id}>
@@ -60,13 +71,18 @@ function TemperaturaForm({
               name="idSector"
               value={formData.idSector}
               onChange={onChange}
-              disabled={!formData.idCorral}
-              className="select-base input-icon-left"
+              disabled={!formData.idCorral || loadingSectores}
+              required
+              className="select-base input-icon-left disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
             >
               <option value="">
-                {formData.idCorral
-                  ? "Selecciona un sector"
-                  : "Primero selecciona un corral"}
+                {!formData.idCorral
+                  ? "Primero selecciona un corral"
+                  : loadingSectores
+                    ? "Cargando sectores..."
+                    : sectoresFiltrados.length === 0
+                      ? "No hay sectores disponibles"
+                      : "Selecciona un sector"}
               </option>
 
               {sectoresFiltrados.map((sector) => (
@@ -95,21 +111,34 @@ function TemperaturaForm({
             type="text"
             value="Usuario autenticado"
             disabled
-            className="input-base"
+            className="input-base disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
           />
         </div>
       </div>
 
       <div className="mt-5">
-        <label className="mb-2 block text-sm font-semibold text-[#111827]">
-          Observaciones
-        </label>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <label className="block text-sm font-semibold text-[#111827]">
+            Observaciones
+          </label>
+
+          <span
+            className={`text-xs ${
+              observacionesLength > MAX_OBSERVACIONES_TEMPERATURA
+                ? "text-red-500"
+                : "text-gray-400"
+            }`}
+          >
+            {observacionesLength}/{MAX_OBSERVACIONES_TEMPERATURA}
+          </span>
+        </div>
 
         <textarea
           name="observaciones"
           value={formData.observaciones}
           onChange={onChange}
           rows="4"
+          maxLength={MAX_OBSERVACIONES_TEMPERATURA}
           placeholder="Escribe observaciones sobre la medición..."
           className="textarea-base"
         />

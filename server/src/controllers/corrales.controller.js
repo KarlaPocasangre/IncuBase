@@ -205,10 +205,31 @@ const cerrarCorral = async (req, res) => {
   }
 };
 
+const obtenerSectoresPorCorral = async (req, res) => {
+  try {
+    const sectores = await corralesService.obtenerSectoresPorCorral(
+      req.params.id,
+    );
+
+    return res.json({
+      ok: true,
+      sectores,
+    });
+  } catch (error) {
+    console.error("Error al obtener sectores por corral:", error);
+
+    return res.status(error.statusCode || 400).json({
+      ok: false,
+      message: error.message || "Error al obtener los sectores del corral",
+    });
+  }
+};
+
 module.exports = {
   obtenerCorrales,
   obtenerCorralPorId,
   crearCorral,
   actualizarCorral,
   cerrarCorral,
+  obtenerSectoresPorCorral,
 };

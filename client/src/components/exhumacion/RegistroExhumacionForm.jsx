@@ -9,7 +9,7 @@ const inputClass =
 const disabledInputClass =
   "h-[45px] w-full rounded-lg border border-[#D7E4E0] bg-[#F5F7F6] px-4 text-sm text-[#9CA3AF] shadow-sm outline-none";
 
-export default function RegistroExhumacionForm({ form, nidos, onChange }) {
+export default function RegistroExhumacionForm({ form,nidos,fechaMaximaActual,onChange, }) {
   const tieneDepredacion = form.evidenciaDepredacion === "si";
 
   return (
@@ -51,6 +51,7 @@ export default function RegistroExhumacionForm({ form, nidos, onChange }) {
           name="fechaExhumacion"
           value={form.fechaExhumacion}
           onChange={(e) => onChange("fechaExhumacion", e.target.value)}
+          max={fechaMaximaActual}
         />
       </div>
 

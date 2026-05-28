@@ -202,6 +202,7 @@ export const getEstadoTemperaturaStyles = (estado) => {
     normal: "bg-emerald-50 text-emerald-700 border-emerald-200",
     fuera_rango: "bg-red-50 text-red-700 border-red-200",
     revision: "bg-amber-50 text-amber-700 border-amber-200",
+    sin_datos: "bg-gray-50 text-gray-600 border-gray-200",
   };
 
   return styles[estado] || "bg-gray-50 text-gray-600 border-gray-200";
@@ -212,6 +213,7 @@ export const formatEstadoTemperatura = (estado) => {
     normal: "Normal",
     fuera_rango: "Fuera de rango",
     revision: "En revisión",
+    sin_datos: "Sin datos",
   };
 
   return labels[estado] || estado;
@@ -220,15 +222,23 @@ export const formatEstadoTemperatura = (estado) => {
 export const getTemperatureStatus = (temperatura) => {
   const value = Number(temperatura);
 
-  if (Number.isNaN(value)) {
+  if (temperatura === "" || temperatura === null || temperatura === undefined) {
     return {
-      status: "sin_dato",
-      label: "Sin dato",
+      status: "sin_datos",
+      label: "Sin datos",
       className: "text-gray-500",
     };
   }
 
-  if (value < 24 || value > 34) {
+  if (Number.isNaN(value)) {
+    return {
+      status: "sin_datos",
+      label: "Sin datos",
+      className: "text-gray-500",
+    };
+  }
+
+  if (value < 28 || value > 33) {
     return {
       status: "fuera_rango",
       label: "Fuera de rango",
@@ -243,17 +253,54 @@ export const getTemperatureStatus = (temperatura) => {
   };
 };
 
-export const getPromedioMediciones = (mediciones) => {
-  if (!mediciones.length) return 0;
+export const getMedicionesConTemperaturaValida = (mediciones = []) => {
+  return mediciones.filter((medicion) => {
+    const temperatura = Number(medicion.temperatura);
 
-  const total = mediciones.reduce((acc, item) => {
-    return acc + Number(item.temperatura || 0);
+    return (
+      medicion.temperatura !== "" &&
+      medicion.temperatura !== null &&
+      medicion.temperatura !== undefined &&
+      !Number.isNaN(temperatura)
+    );
+  });
+};
+
+export const getPromedioMediciones = (mediciones = []) => {
+  const medicionesValidas = getMedicionesConTemperaturaValida(mediciones);
+
+  if (medicionesValidas.length === 0) return null;
+
+  const total = medicionesValidas.reduce((acc, item) => {
+    return acc + Number(item.temperatura);
   }, 0);
 
-  return Number((total / mediciones.length).toFixed(1));
+  return Number((total / medicionesValidas.length).toFixed(1));
 };
 
 export const getEstadoPorPromedio = (promedio) => {
-  if (promedio < 24 || promedio > 34) return "fuera_rango";
+  if (promedio === null || promedio === undefined || Number.isNaN(promedio)) {
+    return "sin_datos";
+  }
+
+  if (promedio < 28 || promedio > 33) {
+    return "fuera_rango";
+  }
+
   return "normal";
+};
+
+export const formatPromedioTemperatura = (promedio) => {
+  if (promedio === null || promedio === undefined || Number.isNaN(promedio)) {
+    return "Sin datos";
+  }
+
+  return `${promedio} °C`;
+};
+
+export const temperaturaEmptyState = {
+  icon: Clock,
+  title: "Sin registros de temperatura",
+  description:
+    "Cuando registres mediciones, aparecerán en el historial de monitoreo.",
 };

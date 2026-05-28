@@ -1,24 +1,81 @@
-import { TableProperties } from "lucide-react";
+import {
+  FileSpreadsheet,
+  FileText,
+  Loader2,
+  PlayCircle,
+  TableProperties,
+} from "lucide-react";
 
-function ReportPreviewTable({ report }) {
+function ReportPreviewTable({
+  report,
+  loading = false,
+  onGenerate,
+  onExportPdf,
+  onExportExcel,
+}) {
   return (
     <section className="rounded-2xl border border-[#D8E5DF] bg-white shadow-sm">
       <div className="border-b border-[#D8E5DF] px-5 py-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <TableProperties className="h-5 w-5 text-[#0F6B3D]" />
-              <h3 className="text-base font-bold text-[#163832]">
-                {report.title}
-              </h3>
-            </div>
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E9F5F1]">
+                <TableProperties className="h-4 w-4 text-[#0F6B3D]" />
+              </span>
 
-            <p className="mt-1 text-sm text-gray-500">{report.subtitle}</p>
+              <div>
+                <h3 className="text-base font-bold text-[#163832]">
+                  {report.title}
+                </h3>
+
+                <p className="mt-0.5 text-sm text-gray-500">
+                  {report.subtitle}
+                </p>
+              </div>
+            </div>
           </div>
 
-          <span className="w-fit rounded-full border border-[#BFD8D2] bg-[#EFF8F5] px-4 py-1.5 text-xs font-semibold text-[#0F6B3D]">
-            Vista previa
-          </span>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <span className="w-fit rounded-full border border-[#BFD8D2] bg-[#EFF8F5] px-4 py-1.5 text-xs font-semibold text-[#0F6B3D]">
+              Vista previa
+            </span>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={onGenerate}
+                disabled={loading}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#006B35] px-4 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-[1px] hover:bg-[#005A2C] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0"
+              >
+                {loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <PlayCircle className="h-4 w-4" />
+                )}
+                {loading ? "Generando..." : "Generar"}
+              </button>
+
+              <button
+                type="button"
+                onClick={onExportPdf}
+                disabled={loading}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#D7E4E0] bg-white px-4 text-sm font-semibold text-[#111827] shadow-sm transition hover:bg-[#F8FCFA] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <FileText className="h-4 w-4 text-red-500" />
+                PDF
+              </button>
+
+              <button
+                type="button"
+                onClick={onExportExcel}
+                disabled={loading}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#D7E4E0] bg-white px-4 text-sm font-semibold text-[#111827] shadow-sm transition hover:bg-[#F8FCFA] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                Excel
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 

@@ -1,5 +1,8 @@
 const prisma = require("../config/prisma");
 
+const TOTAL_FILAS_CORRAL = 6;
+const TOTAL_COLUMNAS_CORRAL = 8;
+
 const serializeBigInt = (data) => {
   return JSON.parse(
     JSON.stringify(data, (_, value) =>
@@ -14,24 +17,12 @@ const createError = (message, statusCode = 400) => {
   return error;
 };
 
-const obtenerNidosPorCorral = async (idCorral) => {
-  const nidos = await prisma.nido.findMany({
-    where: {
-      sector_corral: {
-        id_corral: Number(idCorral),
-      },
-    },
-    include: {
-      estado_nido: true,
-      especie: true,
-      sector_corral: true,
-    },
-    orderBy: {
-      id_nido: "asc",
-    },
-  });
-
-  return serializeBigInt(nidos);
+const normalizeText = (value) => {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
 };
 
 const getNumeroFila = (fila) => {
@@ -137,6 +128,16 @@ const validarDatosNido = (data) => {
     throw createError("La columna seleccionada no es válida.");
   }
 
+  if (filaNumero > TOTAL_FILAS_CORRAL) {
+    throw createError("La fila seleccionada está fuera del rango permitido.");
+  }
+
+  if (columnaNumero > TOTAL_COLUMNAS_CORRAL) {
+    throw createError(
+      "La columna seleccionada está fuera del rango permitido.",
+    );
+  }
+
   const cantidadHuevos = validarEnteroPositivo(
     data.cantidadHuevos,
     "La cantidad de huevos",
@@ -199,7 +200,7 @@ const validarCorralActivo = async (idCorral) => {
     throw createError("El corral seleccionado no existe.", 404);
   }
 
-  const estadoCorral = corral.estado_corral?.nombre?.trim().toLowerCase();
+  const estadoCorral = normalizeText(corral.estado_corral?.nombre);
 
   if (estadoCorral !== "activo") {
     throw createError(
@@ -211,16 +212,106 @@ const validarCorralActivo = async (idCorral) => {
   return corral;
 };
 
+const esCasillaClara = (fila, columna) => {
+  return (Number(fila) + Number(columna)) % 2 === 0;
+};
+
+const nidoEstaActivo = (nido) => {
+  const estado = normalizeText(nido.estado_nido?.nombre);
+
+  return estado !== "exhumado";
+};
+
+const getClavePosicion = (fila, columna) => {
+  return `${Number(fila)}-${Number(columna)}`;
+};
+
+const obtenerSectoresDelCorral = async (idCorral) => {
+  return prisma.sector_corral.findMany({
+    where: {
+      id_corral: Number(idCorral),
+    },
+    include: {
+      nido: {
+        include: {
+          estado_nido: true,
+        },
+      },
+    },
+  });
+};
+
 const validarSectorDisponible = async (idSectorCorral) => {
   const nidoExistente = await prisma.nido.findFirst({
     where: {
       id_sector_corral: Number(idSectorCorral),
     },
+    include: {
+      estado_nido: true,
+    },
   });
 
-  if (nidoExistente) {
+  if (nidoExistente && nidoEstaActivo(nidoExistente)) {
     throw createError(
       "La posición seleccionada ya tiene un nido registrado.",
+      400,
+    );
+  }
+};
+
+const validarProtocoloLlenado = async ({
+  idCorral,
+  filaSeleccionada,
+  columnaSeleccionada,
+}) => {
+  const casillaSeleccionadaEsClara = esCasillaClara(
+    filaSeleccionada,
+    columnaSeleccionada,
+  );
+
+  if (casillaSeleccionadaEsClara) {
+    return;
+  }
+
+  const sectores = await obtenerSectoresDelCorral(idCorral);
+
+  const posicionesOcupadas = new Set();
+
+  sectores.forEach((sector) => {
+    const tieneNidoActivo = sector.nido?.some((nido) => nidoEstaActivo(nido));
+
+    if (tieneNidoActivo) {
+      posicionesOcupadas.add(getClavePosicion(sector.fila, sector.columna));
+    }
+  });
+
+  let hayCasillaClaraDisponible = false;
+
+  for (let fila = 1; fila <= TOTAL_FILAS_CORRAL; fila += 1) {
+    for (let columna = 1; columna <= TOTAL_COLUMNAS_CORRAL; columna += 1) {
+      const posicionEsClara = esCasillaClara(fila, columna);
+
+      if (!posicionEsClara) {
+        continue;
+      }
+
+      const clave = getClavePosicion(fila, columna);
+      const estaOcupada = posicionesOcupadas.has(clave);
+
+      if (!estaOcupada) {
+        hayCasillaClaraDisponible = true;
+        break;
+      }
+    }
+
+    if (hayCasillaClaraDisponible) {
+      break;
+    }
+  }
+
+  if (hayCasillaClaraDisponible) {
+    throw createError(
+      "Por protocolo de llenado, primero debes ocupar todas las casillas claras disponibles antes de seleccionar una casilla alterna.",
       400,
     );
   }
@@ -233,9 +324,7 @@ const generarCodigoNido = async () => {
     },
   });
 
-  const siguienteNumero = ultimoNido
-    ? Number(ultimoNido.id_nido) + 1
-    : 1;
+  const siguienteNumero = ultimoNido ? Number(ultimoNido.id_nido) + 1 : 1;
 
   return `NID-${String(siguienteNumero).padStart(4, "0")}`;
 };
@@ -244,6 +333,12 @@ const crearNido = async (data) => {
   const datosValidados = validarDatosNido(data);
 
   await validarCorralActivo(data.idCorral);
+
+  await validarProtocoloLlenado({
+    idCorral: data.idCorral,
+    filaSeleccionada: datosValidados.filaNumero,
+    columnaSeleccionada: datosValidados.columnaNumero,
+  });
 
   const codigoSector = `C${data.idCorral}-${String(data.fila).toUpperCase()}-${String(
     datosValidados.columnaNumero,
@@ -293,11 +388,88 @@ const crearNido = async (data) => {
     include: {
       estado_nido: true,
       especie: true,
-      sector_corral: true,
+      eclosion: true,
+      exhumacion: true,
+      usuario: {
+        select: {
+          id_usuario: true,
+          nombre: true,
+          apellido: true,
+          email: true,
+        },
+      },
+      sector_corral: {
+        include: {
+          corral: true,
+        },
+      },
     },
   });
 
   return serializeBigInt(nido);
+};
+
+const obtenerNidos = async () => {
+  const nidos = await prisma.nido.findMany({
+    include: {
+      estado_nido: true,
+      especie: true,
+      eclosion: true,
+      exhumacion: true,
+      usuario: {
+        select: {
+          id_usuario: true,
+          nombre: true,
+          apellido: true,
+          email: true,
+        },
+      },
+      sector_corral: {
+        include: {
+          corral: true,
+        },
+      },
+    },
+    orderBy: {
+      id_nido: "asc",
+    },
+  });
+
+  return serializeBigInt(nidos);
+};
+
+const obtenerNidosPorCorral = async (idCorral) => {
+  const nidos = await prisma.nido.findMany({
+    where: {
+      sector_corral: {
+        id_corral: Number(idCorral),
+      },
+    },
+    include: {
+      estado_nido: true,
+      especie: true,
+      eclosion: true,
+      exhumacion: true,
+      usuario: {
+        select: {
+          id_usuario: true,
+          nombre: true,
+          apellido: true,
+          email: true,
+        },
+      },
+      sector_corral: {
+        include: {
+          corral: true,
+        },
+      },
+    },
+    orderBy: {
+      id_nido: "asc",
+    },
+  });
+
+  return serializeBigInt(nidos);
 };
 
 const buscarNidoPorCodigo = async (codigoNido) => {
@@ -315,6 +487,16 @@ const buscarNidoPorCodigo = async (codigoNido) => {
     include: {
       estado_nido: true,
       especie: true,
+      eclosion: true,
+      exhumacion: true,
+      usuario: {
+        select: {
+          id_usuario: true,
+          nombre: true,
+          apellido: true,
+          email: true,
+        },
+      },
       sector_corral: {
         include: {
           corral: {
@@ -333,25 +515,6 @@ const buscarNidoPorCodigo = async (codigoNido) => {
   }
 
   return serializeBigInt(nido);
-};
-
-const obtenerNidos = async () => {
-  const nidos = await prisma.nido.findMany({
-    include: {
-      estado_nido: true,
-      especie: true,
-      sector_corral: {
-        include: {
-          corral: true,
-        },
-      },
-    },
-    orderBy: {
-      id_nido: "asc",
-    },
-  });
-
-  return serializeBigInt(nidos);
 };
 
 const eliminarNido = async (idNido) => {

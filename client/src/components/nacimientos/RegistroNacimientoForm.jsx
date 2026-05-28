@@ -1,7 +1,7 @@
 import { Search, Heart, Skull, Waves } from "lucide-react";
 import DateTimeInput from "../common/DateTimeInput";
 
-function RegistroNacimientoForm({ form, nidos, onChange, onSubmit }) {
+function RegistroNacimientoForm({form,nidos,fechaMaximaActual,onChange,onSubmit,}) {
   return (
     <form
       onSubmit={onSubmit}
@@ -47,6 +47,7 @@ function RegistroNacimientoForm({ form, nidos, onChange, onSubmit }) {
           name="fechaEclosion"
           value={form.fechaEclosion}
           onChange={onChange}
+          max={fechaMaximaActual}
           required
         />
 
@@ -55,6 +56,7 @@ function RegistroNacimientoForm({ form, nidos, onChange, onSubmit }) {
           name="fechaLiberacion"
           value={form.fechaLiberacion}
           onChange={onChange}
+          min={form.fechaEclosion || undefined}
         />
 
         <Field label="Responsable de Liberación*">
@@ -163,9 +165,9 @@ function RegistroNacimientoForm({ form, nidos, onChange, onSubmit }) {
               className="select-base"
             >
               <option value="">Seleccione la condición</option>
-              <option value="Marea alta">Marea alta</option>
-              <option value="Marea media">Marea media</option>
-              <option value="Marea baja">Marea baja</option>
+              <option value="1">Marea alta</option>
+              <option value="2">Marea media</option>
+              <option value="3">Marea baja</option>
             </select>
           </Field>
         </div>
