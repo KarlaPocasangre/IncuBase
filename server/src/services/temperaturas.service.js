@@ -1,6 +1,7 @@
 const prisma = require("../config/prisma");
 
 const MAX_OBSERVACIONES_LENGTH = 500;
+const MAX_MOTIVO_CORRECCION_LENGTH = 300;
 
 const RANGO_TEMPERATURA_MIN = 0;
 const RANGO_TEMPERATURA_MAX = 60;
@@ -125,6 +126,22 @@ function validarObservaciones(observaciones) {
   return texto || null;
 }
 
+function validarMotivoCorreccion(motivoCorreccion) {
+  if (!motivoCorreccion || !String(motivoCorreccion).trim()) {
+    throw createError("El motivo de corrección es obligatorio");
+  }
+
+  const texto = String(motivoCorreccion).trim();
+
+  if (texto.length > MAX_MOTIVO_CORRECCION_LENGTH) {
+    throw createError(
+      `El motivo de corrección no debe superar los ${MAX_MOTIVO_CORRECCION_LENGTH} caracteres`,
+    );
+  }
+
+  return texto;
+}
+
 function getIdUsuarioAutenticado(usuarioAutenticado) {
   const idUsuario = usuarioAutenticado?.id_usuario || usuarioAutenticado?.id;
 
@@ -136,6 +153,21 @@ function getIdUsuarioAutenticado(usuarioAutenticado) {
   }
 
   return toBigInt(idUsuario, "idUsuario");
+}
+
+function getNombreUsuario(usuarioAutenticado) {
+  if (!usuarioAutenticado) return "Usuario del sistema";
+
+  const nombreCompleto = `${usuarioAutenticado.nombre || ""} ${
+    usuarioAutenticado.apellido || ""
+  }`.trim();
+
+  return (
+    nombreCompleto ||
+    usuarioAutenticado.email ||
+    usuarioAutenticado.nombre ||
+    "Usuario del sistema"
+  );
 }
 
 function calcularPromedioTemperatura(detalles = []) {
@@ -218,6 +250,26 @@ function validarMediciones(mediciones) {
   });
 }
 
+function construirObservacionesConCorreccion({
+  observacionesBase,
+  motivoCorreccion,
+  usuarioEditor,
+}) {
+  const fechaCorreccion = new Date().toLocaleString("es-SV", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const base = String(observacionesBase || "").trim();
+
+  return `${base}${base ? "\n\n" : ""}[Corrección ${fechaCorreccion}]
+Motivo: ${motivoCorreccion}
+Editado por: ${usuarioEditor}`;
+}
+
 async function validarSectorDisponible(idSectorCorral) {
   const sector = await prisma.sector_corral.findUnique({
     where: {
@@ -266,11 +318,19 @@ async function validarRegistroDuplicado(
   idSectorCorral,
   fechaHoraMedicion,
   tx = prisma,
+  idRegistroIgnorado = null,
 ) {
   const registroExistente = await tx.registro_temperatura.findFirst({
     where: {
       id_sector_corral: idSectorCorral,
       fecha_hora_medicion: fechaHoraMedicion,
+      ...(idRegistroIgnorado
+        ? {
+            NOT: {
+              id_registro_temperatura: idRegistroIgnorado,
+            },
+          }
+        : {}),
     },
     select: {
       id_registro_temperatura: true,
@@ -316,6 +376,20 @@ async function crearAlertaTemperatura(tx, registro, sector, detalles) {
         2,
       )} °C en el sector ${sector.codigo_sector}.`,
       estado: "pendiente",
+    },
+  });
+}
+
+async function cancelarAlertasActivasTemperatura(tx, idRegistroTemperatura) {
+  await tx.alertas.updateMany({
+    where: {
+      id_registro_temperatura: idRegistroTemperatura,
+      estado: {
+        in: ["pendiente", "en_proceso"],
+      },
+    },
+    data: {
+      estado: "cancelada",
     },
   });
 }
@@ -502,8 +576,8 @@ async function obtenerRegistrosTemperatura(filters = {}) {
         ordenMedicion: detalle.orden_medicion,
       })),
 
-      tieneAlertaActiva: registro.alertas?.some(
-        (alerta) => alerta.estado !== "resuelta",
+      tieneAlertaActiva: registro.alertas?.some((alerta) =>
+        ["pendiente", "en_proceso"].includes(alerta.estado),
       ),
     };
   });
@@ -544,7 +618,9 @@ async function obtenerResumenTemperaturas() {
       : 0;
 
   const fueraRango = registros.filter((registro) => {
-    return registro.alertas?.some((alerta) => alerta.estado !== "resuelta");
+    return registro.alertas?.some((alerta) =>
+      ["pendiente", "en_proceso"].includes(alerta.estado),
+    );
   }).length;
 
   const temperaturaMaxima =
@@ -628,10 +704,31 @@ async function obtenerRegistroTemperaturaPorId(id) {
     id: registro.id_registro_temperatura,
     fechaHoraMedicion: registro.fecha_hora_medicion,
     fechaRegistro: registro.fecha_registro,
+
+    corral: {
+      id: registro.sector_corral?.corral?.id_corral || null,
+      codigo: registro.sector_corral?.corral?.codigo || "Sin corral",
+      ubicacion: registro.sector_corral?.corral?.ubicacion || "",
+      estado:
+        registro.sector_corral?.corral?.estado_corral?.nombre || "Sin estado",
+    },
+
+    sector: {
+      id: registro.sector_corral?.id_sector_corral || null,
+      codigo: registro.sector_corral?.codigo_sector || "Sin sector",
+      fila: registro.sector_corral?.fila || "",
+      columna: registro.sector_corral?.columna || "",
+    },
+
+    usuarioRegistro: registro.usuario
+      ? `${registro.usuario.nombre} ${registro.usuario.apellido}`
+      : "Sin usuario",
+
     promedio: promedioRedondeado,
     promedio_temperatura: promedioRedondeado,
     total_mediciones: registro.detalle_temperatura.length,
     estado: getEstadoGeneralTemperatura(promedio),
+
     mediciones: registro.detalle_temperatura.map((detalle) => ({
       id: detalle.id_detalle_temperatura,
       profundidad: Number(detalle.profundidad_cm),
@@ -680,6 +777,102 @@ async function crearRegistroTemperatura(data, usuarioAutenticado) {
   );
 }
 
+async function actualizarRegistroTemperatura(id, data, usuarioAutenticado) {
+  const idRegistroTemperatura = toBigInt(id, "idRegistroTemperatura");
+  getIdUsuarioAutenticado(usuarioAutenticado);
+
+  const fechaHoraMedicion = validarFechaMedicion(data.fechaHoraMedicion);
+  const observaciones = validarObservaciones(data.observaciones);
+  const motivoCorreccion = validarMotivoCorreccion(data.motivoCorreccion);
+  const detalles = validarMediciones(data.mediciones);
+
+  const registroActual = await prisma.registro_temperatura.findUnique({
+    where: {
+      id_registro_temperatura: idRegistroTemperatura,
+    },
+    include: {
+      sector_corral: {
+        include: {
+          corral: {
+            include: {
+              estado_corral: true,
+            },
+          },
+          nido: {
+            include: {
+              estado_nido: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!registroActual) {
+    throw createError(
+      "No se encontró el registro de temperatura solicitado",
+      404,
+    );
+  }
+
+  await validarRegistroDuplicado(
+    registroActual.id_sector_corral,
+    fechaHoraMedicion,
+    prisma,
+    idRegistroTemperatura,
+  );
+
+  const usuarioEditor = getNombreUsuario(usuarioAutenticado);
+
+  const observacionesConCorreccion = construirObservacionesConCorreccion({
+    observacionesBase: observaciones || registroActual.observaciones || "",
+    motivoCorreccion,
+    usuarioEditor,
+  });
+
+  const registroActualizado = await prisma.$transaction(async (tx) => {
+    const registro = await tx.registro_temperatura.update({
+      where: {
+        id_registro_temperatura: idRegistroTemperatura,
+      },
+      data: {
+        fecha_hora_medicion: fechaHoraMedicion,
+        observaciones: observacionesConCorreccion,
+      },
+    });
+
+    await tx.detalle_temperatura.deleteMany({
+      where: {
+        id_registro_temperatura: idRegistroTemperatura,
+      },
+    });
+
+    await tx.detalle_temperatura.createMany({
+      data: detalles.map((detalle) => ({
+        id_registro_temperatura: idRegistroTemperatura,
+        profundidad_cm: detalle.profundidad_cm,
+        temperatura: detalle.temperatura,
+        orden_medicion: detalle.orden_medicion,
+      })),
+    });
+
+    await cancelarAlertasActivasTemperatura(tx, idRegistroTemperatura);
+
+    await crearAlertaTemperatura(
+      tx,
+      registro,
+      registroActual.sector_corral,
+      detalles,
+    );
+
+    return registro;
+  });
+
+  return obtenerRegistroTemperaturaPorId(
+    registroActualizado.id_registro_temperatura,
+  );
+}
+
 async function eliminarRegistroTemperatura(id) {
   const idRegistroTemperatura = toBigInt(id, "idRegistroTemperatura");
 
@@ -715,5 +908,6 @@ module.exports = {
   obtenerResumenTemperaturas,
   obtenerRegistroTemperaturaPorId,
   crearRegistroTemperatura,
+  actualizarRegistroTemperatura,
   eliminarRegistroTemperatura,
 };

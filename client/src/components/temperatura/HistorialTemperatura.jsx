@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Eye, Search, Thermometer, CalendarClock } from "lucide-react";
+import { CalendarClock, Eye, Pencil, Search, Thermometer } from "lucide-react";
+
 import ClearButton from "../common/ClearButton";
 
 import {
@@ -13,7 +14,7 @@ function formatFecha(value) {
   const fecha = new Date(value);
 
   if (Number.isNaN(fecha.getTime())) {
-    return "Sin fecha";
+    return String(value);
   }
 
   return fecha.toLocaleString("es-SV", {
@@ -26,34 +27,38 @@ function formatFecha(value) {
 }
 
 function getCorralCodigo(registro) {
+  if (typeof registro?.corral === "string") return registro.corral;
+
   return (
     registro?.corral?.codigo ||
     registro?.sector_corral?.corral?.codigo ||
     registro?.codigoCorral ||
-    registro?.corral ||
     "Sin corral"
   );
 }
 
 function getSectorCodigo(registro) {
+  if (typeof registro?.sector === "string") return registro.sector;
+
   return (
     registro?.sector?.codigo ||
     registro?.sector_corral?.codigo_sector ||
     registro?.codigoSector ||
-    registro?.sector ||
     "Sin sector"
   );
 }
 
 function getResponsable(registro) {
-  return (
-    registro?.usuarioRegistro ||
-    registro?.registradoPor ||
-    (registro?.usuario
-      ? `${registro.usuario.nombre || ""} ${registro.usuario.apellido || ""}`.trim()
-      : "") ||
-    "Sin responsable"
-  );
+  if (registro?.registradoPor) return registro.registradoPor;
+  if (registro?.usuarioRegistro) return registro.usuarioRegistro;
+
+  if (registro?.usuario) {
+    return `${registro.usuario.nombre || ""} ${
+      registro.usuario.apellido || ""
+    }`.trim();
+  }
+
+  return "Sin responsable";
 }
 
 function getFechaMedicion(registro) {
@@ -61,7 +66,7 @@ function getFechaMedicion(registro) {
     registro?.fechaMedicion ||
     registro?.fechaHoraMedicion ||
     registro?.fecha_hora_medicion ||
-    "Sin fecha"
+    null
   );
 }
 
@@ -97,6 +102,7 @@ function normalizeSearchValue(value) {
 function HistorialTemperatura({
   registros = [],
   onViewDetail,
+  onEdit,
   loading = false,
 }) {
   const [searchTerm, setSearchTerm] = useState("");
@@ -269,6 +275,15 @@ function HistorialTemperatura({
                     >
                       <Eye className="h-4 w-4" />
                       Ver detalle
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onEdit?.(registro)}
+                      className="flex h-9 items-center gap-2 rounded-xl border border-[#D8E5DF] px-3 text-xs font-semibold text-[#163832] transition hover:border-[#0F6B3D] hover:bg-[#EFF8F5] hover:text-[#0F6B3D]"
+                    >
+                      <Pencil className="h-4 w-4" />
+                      Editar
                     </button>
                   </div>
                 </div>

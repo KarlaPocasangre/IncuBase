@@ -12,10 +12,12 @@ import TemperaturaForm from "../../../components/temperatura/TemperaturaForm";
 import MedicionesTemperaturaCard from "../../../components/temperatura/MedicionesTemperaturaCard";
 import HistorialTemperatura from "../../../components/temperatura/HistorialTemperatura";
 import TemperaturaDetailModal from "../../../components/temperatura/TemperaturaDetailModal";
+import TemperaturaEditModal from "../../../components/temperatura/TemperaturaEditModal";
 import SaveButton from "../../../components/common/SaveButton";
 import ClearButton from "../../../components/common/ClearButton";
 
 import {
+  actualizarRegistroTemperatura,
   crearRegistroTemperatura,
   obtenerRegistrosTemperatura,
   obtenerResumenTemperaturas,
@@ -36,6 +38,8 @@ import {
   showInvalidDataAlert,
   showRegisterError,
   showRegisterSuccess,
+  showUpdateError,
+  showUpdateSuccess,
 } from "../../../utils/alerts";
 
 import {
@@ -79,6 +83,7 @@ const createInitialMedicion = () => ({
 function TemperaturaPage() {
   const [activeTab, setActiveTab] = useState(temperaturaTabs.registro);
   const [selectedRegistro, setSelectedRegistro] = useState(null);
+  const [editingRegistro, setEditingRegistro] = useState(null);
 
   const [corrales, setCorrales] = useState([]);
   const [sectores, setSectores] = useState([]);
@@ -88,6 +93,7 @@ function TemperaturaPage() {
   );
 
   const [loading, setLoading] = useState(false);
+  const [loadingUpdate, setLoadingUpdate] = useState(false);
   const [loadingCorrales, setLoadingCorrales] = useState(false);
   const [loadingSectores, setLoadingSectores] = useState(false);
   const [loadingTemperaturas, setLoadingTemperaturas] = useState(false);
@@ -378,6 +384,31 @@ function TemperaturaPage() {
     }
   };
 
+  const handleUpdateRegistro = async (idRegistroTemperatura, payload) => {
+    try {
+      setLoadingUpdate(true);
+
+      await actualizarRegistroTemperatura(idRegistroTemperatura, payload);
+
+      await cargarDatosTemperatura();
+
+      await showUpdateSuccess({
+        module: TEMPERATURA_MODULE,
+      });
+
+      setEditingRegistro(null);
+    } catch (error) {
+      console.error("Error al actualizar temperatura:", error);
+
+      showUpdateError({
+        module: TEMPERATURA_MODULE,
+        error,
+      });
+    } finally {
+      setLoadingUpdate(false);
+    }
+  };
+
   const corralSeleccionado =
     corrales.find((corral) => Number(corral.id) === Number(formData.idCorral))
       ?.codigo || "Sin seleccionar";
@@ -568,6 +599,7 @@ function TemperaturaPage() {
             <HistorialTemperatura
               registros={registrosTemperatura}
               onViewDetail={setSelectedRegistro}
+              onEdit={setEditingRegistro}
               loading={loadingTemperaturas}
             />
           )}
@@ -578,6 +610,15 @@ function TemperaturaPage() {
         <TemperaturaDetailModal
           registro={selectedRegistro}
           onClose={() => setSelectedRegistro(null)}
+        />
+      )}
+
+      {editingRegistro && (
+        <TemperaturaEditModal
+          registro={editingRegistro}
+          onClose={() => setEditingRegistro(null)}
+          onSubmit={handleUpdateRegistro}
+          loading={loadingUpdate}
         />
       )}
     </div>

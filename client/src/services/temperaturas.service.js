@@ -26,6 +26,18 @@ export async function crearRegistroTemperatura(payload) {
   return response.data;
 }
 
+export async function actualizarRegistroTemperatura(
+  idRegistroTemperatura,
+  payload,
+) {
+  const response = await api.put(
+    `/api/temperaturas/${idRegistroTemperatura}`,
+    payload,
+  );
+
+  return response.data;
+}
+
 export async function eliminarRegistroTemperatura(idRegistroTemperatura) {
   const response = await api.delete(
     `/api/temperaturas/${idRegistroTemperatura}`,
