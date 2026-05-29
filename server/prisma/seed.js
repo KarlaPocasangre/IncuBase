@@ -45,6 +45,10 @@ async function main() {
       },
       { nombre: "Eclosionado", descripcion: "Nido que ya eclosionó" },
       { nombre: "Exhumado", descripcion: "Nido que ha sido exhumado" },
+      {
+        nombre: "Anulado",
+        descripcion: "Nido anulado por error de registro o duplicidad.",
+      },
     ],
     skipDuplicates: true,
   });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import BaseModal from "../common/BaseModal";
 import ModalActions from "../common/ModalActions";
@@ -7,37 +7,45 @@ import DateTimeInput from "../common/DateTimeInput";
 
 function formatDateForInput(dateString) {
   if (!dateString) return "";
-  return dateString.replace(" ", "T");
+  return String(dateString).replace(" ", "T").slice(0, 16);
 }
 
 function formatDateForTable(dateString) {
   if (!dateString) return "";
-  return dateString.replace("T", " ");
+  return String(dateString).replace("T", " ");
+}
+
+function getSectorOptions() {
+  const rows = ["A", "B", "C", "D", "E", "F"];
+  const columns = ["01", "02", "03", "04", "05", "06", "07", "08"];
+
+  return rows.flatMap((row) =>
+    columns.map((column) => ({
+      value: `${row}-${column}`,
+      label: `${row}-${column}`,
+    })),
+  );
 }
 
 const initialForm = {
   codigoNido: "",
-  especie: "Golfina",
-  corral: "C2HJJ-09",
-  sector: "A-01",
-  ubicacion: "C2HJJ-09 / A-01",
+  idEspecie: "",
+  idCorral: "",
+  especie: "",
+  corral: "",
+  sector: "",
   cantidadHuevos: "",
-  estado: "Registrado",
+  estado: "",
   fechaDesove: "",
   fechaSiembra: "",
   profundidadNido: "",
   largoCaparazon: "",
   anchoCaparazon: "",
   procedenciaExacta: "",
-  registradoPor: "",
-  observaciones: "",
 };
 
 const inputClass =
   "h-[43px] w-full rounded-lg border border-[#D7E4E1] bg-[#F8FCFA] px-4 text-[13px] text-slate-600 outline-none shadow-sm transition focus:border-[#2F9A78] focus:ring-2 focus:ring-[#2F9A78]/20";
-
-const disabledInputClass =
-  "cursor-not-allowed border-[#D7E4E1] bg-slate-100 text-slate-500 opacity-80";
 
 const textareaClass =
   "h-[104px] w-full resize-none rounded-lg border border-[#D7E4E1] bg-[#F8FCFA] p-4 text-[13px] text-slate-600 outline-none shadow-sm transition placeholder:text-slate-400 focus:border-[#2F9A78] focus:ring-2 focus:ring-[#2F9A78]/20";
@@ -56,25 +64,47 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
 
+  const editMode = nido?.editMode || "full";
+  const isFullEdit = isEdit && editMode === "full";
+  const isLimitedEdit = isEdit && editMode === "limited";
+
+  const especiesOptions = nido?.especiesOptions || [];
+  const corralesOptions = nido?.corralesOptions || [];
+  const sectorOptions = useMemo(() => getSectorOptions(), []);
+
+  const modalSubtitle = useMemo(() => {
+    if (!isEdit) return "Ingresa los datos del nuevo nido";
+
+    if (isLimitedEdit) {
+      return "Este nido ya tiene nacimiento o exhumación. Solo puedes editar datos descriptivos.";
+    }
+
+    return "Edita los datos permitidos del nido";
+  }, [isEdit, isLimitedEdit]);
+
   useEffect(() => {
     if (open && nido && isEdit) {
       setForm({
         codigoNido: nido.codigoNido || "",
-        especie: nido.especie || "Golfina",
-        corral: nido.corral || "C2HJJ-09",
-        sector: nido.sector || "A-01",
-        ubicacion:
-          nido.ubicacion || `${nido.corral || ""} / ${nido.sector || ""}`,
+        idEspecie: String(nido.idEspecie || nido.raw?.id_especie || ""),
+        idCorral: String(
+          nido.idCorral || nido.raw?.sector_corral?.id_corral || "",
+        ),
+        especie: nido.especie || "",
+        corral: nido.corral || "",
+        sector: nido.sector || "",
         cantidadHuevos: nido.cantidadHuevos || "",
-        estado: nido.estado || "Registrado",
-        fechaDesove: formatDateForInput(nido.fechaDesove),
-        fechaSiembra: formatDateForInput(nido.fechaSiembra),
+        estado: nido.estado || "",
+        fechaDesove: formatDateForInput(
+          nido.fechaDesoveRaw || nido.fechaDesove,
+        ),
+        fechaSiembra: formatDateForInput(
+          nido.fechaSiembraRaw || nido.fechaSiembra,
+        ),
         profundidadNido: nido.profundidadNido || "",
         largoCaparazon: nido.largoCaparazon || "",
         anchoCaparazon: nido.anchoCaparazon || "",
         procedenciaExacta: nido.procedenciaExacta || "",
-        registradoPor: nido.registradoPor || "",
-        observaciones: nido.observaciones || "",
       });
 
       setErrors({});
@@ -90,11 +120,11 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
     if (!numericFields.includes(name)) return "";
 
     if (value === "") {
-      if (name === "cantidadHuevos") {
+      if (name === "cantidadHuevos" && !isLimitedEdit) {
         return "La cantidad de huevos es obligatoria.";
       }
 
-      if (name === "profundidadNido") {
+      if (name === "profundidadNido" && !isLimitedEdit) {
         return "La profundidad del nido es obligatoria.";
       }
 
@@ -103,13 +133,8 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
 
     const numberValue = Number(value);
 
-    if (Number.isNaN(numberValue)) {
-      return "Ingresa un número válido.";
-    }
-
-    if (numberValue < 0) {
-      return "No se permiten números negativos.";
-    }
+    if (Number.isNaN(numberValue)) return "Ingresa un número válido.";
+    if (numberValue < 0) return "No se permiten números negativos.";
 
     if (name === "cantidadHuevos" && numberValue <= 0) {
       return "La cantidad de huevos debe ser mayor que cero.";
@@ -130,9 +155,7 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
     const { name, value } = event.target;
 
     if (numericFields.includes(name)) {
-      if (value.includes("-")) {
-        return;
-      }
+      if (value.includes("-")) return;
 
       const errorMessage = validateNumericField(name, value);
 
@@ -142,24 +165,20 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
       }));
     }
 
-    setForm((prev) => {
-      const nextForm = {
-        ...prev,
-        [name]: value,
-      };
-
-      if (name === "corral" || name === "sector") {
-        nextForm.ubicacion = `${nextForm.corral} / ${nextForm.sector}`;
-      }
-
-      return nextForm;
-    });
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
   const validateForm = () => {
     const nextErrors = {};
 
-    numericFields.forEach((field) => {
+    const fieldsToValidate = isLimitedEdit
+      ? ["largoCaparazon", "anchoCaparazon"]
+      : numericFields;
+
+    fieldsToValidate.forEach((field) => {
       const errorMessage = validateNumericField(field, form[field]);
 
       if (errorMessage) {
@@ -167,12 +186,18 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
       }
     });
 
-    const fechaDesove = new Date(form.fechaDesove);
-    const fechaSiembra = new Date(form.fechaSiembra);
+    if (!isLimitedEdit) {
+      if (!form.idEspecie) nextErrors.idEspecie = "Selecciona una especie.";
+      if (!form.idCorral) nextErrors.idCorral = "Selecciona un corral.";
+      if (!form.sector) nextErrors.sector = "Selecciona una posición.";
 
-    if (form.fechaDesove && form.fechaSiembra && fechaSiembra < fechaDesove) {
-      nextErrors.fechaSiembra =
-        "La fecha de siembra no puede ser menor que la fecha de desove.";
+      const fechaDesove = new Date(form.fechaDesove);
+      const fechaSiembra = new Date(form.fechaSiembra);
+
+      if (form.fechaDesove && form.fechaSiembra && fechaSiembra < fechaDesove) {
+        nextErrors.fechaSiembra =
+          "La fecha de siembra no puede ser menor que la fecha de desove.";
+      }
     }
 
     setErrors(nextErrors);
@@ -185,18 +210,28 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
 
     if (!validateForm()) return;
 
-    onSave({
+    const payload = {
       ...nido,
-      ...form,
-      id: nido?.id || Date.now(),
-      ubicacion: `${form.corral} / ${form.sector}`,
-      cantidadHuevos: Number(form.cantidadHuevos),
-      profundidadNido: Number(form.profundidadNido),
+      id: nido?.id,
+      editMode,
       largoCaparazon: form.largoCaparazon ? Number(form.largoCaparazon) : "",
       anchoCaparazon: form.anchoCaparazon ? Number(form.anchoCaparazon) : "",
-      fechaDesove: formatDateForTable(form.fechaDesove),
-      fechaSiembra: formatDateForTable(form.fechaSiembra),
-    });
+      procedenciaExacta: form.procedenciaExacta || "",
+    };
+
+    if (!isLimitedEdit) {
+      payload.idEspecie = Number(form.idEspecie);
+      payload.idCorral = Number(form.idCorral);
+      payload.sector = form.sector;
+      payload.cantidadHuevos = Number(form.cantidadHuevos);
+      payload.profundidadNido = Number(form.profundidadNido);
+      payload.fechaDesove = formatDateForTable(form.fechaDesove);
+      payload.fechaSiembra = formatDateForTable(form.fechaSiembra);
+      payload.fechaDesoveRaw = form.fechaDesove;
+      payload.fechaSiembraRaw = form.fechaSiembra;
+    }
+
+    onSave(payload);
   };
 
   const isSubmitDisabled = Object.values(errors).some(Boolean);
@@ -206,147 +241,150 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
       open={open}
       onClose={onClose}
       title={isEdit ? "Editar Nido" : "Agregar Nido"}
-      subtitle={
-        isEdit
-          ? "Edita los datos generales del nido"
-          : "Ingresa los datos del nuevo nido"
-      }
+      subtitle={modalSubtitle}
       maxWidth="max-w-[680px]"
     >
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <Field label="Código del nido">
-            <input
-              name="codigoNido"
-              value={form.codigoNido}
-              onChange={handleChange}
-              placeholder="Ej: NID-001"
-              className={`${inputClass} ${isEdit ? disabledInputClass : ""}`}
-              disabled={isEdit}
-              required
-            />
-          </Field>
-
-          <Field label="Especie">
-            <select
-              name="especie"
-              value={form.especie}
-              onChange={handleChange}
-              className={inputClass}
-              required
-            >
-              <option>Golfina</option>
-              <option>Carey</option>
-              <option>Baula</option>
-              <option>Prieta</option>
-            </select>
-          </Field>
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-          <Field label="Corral">
-            <select
-              name="corral"
-              value={form.corral}
-              onChange={handleChange}
-              className={`${inputClass} ${isEdit ? disabledInputClass : ""}`}
-              disabled={isEdit}
-              required
-            >
-              <option>C2HJJ-09</option>
-              <option>C2HJJ-10</option>
-              <option>C2HJJ-11</option>
-              <option>C2HJJ-12</option>
-            </select>
-          </Field>
-
-          <Field label="Sector">
-            <input
-              name="sector"
-              value={form.sector}
-              onChange={handleChange}
-              placeholder="Ej: A-03"
-              className={`${inputClass} ${isEdit ? disabledInputClass : ""}`}
-              disabled={isEdit}
-              required
-            />
-          </Field>
-
-          <Field label="Cantidad de huevos">
-            <input
-              type="number"
-              min="1"
-              step="1"
-              name="cantidadHuevos"
-              value={form.cantidadHuevos}
-              onChange={handleChange}
-              placeholder="Ej: 85"
-              className={inputClass}
-              required
-            />
-
-            <ErrorMessage message={errors.cantidadHuevos} />
-          </Field>
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <div>
-            <DateTimeInput
-              label="Fecha y hora de desove"
-              name="fechaDesove"
-              value={form.fechaDesove}
-              onChange={handleChange}
-              required
-            />
+        {isFullEdit && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] font-medium text-emerald-700">
+            Este nido aún no tiene nacimiento ni exhumación registrada. Puedes
+            corregir sus datos principales.
           </div>
+        )}
 
-          <div>
-            <DateTimeInput
-              label="Fecha y hora de siembra"
-              name="fechaSiembra"
-              value={form.fechaSiembra}
-              onChange={handleChange}
-              required
-            />
-
-            <ErrorMessage message={errors.fechaSiembra} />
+        {isLimitedEdit && (
+          <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-[13px] font-medium text-orange-700">
+            Este nido ya tiene eventos históricos. Solo se permite editar
+            procedencia exacta, largo y ancho del caparazón.
           </div>
-        </div>
+        )}
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-4">
-          <Field label="Estado">
-            <select
-              name="estado"
-              value={form.estado}
-              onChange={handleChange}
-              className={inputClass}
-              required
-            >
-              <option>Registrado</option>
-              <option>En incubación</option>
-              <option>Próximo a eclosión</option>
-              <option>Eclosionado</option>
-              <option>Exhumado</option>
-            </select>
-          </Field>
+        {!isLimitedEdit && (
+          <>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <Field label="Especie">
+                <select
+                  name="idEspecie"
+                  value={form.idEspecie}
+                  onChange={handleChange}
+                  className={inputClass}
+                  required
+                >
+                  <option value="">Selecciona una especie</option>
 
-          <Field label="Profundidad">
-            <input
-              type="number"
-              min="1"
-              step="0.01"
-              name="profundidadNido"
-              value={form.profundidadNido}
-              onChange={handleChange}
-              placeholder="cm"
-              className={inputClass}
-              required
-            />
+                  {especiesOptions.map((especie) => (
+                    <option key={especie.id_especie} value={especie.id_especie}>
+                      {especie.nombre_comun}
+                    </option>
+                  ))}
+                </select>
 
-            <ErrorMessage message={errors.profundidadNido} />
-          </Field>
+                <ErrorMessage message={errors.idEspecie} />
+              </Field>
 
-          <Field label="Largo caparazón">
+              <Field label="Corral">
+                <select
+                  name="idCorral"
+                  value={form.idCorral}
+                  onChange={handleChange}
+                  className={inputClass}
+                  required
+                >
+                  <option value="">Selecciona un corral</option>
+
+                  {corralesOptions.map((corral) => (
+                    <option key={corral.id_corral} value={corral.id_corral}>
+                      {corral.codigo}
+                    </option>
+                  ))}
+                </select>
+
+                <ErrorMessage message={errors.idCorral} />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+              <Field label="Sector / posición">
+                <select
+                  name="sector"
+                  value={form.sector}
+                  onChange={handleChange}
+                  className={inputClass}
+                  required
+                >
+                  <option value="">Selecciona posición</option>
+
+                  {sectorOptions.map((sector) => (
+                    <option key={sector.value} value={sector.value}>
+                      {sector.label}
+                    </option>
+                  ))}
+                </select>
+
+                <ErrorMessage message={errors.sector} />
+              </Field>
+
+              <Field label="Cantidad de huevos">
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  name="cantidadHuevos"
+                  value={form.cantidadHuevos}
+                  onChange={handleChange}
+                  placeholder="Ej: 85"
+                  className={inputClass}
+                  required
+                />
+
+                <ErrorMessage message={errors.cantidadHuevos} />
+              </Field>
+
+              <Field label="Profundidad del nido">
+                <input
+                  type="number"
+                  min="1"
+                  step="0.01"
+                  name="profundidadNido"
+                  value={form.profundidadNido}
+                  onChange={handleChange}
+                  placeholder="cm"
+                  className={inputClass}
+                  required
+                />
+
+                <ErrorMessage message={errors.profundidadNido} />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div>
+                <DateTimeInput
+                  label="Fecha y hora de desove"
+                  name="fechaDesove"
+                  value={form.fechaDesove}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              <div>
+                <DateTimeInput
+                  label="Fecha y hora de siembra"
+                  name="fechaSiembra"
+                  value={form.fechaSiembra}
+                  onChange={handleChange}
+                  required
+                />
+
+                <ErrorMessage message={errors.fechaSiembra} />
+              </div>
+            </div>
+          </>
+        )}
+
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Field label="Largo del caparazón">
             <input
               type="number"
               min="0"
@@ -361,7 +399,7 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
             <ErrorMessage message={errors.largoCaparazon} />
           </Field>
 
-          <Field label="Ancho caparazón">
+          <Field label="Ancho del caparazón">
             <input
               type="number"
               min="0"
@@ -377,16 +415,6 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
           </Field>
         </div>
 
-        <Field label="Registrado por">
-          <input
-            name="registradoPor"
-            value={form.registradoPor}
-            placeholder="Usuario en sesión"
-            className={`${inputClass} ${disabledInputClass}`}
-            disabled
-          />
-        </Field>
-
         <Field label="Procedencia exacta">
           <textarea
             name="procedenciaExacta"
@@ -397,28 +425,18 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
           />
         </Field>
 
-        <Field label="Observaciones">
-          <textarea
-            name="observaciones"
-            value={form.observaciones}
-            onChange={handleChange}
-            placeholder="Comentarios adicionales sobre el nido..."
-            className={textareaClass}
-          />
-        </Field>
-
         <ModalActions className="pt-3">
           <ModalButton variant="cancel" size="sm" onClick={onClose}>
             Cancelar
           </ModalButton>
 
           <ModalButton
-            variant={isEdit ? "update" : "add"}
+            variant="update"
             size="sm"
             type="submit"
             disabled={isSubmitDisabled}
           >
-            {isEdit ? "Modificar" : "Guardar"}
+            Modificar
           </ModalButton>
         </ModalActions>
       </form>

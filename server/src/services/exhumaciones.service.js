@@ -16,11 +16,17 @@ function normalizeText(value) {
     .trim();
 }
 
+function createError(message, statusCode = 400) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
 function toNumber(value, fieldName) {
   const numberValue = Number(value);
 
   if (Number.isNaN(numberValue)) {
-    throw new Error(`El campo ${fieldName} debe ser numérico`);
+    throw createError(`El campo ${fieldName} debe ser numérico`);
   }
 
   return numberValue;
@@ -30,12 +36,26 @@ function toNonNegativeNumber(value, fieldName) {
   const numberValue = Number(value || 0);
 
   if (Number.isNaN(numberValue) || numberValue < 0) {
-    throw new Error(
+    throw createError(
       `El campo ${fieldName} debe ser un número mayor o igual a 0`,
     );
   }
 
   return numberValue;
+}
+
+function validarFechaObligatoria(value, fieldName) {
+  if (!value) {
+    throw createError(`${fieldName} es obligatoria`);
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    throw createError(`${fieldName} no es válida`);
+  }
+
+  return date;
 }
 
 async function obtenerEstadoNidoPorNombre(nombre) {
@@ -399,7 +419,7 @@ async function obtenerExhumacionPorId(id) {
   });
 
   if (!exhumacion) {
-    throw new Error("No se encontró la exhumación solicitada");
+    throw createError("No se encontró la exhumación solicitada", 404);
   }
 
   return serializeBigInt(exhumacion);
@@ -427,30 +447,38 @@ async function crearAlertaDepredacion(tx, nido, exhumacion) {
   });
 }
 
-async function crearExhumacion(data, usuarioAutenticado) {
-  const idNido = toNumber(data.idNido, "idNido");
+async function resolverAlertaNidoProximo(tx, idNido, idUsuario) {
+  const tipoAlerta = await obtenerTipoAlertaPorNombre(
+    "Nido próximo a eclosión",
+  );
 
-  const realizadoPor =
-    usuarioAutenticado?.id_usuario ||
-    usuarioAutenticado?.id ||
-    data.realizadoPor;
+  if (!tipoAlerta) return;
 
-  if (!realizadoPor) {
-    throw new Error(
-      "No se pudo identificar el usuario que realiza la exhumación",
-    );
-  }
+  await tx.alertas.updateMany({
+    where: {
+      id_nido: idNido,
+      id_tipo_alerta: tipoAlerta.id_tipo_alerta,
+      estado: {
+        in: ["pendiente", "en_proceso"],
+      },
+    },
+    data: {
+      estado: "resuelta",
+      resuelta_por: Number(idUsuario),
+      fecha_resolucion: new Date(),
+    },
+  });
+}
 
-  if (!data.fechaHoraExhumacion) {
-    throw new Error("La fecha y hora de exhumación es obligatoria");
-  }
-
+async function validarNidoParaExhumacion(idNido, fechaHoraExhumacion) {
   const nido = await prisma.nido.findUnique({
     where: {
       id_nido: idNido,
     },
     include: {
+      eclosion: true,
       exhumacion: true,
+      estado_nido: true,
       sector_corral: {
         select: {
           id_corral: true,
@@ -460,33 +488,86 @@ async function crearExhumacion(data, usuarioAutenticado) {
   });
 
   if (!nido) {
-    throw new Error("El nido seleccionado no existe");
+    throw createError("El nido seleccionado no existe", 404);
   }
 
   if (nido.exhumacion) {
-    throw new Error("Este nido ya tiene una exhumación registrada");
+    throw createError("Este nido ya tiene una exhumación registrada", 400);
   }
 
-  if (nido.exhumacion) {
-    throw new Error("Este nido ya tiene una exhumación registrada");
+  if (!nido.eclosion) {
+    throw createError(
+      "No se puede registrar una exhumación porque el nido aún no tiene nacimiento registrado.",
+      400,
+    );
   }
+
+  const estadoActual = normalizeText(nido.estado_nido?.nombre);
+
+  if (estadoActual === "exhumado") {
+    throw createError("Este nido ya se encuentra exhumado", 400);
+  }
+
+  const fechaExhumacion = validarFechaObligatoria(
+    fechaHoraExhumacion,
+    "La fecha y hora de exhumación",
+  );
+
+  const fechaEclosion = new Date(nido.eclosion.fecha_hora_eclosion);
+
+  if (fechaExhumacion < fechaEclosion) {
+    throw createError(
+      "La fecha de exhumación no puede ser menor que la fecha de eclosión.",
+      400,
+    );
+  }
+
+  return {
+    nido,
+    fechaExhumacion,
+  };
+}
+
+async function crearExhumacion(data, usuarioAutenticado) {
+  const idNido = toNumber(data.idNido, "idNido");
+
+  const realizadoPor =
+    usuarioAutenticado?.id_usuario ||
+    usuarioAutenticado?.id ||
+    data.realizadoPor;
+
+  if (!realizadoPor) {
+    throw createError(
+      "No se pudo identificar el usuario que realiza la exhumación",
+      401,
+    );
+  }
+
+  const { nido, fechaExhumacion } = await validarNidoParaExhumacion(
+    idNido,
+    data.fechaHoraExhumacion,
+  );
 
   const estadoExhumado = await obtenerEstadoNidoPorNombre("Exhumado");
 
   if (!estadoExhumado) {
-    throw new Error('No existe el estado de nido "Exhumado" en catálogos');
+    throw createError(
+      'No existe el estado de nido "Exhumado" en catálogos',
+      500,
+    );
   }
 
   const evidenciaDepredacion = Boolean(data.evidenciaDepredacion);
 
   if (evidenciaDepredacion && !data.idTipoDepredador) {
-    throw new Error("Debe seleccionar el tipo de depredador");
+    throw createError("Debe seleccionar el tipo de depredador");
   }
 
   const payload = {
     id_nido: idNido,
     realizado_por: Number(realizadoPor),
-    fecha_hora_exhumacion: new Date(data.fechaHoraExhumacion),
+    fecha_hora_exhumacion: fechaExhumacion,
+
     huevos_sin_embrion: toNonNegativeNumber(
       data.huevosSinEmbrion,
       "huevosSinEmbrion",
@@ -528,6 +609,8 @@ async function crearExhumacion(data, usuarioAutenticado) {
       },
     });
 
+    await resolverAlertaNidoProximo(tx, idNido, realizadoPor);
+
     await crearAlertaDepredacion(tx, nido, nuevaExhumacion);
 
     return nuevaExhumacion;
@@ -543,16 +626,41 @@ async function actualizarExhumacion(id, data) {
     where: {
       id_exhumacion: idExhumacion,
     },
+    include: {
+      nido: {
+        include: {
+          eclosion: true,
+        },
+      },
+    },
   });
 
   if (!exhumacionActual) {
-    throw new Error("No se encontró la exhumación solicitada");
+    throw createError("No se encontró la exhumación solicitada", 404);
+  }
+
+  const fechaExhumacion = data.fechaHoraExhumacion
+    ? validarFechaObligatoria(
+        data.fechaHoraExhumacion,
+        "La fecha y hora de exhumación",
+      )
+    : exhumacionActual.fecha_hora_exhumacion;
+
+  if (
+    exhumacionActual.nido?.eclosion?.fecha_hora_eclosion &&
+    fechaExhumacion <
+      new Date(exhumacionActual.nido.eclosion.fecha_hora_eclosion)
+  ) {
+    throw createError(
+      "La fecha de exhumación no puede ser menor que la fecha de eclosión.",
+      400,
+    );
   }
 
   const evidenciaDepredacion = Boolean(data.evidenciaDepredacion);
 
   if (evidenciaDepredacion && !data.idTipoDepredador) {
-    throw new Error("Debe seleccionar el tipo de depredador");
+    throw createError("Debe seleccionar el tipo de depredador");
   }
 
   await prisma.exhumacion.update({
@@ -560,9 +668,7 @@ async function actualizarExhumacion(id, data) {
       id_exhumacion: idExhumacion,
     },
     data: {
-      fecha_hora_exhumacion: data.fechaHoraExhumacion
-        ? new Date(data.fechaHoraExhumacion)
-        : exhumacionActual.fecha_hora_exhumacion,
+      fecha_hora_exhumacion: fechaExhumacion,
       huevos_sin_embrion: toNonNegativeNumber(
         data.huevosSinEmbrion,
         "huevosSinEmbrion",
@@ -604,7 +710,7 @@ async function eliminarExhumacion(id) {
   });
 
   if (!exhumacion) {
-    throw new Error("No se encontró la exhumación solicitada");
+    throw createError("No se encontró la exhumación solicitada", 404);
   }
 
   await prisma.exhumacion.delete({

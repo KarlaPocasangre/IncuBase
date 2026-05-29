@@ -15,7 +15,7 @@ import EmptyCorralesState from "../../../components/corrales/EmptyCorralesState"
 
 import { obtenerCorrales } from "../../../services/corrales.service";
 import {
-  crearNido,
+  crearNidoRequest,
   obtenerNidosPorCorral,
 } from "../../../services/nidos.service";
 
@@ -396,7 +396,7 @@ export default function RegistroNidosPage() {
 
       const payload = buildNidoPayload(form);
 
-      await crearNido(payload);
+      await crearNidoRequest(payload);
 
       limpiarFormulario();
 
