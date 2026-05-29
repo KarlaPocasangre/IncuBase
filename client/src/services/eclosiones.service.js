@@ -1,4 +1,4 @@
-import { httpGet, httpPost, httpPut, httpDelete } from "./http";
+import { httpGet, httpPost, httpPut, httpPatch, httpDelete } from "./http";
 
 export async function obtenerEclosiones(params = {}) {
   const query = new URLSearchParams(params).toString();
@@ -24,14 +24,20 @@ export async function crearEclosion(payload) {
 }
 
 export async function actualizarEclosion(idEclosion, payload) {
-  const response = await httpPut(`/api/eclosiones/${idEclosion}`, payload);
+  const response = await httpPatch(`/api/eclosiones/${idEclosion}`, payload);
   return response.data;
 }
 
+/*
+  Se mantiene solo por compatibilidad temporal.
+  En el frontend no debería usarse, porque los nacimientos
+  forman parte del historial del sistema.
+*/
 export async function eliminarEclosion(idEclosion) {
   const response = await httpDelete(`/api/eclosiones/${idEclosion}`);
   return response.data;
 }
+
 export const obtenerNidos = async () => {
   const response = await httpGet("/api/nidos");
   return response.data;
