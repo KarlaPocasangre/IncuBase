@@ -4,16 +4,11 @@ import ManagementPage from "../../../components/management/ManagementPage";
 import { exhumacionConfig } from "../../../feature/exhumacion/exhumacion.config";
 
 import {
-  eliminarExhumacion,
+  actualizarExhumacion,
   obtenerExhumaciones,
 } from "../../../services/exhumaciones.service";
 
-import {
-  showCancelError,
-  showCancelSuccess,
-  showConfirmAction,
-  showLoadDataError,
-} from "../../../utils/alerts";
+import { showLoadDataError, showUpdateError } from "../../../utils/alerts";
 
 const EXHUMACION_MODULE = {
   article: "La",
@@ -62,109 +57,151 @@ function normalizeOption(option) {
   }
 
   return {
-    value: option.value ?? option.id ?? option.nombre ?? option.label,
+    value: String(option.value ?? option.id ?? option.nombre ?? option.label),
     label: option.label ?? option.nombre ?? option.value,
   };
 }
 
 function mapExhumacion(exhumacion) {
+  const raw = exhumacion.raw || exhumacion;
+
+  const tipoDepredadorNombre =
+    exhumacion.tipoDepredador ||
+    raw.tipo_depredador?.nombre ||
+    exhumacion.tipo_depredador?.nombre ||
+    "";
+
+  const idTipoDepredador =
+    exhumacion.idTipoDepredador ||
+    raw.id_tipo_depredador ||
+    raw.tipo_depredador?.id_tipo_depredador ||
+    "";
+
+  const evidenciaDepredacion =
+    exhumacion.evidenciaDepredacion ?? raw.evidencia_depredacion ?? false;
+
   return {
-    id: exhumacion.id || exhumacion.idExhumacion || exhumacion.id_exhumacion,
+    id: exhumacion.id || exhumacion.idExhumacion || raw.id_exhumacion,
 
-    idExhumacion:
-      exhumacion.idExhumacion || exhumacion.id || exhumacion.id_exhumacion,
+    idExhumacion: exhumacion.idExhumacion || exhumacion.id || raw.id_exhumacion,
 
-    idNido: exhumacion.idNido || exhumacion.id_nido,
+    idNido: exhumacion.idNido || raw.id_nido,
 
     nido:
       exhumacion.nido ||
       exhumacion.codigoNido ||
-      exhumacion.nido?.codigo_nido ||
+      raw.nido?.codigo_nido ||
       "Sin nido",
 
     codigoNido:
       exhumacion.codigoNido ||
       exhumacion.nido ||
-      exhumacion.nido?.codigo_nido ||
+      raw.nido?.codigo_nido ||
       "Sin nido",
 
     fechaExhumacion: formatDate(
       exhumacion.fechaExhumacion ||
         exhumacion.fechaHoraExhumacion ||
-        exhumacion.fecha_hora_exhumacion,
+        raw.fecha_hora_exhumacion,
     ),
 
     fechaExhumacionRaw:
       exhumacion.fechaExhumacion ||
       exhumacion.fechaHoraExhumacion ||
-      exhumacion.fecha_hora_exhumacion,
+      raw.fecha_hora_exhumacion,
 
     responsable:
       exhumacion.responsable ||
-      (exhumacion.usuario
-        ? `${exhumacion.usuario.nombre} ${exhumacion.usuario.apellido}`.trim()
+      (raw.usuario
+        ? `${raw.usuario.nombre} ${raw.usuario.apellido}`.trim()
         : "Sin responsable"),
 
-    realizadoPor: exhumacion.realizadoPor || exhumacion.realizado_por,
+    realizadoPor: exhumacion.realizadoPor || raw.realizado_por,
 
-    eclosionados:
-      exhumacion.eclosionados ?? exhumacion.cascarones_eclosionados ?? 0,
+    eclosionados: exhumacion.eclosionados ?? raw.cascarones_eclosionados ?? 0,
 
     huevosSinEmbrion:
-      exhumacion.huevosSinEmbrion ?? exhumacion.huevos_sin_embrion ?? 0,
+      exhumacion.huevosSinEmbrion ?? raw.huevos_sin_embrion ?? 0,
 
-    embrionesMuertos:
-      exhumacion.embrionesMuertos ?? exhumacion.embriones_muertos ?? 0,
+    embrionesMuertos: exhumacion.embrionesMuertos ?? raw.embriones_muertos ?? 0,
 
     noEclosionados:
-      exhumacion.noEclosionados ?? exhumacion.huevos_no_eclosionados ?? 0,
+      exhumacion.noEclosionados ?? raw.huevos_no_eclosionados ?? 0,
 
     neonatosMuertosEnNido:
-      exhumacion.neonatosMuertosEnNido ??
-      exhumacion.neonatos_muertos_en_nido ??
-      0,
+      exhumacion.neonatosMuertosEnNido ?? raw.neonatos_muertos_en_nido ?? 0,
 
-    evidenciaDepredacion:
-      exhumacion.evidenciaDepredacion ??
-      exhumacion.evidencia_depredacion ??
-      false,
+    evidenciaDepredacion,
 
-    tipoDepredador:
-      exhumacion.tipoDepredador || exhumacion.tipo_depredador?.nombre || "",
+    idTipoDepredador: idTipoDepredador ? String(idTipoDepredador) : "",
+
+    tipoDepredador: tipoDepredadorNombre,
 
     depredacion:
       exhumacion.depredacion ||
-      (exhumacion.evidenciaDepredacion || exhumacion.evidencia_depredacion
-        ? exhumacion.tipoDepredador ||
-          exhumacion.tipo_depredador?.nombre ||
-          "Depredador no especificado"
+      (evidenciaDepredacion
+        ? tipoDepredadorNombre || "Depredador no especificado"
         : "Sin depredación"),
 
-    fechaRegistro: formatDate(
-      exhumacion.fechaRegistro || exhumacion.fecha_registro,
+    fechaRegistro: formatDate(exhumacion.fechaRegistro || raw.fecha_registro),
+
+    observaciones: exhumacion.observaciones || raw.observaciones || "",
+
+    tiposDepredadorOptions: [],
+
+    raw,
+  };
+}
+
+function buildUpdatePayload(exhumacionActualizada) {
+  const evidenciaDepredacion = Boolean(
+    exhumacionActualizada.evidenciaDepredacion,
+  );
+
+  return {
+    fechaHoraExhumacion:
+      exhumacionActualizada.fechaHoraExhumacion ||
+      exhumacionActualizada.fechaExhumacionRaw ||
+      exhumacionActualizada.fechaExhumacion,
+
+    huevosSinEmbrion: Number(exhumacionActualizada.huevosSinEmbrion || 0),
+    embrionesMuertos: Number(exhumacionActualizada.embrionesMuertos || 0),
+    huevosNoEclosionados: Number(exhumacionActualizada.noEclosionados || 0),
+    neonatosMuertosEnNido: Number(
+      exhumacionActualizada.neonatosMuertosEnNido || 0,
     ),
 
-    observaciones: exhumacion.observaciones || "",
+    evidenciaDepredacion,
 
-    raw: exhumacion.raw || exhumacion,
+    idTipoDepredador: evidenciaDepredacion
+      ? Number(exhumacionActualizada.idTipoDepredador)
+      : null,
+
+    cascaronesEclosionados: Number(exhumacionActualizada.eclosionados || 0),
+    observaciones: exhumacionActualizada.observaciones || "",
   };
 }
 
 function GestionExhumacionPage() {
   const [exhumaciones, setExhumaciones] = useState([]);
   const [statsData, setStatsData] = useState({});
+
+  const [tiposDepredadorOptions, setTiposDepredadorOptions] = useState([]);
+
   const [depredadoresOptions, setDepredadoresOptions] = useState([
     {
       value: "Todos",
       label: "Todos",
     },
   ]);
+
   const [responsablesOptions, setResponsablesOptions] = useState([
     {
       value: "Todos",
       label: "Todos",
     },
   ]);
+
   const [loading, setLoading] = useState(false);
 
   const cargarDatos = async () => {
@@ -177,7 +214,19 @@ function GestionExhumacionPage() {
       const stats = getObjectResponse(response, "stats");
       const filtros = getObjectResponse(response, "filtros");
 
-      setExhumaciones(exhumacionesData.map(mapExhumacion));
+      const tiposDepredador = Array.isArray(filtros?.tiposDepredador)
+        ? filtros.tiposDepredador.map(normalizeOption)
+        : [];
+
+      setTiposDepredadorOptions(tiposDepredador);
+
+      setExhumaciones(
+        exhumacionesData.map((item) => ({
+          ...mapExhumacion(item),
+          tiposDepredadorOptions: tiposDepredador,
+        })),
+      );
+
       setStatsData(stats);
 
       setDepredadoresOptions(
@@ -281,30 +330,28 @@ function GestionExhumacionPage() {
     };
   }, [stats, filters]);
 
-  const handleDelete = async (exhumacion) => {
-    const result = await showConfirmAction({
-      title: "¿Eliminar exhumación?",
-      text: `Se eliminará el registro de exhumación del nido ${exhumacion.nido}. Esta acción debe usarse solo para correcciones.`,
-      confirmButtonText: "Sí, eliminar",
-      cancelButtonText: "Cancelar",
-      icon: "warning",
-    });
-
-    if (!result.isConfirmed) return;
-
+  const handleUpdate = async (exhumacionActualizada) => {
     try {
-      await eliminarExhumacion(exhumacion.id);
+      const idExhumacion =
+        exhumacionActualizada.idExhumacion || exhumacionActualizada.id;
+
+      const payload = buildUpdatePayload(exhumacionActualizada);
+
+      await actualizarExhumacion(idExhumacion, payload);
+
       await cargarDatos();
-
-      showCancelSuccess({
-        module: EXHUMACION_MODULE,
-      });
     } catch (error) {
-      console.error("Error al eliminar exhumación:", error);
+      console.error("Error al actualizar exhumación:", error);
 
-      showCancelError({
+      showUpdateError({
         module: EXHUMACION_MODULE,
+        message:
+          error.response?.data?.message ||
+          error.message ||
+          "No se pudo actualizar la exhumación.",
       });
+
+      throw error;
     }
   };
 
@@ -313,7 +360,8 @@ function GestionExhumacionPage() {
       config={config}
       data={exhumaciones}
       loading={loading}
-      onDelete={handleDelete}
+      onUpdate={handleUpdate}
+      onSave={handleUpdate}
     />
   );
 }

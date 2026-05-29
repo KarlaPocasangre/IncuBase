@@ -7,7 +7,6 @@ import {
   Pencil,
   Plus,
   Skull,
-  XCircle,
 } from "lucide-react";
 
 import ExhumacionFormModal from "../../components/exhumacion/ExhumacionFormModal";
@@ -28,7 +27,7 @@ export const exhumacionConfig = {
 
   cardTitle: "Gestión de Exhumación",
   cardDescription:
-    "Administra las exhumaciones registradas en el sistema IncuBase",
+    "Administra las exhumaciones registradas sin alterar el nido asociado",
   cardIcon: ClipboardCheck,
   cardIconColor: "text-[#0F7A4F]",
 
@@ -167,17 +166,10 @@ export const exhumacionConfig = {
   actions: [
     {
       key: "edit",
-      label: "Editar",
+      label: "Editar datos operativos",
       icon: Pencil,
       color: "text-[#E6A11D]",
       hover: "hover:bg-orange-50",
-    },
-    {
-      key: "delete",
-      label: "Eliminar",
-      icon: XCircle,
-      color: "text-red-400",
-      hover: "hover:bg-red-50",
     },
     {
       key: "detail",

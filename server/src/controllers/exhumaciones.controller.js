@@ -16,9 +16,9 @@ const obtenerExhumaciones = async (req, res) => {
   } catch (error) {
     console.error("Error al obtener exhumaciones:", error);
 
-    return res.status(500).json({
+    return res.status(error.statusCode || 500).json({
       ok: false,
-      message: "Error al obtener las exhumaciones",
+      message: error.message || "Error al obtener las exhumaciones",
     });
   }
 };
@@ -34,9 +34,9 @@ const obtenerResumenExhumaciones = async (req, res) => {
   } catch (error) {
     console.error("Error al obtener resumen de exhumaciones:", error);
 
-    return res.status(500).json({
+    return res.status(error.statusCode || 500).json({
       ok: false,
-      message: "Error al obtener el resumen de exhumaciones",
+      message: error.message || "Error al obtener el resumen de exhumaciones",
     });
   }
 };
@@ -54,7 +54,7 @@ const obtenerExhumacionPorId = async (req, res) => {
   } catch (error) {
     console.error("Error al obtener exhumación:", error);
 
-    return res.status(404).json({
+    return res.status(error.statusCode || 404).json({
       ok: false,
       message: error.message || "No se encontró la exhumación",
     });
@@ -78,7 +78,7 @@ const crearExhumacion = async (req, res) => {
   } catch (error) {
     console.error("Error al crear exhumación:", error);
 
-    return res.status(400).json({
+    return res.status(error.statusCode || 400).json({
       ok: false,
       message: error.message || "Error al registrar la exhumación",
     });
@@ -100,7 +100,7 @@ const actualizarExhumacion = async (req, res) => {
   } catch (error) {
     console.error("Error al actualizar exhumación:", error);
 
-    return res.status(400).json({
+    return res.status(error.statusCode || 400).json({
       ok: false,
       message: error.message || "Error al actualizar la exhumación",
     });
@@ -109,21 +109,20 @@ const actualizarExhumacion = async (req, res) => {
 
 const eliminarExhumacion = async (req, res) => {
   try {
-    const resultado = await exhumacionesService.eliminarExhumacion(
-      req.params.id,
-    );
+    await exhumacionesService.eliminarExhumacion(req.params.id);
 
     return res.json({
       ok: true,
       message: "Exhumación eliminada correctamente",
-      resultado,
     });
   } catch (error) {
     console.error("Error al eliminar exhumación:", error);
 
-    return res.status(400).json({
+    return res.status(error.statusCode || 400).json({
       ok: false,
-      message: error.message || "Error al eliminar la exhumación",
+      message:
+        error.message ||
+        "No se pueden eliminar exhumaciones del historial del sistema",
     });
   }
 };
