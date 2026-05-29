@@ -19,7 +19,20 @@ const estadoStyles = {
   "Próximo a eclosión": "text-orange-500",
   Eclosionado: "text-purple-500",
   Exhumado: "text-slate-500",
+  Anulado: "text-slate-400",
 };
+
+function isAnulado(row) {
+  return row?.estado === "Anulado";
+}
+
+function mutedCell(value, row) {
+  if (isAnulado(row)) {
+    return <span className="text-slate-300 line-through">{value}</span>;
+  }
+
+  return value;
+}
 
 export const nidosConfig = {
   pageTitle: "Nidos",
@@ -118,14 +131,17 @@ export const nidosConfig = {
       sortable: true,
       sortType: "text",
       defaultSortDirection: "asc",
+      render: mutedCell,
     },
     {
       key: "especie",
       header: "Especie",
+      render: mutedCell,
     },
     {
       key: "ubicacion",
       header: "Corral / Sector",
+      render: mutedCell,
     },
     {
       key: "cantidadHuevos",
@@ -133,6 +149,7 @@ export const nidosConfig = {
       sortable: true,
       sortType: "number",
       defaultSortDirection: "asc",
+      render: mutedCell,
     },
     {
       key: "estado",
@@ -154,10 +171,12 @@ export const nidosConfig = {
       sortable: true,
       sortType: "date",
       defaultSortDirection: "asc",
+      render: mutedCell,
     },
     {
       key: "registradoPor",
       header: "Registrado por",
+      render: mutedCell,
     },
     {
       key: "acciones",
@@ -172,6 +191,7 @@ export const nidosConfig = {
       icon: Pencil,
       color: "text-[#E6A11D]",
       hover: "hover:bg-orange-50",
+      hiddenWhen: (nido) => nido.estado === "Anulado",
     },
     {
       key: "detail",
@@ -182,11 +202,11 @@ export const nidosConfig = {
     },
     {
       key: "delete",
-      label: "Eliminar",
+      label: "Anular",
       icon: XCircle,
       color: "text-red-400",
       hover: "hover:bg-red-50",
-      hiddenWhen: (nido) => nido.estado !== "Registrado",
+      hiddenWhen: (nido) => !nido.canAnular,
     },
   ],
 

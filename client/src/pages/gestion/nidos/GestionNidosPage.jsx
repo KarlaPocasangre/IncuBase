@@ -110,9 +110,15 @@ function canAnularNido(nido) {
 function getEditMode(nido) {
   const estado = normalizeText(nido.estado);
 
-  if (estado === "anulado") return "blocked";
+  if (estado === "anulado") {
+    return "blocked";
+  }
 
   if (estado === "eclosionado" || estado === "exhumado") {
+    return "limited";
+  }
+
+  if (nido.raw?.eclosion || nido.raw?.exhumacion) {
     return "limited";
   }
 
@@ -140,8 +146,13 @@ function mapNido(nido) {
     codigoNido: nido.codigo_nido,
 
     especie: nido.especie?.nombre_comun || "Sin especie",
+    idEspecie: nido.id_especie,
+
     ubicacion: `${corral} / ${sector}`,
+
     corral,
+    idCorral: nido.sector_corral?.id_corral,
+
     sector,
 
     cantidadHuevos: nido.cantidad_huevos,
@@ -166,6 +177,10 @@ function mapNido(nido) {
 
     canAnular: false,
     editMode: "full",
+
+    especiesOptions: [],
+    corralesOptions: [],
+    nidosOptions: [],
 
     raw: nido,
   };
@@ -202,15 +217,16 @@ function GestionNidosPage() {
         "estadosNido",
       );
 
-      const mappedNidos = nidosData.map((nido) => {
-        const mapped = mapNido(nido);
+      const mappedNidosBase = nidosData.map(mapNido);
 
-        return {
-          ...mapped,
-          canAnular: canAnularNido(mapped),
-          editMode: getEditMode(mapped),
-        };
-      });
+      const mappedNidos = mappedNidosBase.map((nido) => ({
+        ...nido,
+        canAnular: canAnularNido(nido),
+        editMode: getEditMode(nido),
+        especiesOptions: especiesData,
+        corralesOptions: corralesData,
+        nidosOptions: mappedNidosBase,
+      }));
 
       setNidos(mappedNidos);
       setEspecies(especiesData);
@@ -333,31 +349,27 @@ function GestionNidosPage() {
       };
     }
 
-    const especie = especies.find(
-      (item) => item.nombre_comun === nidoActualizado.especie,
-    );
-
-    const corral = corrales.find(
-      (item) => item.codigo === nidoActualizado.corral,
-    );
-
     const { fila, columna } = splitSector(nidoActualizado.sector);
 
     return {
-      idEspecie: especie?.id_especie || nidoActualizado.raw?.id_especie,
-      idCorral:
-        corral?.id_corral || nidoActualizado.raw?.sector_corral?.id_corral,
+      idEspecie: Number(
+        nidoActualizado.idEspecie || nidoActualizado.raw?.id_especie,
+      ),
+      idCorral: Number(
+        nidoActualizado.idCorral ||
+          nidoActualizado.raw?.sector_corral?.id_corral,
+      ),
       fila,
       columna,
       fechaHoraDesove:
         nidoActualizado.fechaDesoveRaw || nidoActualizado.fechaDesove,
       fechaHoraSiembra:
         nidoActualizado.fechaSiembraRaw || nidoActualizado.fechaSiembra,
-      procedenciaExacta: nidoActualizado.procedenciaExacta || "",
+      cantidadHuevos: Number(nidoActualizado.cantidadHuevos),
+      profundidadNido: Number(nidoActualizado.profundidadNido),
       largoCaparazon: nidoActualizado.largoCaparazon || "",
       anchoCaparazon: nidoActualizado.anchoCaparazon || "",
-      profundidadNido: nidoActualizado.profundidadNido,
-      cantidadHuevos: nidoActualizado.cantidadHuevos,
+      procedenciaExacta: nidoActualizado.procedenciaExacta || "",
     };
   };
 
@@ -389,9 +401,18 @@ function GestionNidosPage() {
   };
 
   const handleDelete = async (nido) => {
+    if (!nido.canAnular) {
+      showCancelError({
+        module: NIDOS_MODULE,
+        message: "Este nido no puede anularse por su estado actual.",
+      });
+
+      return;
+    }
+
     const result = await showConfirmAction({
       title: "¿Anular nido?",
-      text: `Se anulará el registro ${nido.codigoNido}. No se eliminará del historial del sistema.`,
+      text: `Se cambiará el estado de ${nido.codigoNido} a Anulado. No se eliminará del historial del sistema.`,
       confirmButtonText: "Sí, anular",
       cancelButtonText: "Cancelar",
       icon: "warning",

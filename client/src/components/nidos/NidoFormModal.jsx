@@ -15,6 +15,31 @@ function formatDateForTable(dateString) {
   return String(dateString).replace("T", " ");
 }
 
+function normalizeText(value) {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+function getFilaNumero(fila) {
+  const filas = {
+    A: 1,
+    B: 2,
+    C: 3,
+    D: 4,
+    E: 5,
+    F: 6,
+  };
+
+  return filas[String(fila).toUpperCase()] || Number(fila);
+}
+
+function esCasillaClara(fila, columna) {
+  return (Number(fila) + Number(columna)) % 2 === 0;
+}
+
 function getSectorOptions() {
   const rows = ["A", "B", "C", "D", "E", "F"];
   const columns = ["01", "02", "03", "04", "05", "06", "07", "08"];
@@ -23,8 +48,56 @@ function getSectorOptions() {
     columns.map((column) => ({
       value: `${row}-${column}`,
       label: `${row}-${column}`,
+      fila: row,
+      filaNumero: getFilaNumero(row),
+      columna: Number(column),
     })),
   );
+}
+
+function nidoOcupaSector(nido) {
+  const estado = normalizeText(nido.estado);
+
+  return estado !== "anulado" && estado !== "exhumado";
+}
+
+function getAvailableSectorOptions({
+  idCorral,
+  currentNidoId,
+  nidosOptions,
+  allSectorOptions,
+}) {
+  if (!idCorral) return [];
+
+  const nidosDelCorral = nidosOptions.filter((nido) => {
+    return Number(nido.idCorral) === Number(idCorral);
+  });
+
+  const posicionesOcupadas = new Set();
+
+  nidosDelCorral.forEach((nido) => {
+    const esMismoNido = Number(nido.id) === Number(currentNidoId);
+
+    if (!esMismoNido && nidoOcupaSector(nido)) {
+      posicionesOcupadas.add(nido.sector);
+    }
+  });
+
+  const sectoresLibres = allSectorOptions.filter((sector) => {
+    return !posicionesOcupadas.has(sector.value);
+  });
+
+  const hayClaraLibre = sectoresLibres.some((sector) =>
+    esCasillaClara(sector.filaNumero, sector.columna),
+  );
+
+  if (hayClaraLibre) {
+    return sectoresLibres.filter((sector) =>
+      esCasillaClara(sector.filaNumero, sector.columna),
+    );
+  }
+
+  return sectoresLibres;
 }
 
 const initialForm = {
@@ -70,7 +143,18 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
 
   const especiesOptions = nido?.especiesOptions || [];
   const corralesOptions = nido?.corralesOptions || [];
-  const sectorOptions = useMemo(() => getSectorOptions(), []);
+  const nidosOptions = nido?.nidosOptions || [];
+
+  const allSectorOptions = useMemo(() => getSectorOptions(), []);
+
+  const availableSectorOptions = useMemo(() => {
+    return getAvailableSectorOptions({
+      idCorral: form.idCorral,
+      currentNidoId: nido?.id,
+      nidosOptions,
+      allSectorOptions,
+    });
+  }, [form.idCorral, nido?.id, nidosOptions, allSectorOptions]);
 
   const modalSubtitle = useMemo(() => {
     if (!isEdit) return "Ingresa los datos del nuevo nido";
@@ -165,10 +249,18 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
       }));
     }
 
-    setForm((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setForm((prev) => {
+      const nextForm = {
+        ...prev,
+        [name]: value,
+      };
+
+      if (name === "idCorral") {
+        nextForm.sector = "";
+      }
+
+      return nextForm;
+    });
   };
 
   const validateForm = () => {
@@ -187,9 +279,26 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
     });
 
     if (!isLimitedEdit) {
-      if (!form.idEspecie) nextErrors.idEspecie = "Selecciona una especie.";
-      if (!form.idCorral) nextErrors.idCorral = "Selecciona un corral.";
-      if (!form.sector) nextErrors.sector = "Selecciona una posición.";
+      if (!form.idEspecie) {
+        nextErrors.idEspecie = "Selecciona una especie.";
+      }
+
+      if (!form.idCorral) {
+        nextErrors.idCorral = "Selecciona un corral.";
+      }
+
+      if (!form.sector) {
+        nextErrors.sector = "Selecciona una posición.";
+      } else {
+        const sectorDisponible = availableSectorOptions.some(
+          (sector) => sector.value === form.sector,
+        );
+
+        if (!sectorDisponible) {
+          nextErrors.sector =
+            "La posición seleccionada ya no está disponible para este corral.";
+        }
+      }
 
       const fechaDesove = new Date(form.fechaDesove);
       const fechaSiembra = new Date(form.fechaSiembra);
@@ -314,7 +423,7 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
                 >
                   <option value="">Selecciona posición</option>
 
-                  {sectorOptions.map((sector) => (
+                  {availableSectorOptions.map((sector) => (
                     <option key={sector.value} value={sector.value}>
                       {sector.label}
                     </option>
@@ -322,6 +431,12 @@ function NidoFormModal({ open, mode = "add", nido, onClose, onSave }) {
                 </select>
 
                 <ErrorMessage message={errors.sector} />
+
+                {form.idCorral && availableSectorOptions.length === 0 && (
+                  <p className="mt-2 text-[12px] font-medium text-orange-500">
+                    No hay posiciones disponibles para este corral.
+                  </p>
+                )}
               </Field>
 
               <Field label="Cantidad de huevos">
