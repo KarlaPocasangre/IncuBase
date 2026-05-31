@@ -1,8 +1,13 @@
 const { PrismaClient } = require("@prisma/client");
+const bcrypt = require("bcryptjs");
 
 const prisma = new PrismaClient();
 
 async function main() {
+  // =====================================================
+  // CATÁLOGOS
+  // =====================================================
+
   // estado_usuario
   await prisma.estado_usuario.createMany({
     data: [
@@ -136,16 +141,79 @@ async function main() {
         nombre_rol: "Administrador",
         descripcion: "Acceso completo al sistema",
       },
-      { nombre_rol: "Técnico", descripcion: "Registro y monitoreo de datos" },
+      {
+        nombre_rol: "Técnico",
+        descripcion: "Registro y monitoreo de datos",
+      },
     ],
     skipDuplicates: true,
   });
+
+  // =====================================================
+  // USUARIO ADMINISTRADOR INICIAL
+  // =====================================================
+
+  const rolAdministrador = await prisma.rol.findUnique({
+    where: {
+      nombre_rol: "Administrador",
+    },
+  });
+
+  const estadoActivo = await prisma.estado_usuario.findUnique({
+    where: {
+      nombre: "Activo",
+    },
+  });
+
+  if (!rolAdministrador) {
+    throw new Error("No se encontró el rol Administrador.");
+  }
+
+  if (!estadoActivo) {
+    throw new Error("No se encontró el estado Activo.");
+  }
+
+  const emailAdmin = process.env.ADMIN_EMAIL?.toLowerCase().trim();
+  const passwordAdmin = process.env.ADMIN_PASSWORD;
+
+  if (!emailAdmin || !passwordAdmin) {
+    throw new Error(
+      "Debes definir ADMIN_EMAIL y ADMIN_PASSWORD en el archivo .env",
+    );
+  }
+
+  const adminExistente = await prisma.usuario.findUnique({
+    where: {
+      email: emailAdmin,
+    },
+  });
+
+  if (!adminExistente) {
+    const passwordHash = await bcrypt.hash(passwordAdmin, 10);
+
+    await prisma.usuario.create({
+      data: {
+        id_rol: rolAdministrador.id_rol,
+        email: emailAdmin,
+        password_hash: passwordHash,
+        nombre: "Administrador",
+        apellido: "IncuBase",
+        telefono: "0000-0000",
+        id_estado_usuario: estadoActivo.id_estado_usuario,
+      },
+    });
+
+    console.log("Usuario administrador inicial creado correctamente");
+  } else {
+    console.log("El usuario administrador inicial ya existe");
+  }
 
   console.log("Catálogos cargados correctamente");
 }
 
 main()
   .catch((e) => {
+    console.error("Error al ejecutar el seed:");
     console.error(e);
     process.exit(1);
   })

@@ -108,6 +108,16 @@ const validarFechaObligatoria = (value, fieldName) => {
   return date;
 };
 
+const validarUsuarioAutenticado = (usuarioAutenticado) => {
+  const idUsuario = Number(usuarioAutenticado?.id_usuario);
+
+  if (!idUsuario || Number.isNaN(idUsuario)) {
+    throw createError("Usuario autenticado no válido.", 401);
+  }
+
+  return idUsuario;
+};
+
 const validarDatosNido = (data) => {
   if (!data.idEspecie) {
     throw createError("Debes seleccionar la especie del nido.");
@@ -392,7 +402,9 @@ const cancelarAlertasPendientesDelNido = async (tx, idNido) => {
   });
 };
 
-const crearNido = async (data) => {
+const crearNido = async (data, usuarioAutenticado) => {
+  const idUsuario = validarUsuarioAutenticado(usuarioAutenticado);
+
   const datosValidados = validarDatosNido(data);
 
   await validarCorralActivo(data.idCorral);
@@ -434,7 +446,7 @@ const crearNido = async (data) => {
     data: {
       codigo_nido: await generarCodigoNido(),
       id_especie: Number(data.idEspecie),
-      registrado_por: Number(data.registradoPor || 1),
+      registrado_por: idUsuario,
       id_sector_corral: Number(sector.id_sector_corral),
 
       fecha_hora_desove: datosValidados.fechaHoraDesove,

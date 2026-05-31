@@ -23,7 +23,9 @@ const obtenerNidosPorCorral = async (req, res) => {
 
 const crearNido = async (req, res) => {
   try {
-    const nido = await nidosService.crearNido(req.body);
+    const usuarioAutenticado = req.usuario || req.user || req.authUser;
+
+    const nido = await nidosService.crearNido(req.body, usuarioAutenticado);
 
     return res.status(201).json({
       ok: true,
