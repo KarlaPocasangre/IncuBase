@@ -38,44 +38,38 @@ export const formatNidosEclosionadosParaSelect = (data) => {
     return estado === "eclosionado" && !nido.exhumacion;
   });
 
-  return listaNidos.map((nido) => ({
-    id: String(nido.id_nido),
-    codigo: nido.codigo_nido,
-    label: `${nido.codigo_nido} - ${
-      nido.especie?.nombre_comun || "Sin especie"
-    }`,
-    especie: nido.especie?.nombre_comun || "Sin especie",
-    fechaEclosion: nido.eclosion?.fecha_hora_eclosion || "Sin fecha",
-    huevosIniciales: Number(nido.cantidad_huevos || 0),
-    liberadosVivos:
-      Number(nido.eclosion?.neonatos_vivos_fuera_arena || 0) +
-      Number(nido.eclosion?.neonatos_vivos_dentro_arena || 0),
-  }));
+  return listaNidos.map((nido) => {
+    const vivosFuera = Number(nido.eclosion?.neonatos_vivos_fuera_arena || 0);
+    const vivosDentro = Number(nido.eclosion?.neonatos_vivos_dentro_arena || 0);
+
+    return {
+      id: String(nido.id_nido),
+      codigo: nido.codigo_nido,
+      label: `${nido.codigo_nido} - ${
+        nido.especie?.nombre_comun || "Sin especie"
+      }`,
+      especie: nido.especie?.nombre_comun || "Sin especie",
+      fechaEclosion: nido.eclosion?.fecha_hora_eclosion || "Sin fecha",
+      huevosIniciales: Number(nido.cantidad_huevos || 0),
+      liberadosVivos: vivosFuera + vivosDentro,
+    };
+  });
 };
 
 export const getResumenExhumacion = (form, nidoSeleccionado) => {
-  const huevosIniciales = nidoSeleccionado?.huevosIniciales || 0;
-  const liberadosVivos = nidoSeleccionado?.liberadosVivos || 0;
+  const huevosIniciales = Number(nidoSeleccionado?.huevosIniciales || 0);
+  const liberadosVivos = Number(nidoSeleccionado?.liberadosVivos || 0);
+
+  const huevosSinEmbrion = Number(form.huevosSinEmbrion || 0);
+  const embrionesMuertosCampo = Number(form.embrionesMuertos || 0);
+  const huevosNoEclosionados = Number(form.huevosNoEclosionados || 0);
+  const neonatosMuertosNido = Number(form.neonatosMuertosNido || 0);
 
   const sinEclosionar =
-    form.totalSinEclosionar !== ""
-      ? Number(form.totalSinEclosionar) || 0
-      : nidoSeleccionado
-        ? Math.max(huevosIniciales - liberadosVivos, 0)
-        : 0;
+    Number(form.totalSinEclosionar || 0) ||
+    huevosSinEmbrion + embrionesMuertosCampo + huevosNoEclosionados;
 
-  const etapas = [
-    form.huevosSinEmbrion,
-    form.embrionesMuertos,
-    form.huevosNoEclosionados,
-    form.neonatosMuertosNido,
-  ];
-
-  const hayDatosEtapa = etapas.some((valor) => valor !== "");
-
-  const embrionesMuertos = hayDatosEtapa
-    ? etapas.reduce((total, valor) => total + (Number(valor) || 0), 0)
-    : sinEclosionar;
+  const embrionesMuertos = embrionesMuertosCampo + neonatosMuertosNido;
 
   return {
     huevosIniciales,
@@ -96,5 +90,4 @@ export const buildExhumacionPayload = (form) => ({
   idTipoDepredador: form.tipoDepredador || null,
   cascaronesEclosionados: form.totalEclosiones,
   observaciones: form.observaciones,
-  realizadoPor: 1,
 });
