@@ -26,6 +26,27 @@ export const getFechaHoraLocalActual = () => {
   return localDate.toISOString().slice(0, 16);
 };
 
+export const calcularDiasIncubacion = (fechaSiembra, fechaEclosion) => {
+  if (!fechaSiembra || !fechaEclosion) {
+    return 0;
+  }
+
+  const inicio = new Date(fechaSiembra);
+  const fin = new Date(fechaEclosion);
+
+  if (Number.isNaN(inicio.getTime()) || Number.isNaN(fin.getTime())) {
+    return 0;
+  }
+
+  const diferenciaMs = fin.getTime() - inicio.getTime();
+
+  if (diferenciaMs < 0) {
+    return 0;
+  }
+
+  return Math.floor(diferenciaMs / (1000 * 60 * 60 * 24));
+};
+
 export const formatNidosParaSelect = (data) => {
   const listaNidos = (data.nidos || data).filter((nido) => {
     const estado = nido.estado_nido?.nombre?.toLowerCase();
@@ -40,7 +61,8 @@ export const formatNidosParaSelect = (data) => {
     } (${nido.cantidad_huevos} huevos)`,
     huevos: Number(nido.cantidad_huevos || 0),
     especie: nido.especie?.nombre_comun || "Sin especie",
-    diasIncubacion: 0,
+    fechaHoraSiembra: nido.fecha_hora_siembra,
+    fechaHoraDesove: nido.fecha_hora_desove,
   }));
 };
 
@@ -56,6 +78,11 @@ export const getCalculosNacimiento = (form, nidoSeleccionado) => {
   const totalNacidos = totalVivos + totalMuertos;
   const huevos = nidoSeleccionado?.huevos || 0;
 
+  const diasIncubacion = calcularDiasIncubacion(
+    nidoSeleccionado?.fechaHoraSiembra,
+    form.fechaEclosion,
+  );
+
   const tasaSupervivencia =
     totalNacidos > 0 ? ((totalVivos / totalNacidos) * 100).toFixed(1) : "0.0";
 
@@ -70,6 +97,7 @@ export const getCalculosNacimiento = (form, nidoSeleccionado) => {
     tasaSupervivencia,
     tasaEclosion,
     huevos,
+    diasIncubacion,
   };
 };
 
@@ -84,5 +112,4 @@ export const buildEclosionPayload = (form) => ({
   neonatosMuertosFueraArena: form.muertosFuera,
   idCondicionMarea: form.condicionMarea,
   observaciones: form.observaciones,
-  registradoPor: 1,
 });

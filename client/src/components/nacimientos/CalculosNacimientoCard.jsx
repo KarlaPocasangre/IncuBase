@@ -11,9 +11,16 @@ function CalculosNacimientoCard({
   onLimpiar,
   totalCoincideConHuevos,
 }) {
+  const nidoResumen = nidoSeleccionado
+    ? {
+        ...nidoSeleccionado,
+        diasIncubacion: calculos.diasIncubacion,
+      }
+    : null;
+
   return (
     <aside className="space-y-4">
-      <ResumenNidoCard nido={nidoSeleccionado} />
+      <ResumenNidoCard nido={nidoResumen} />
 
       <div className="rounded-2xl border border-[#C9DDD8] bg-[#E9F5F1] p-5 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
@@ -68,7 +75,8 @@ function CalculosNacimientoCard({
 
       {nidoSeleccionado && !totalCoincideConHuevos && (
         <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">
-          El total de neonatos debe coincidir con la cantidad de huevos del nido.
+          El total de neonatos debe coincidir con la cantidad de huevos del
+          nido.
         </p>
       )}
 
