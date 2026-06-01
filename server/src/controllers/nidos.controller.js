@@ -23,7 +23,9 @@ const obtenerNidosPorCorral = async (req, res) => {
 
 const crearNido = async (req, res) => {
   try {
-    const nido = await nidosService.crearNido(req.body);
+    const usuarioAutenticado = req.usuario || req.user || req.authUser;
+
+    const nido = await nidosService.crearNido(req.body, usuarioAutenticado);
 
     return res.status(201).json({
       ok: true,
@@ -80,11 +82,51 @@ const obtenerNidos = async (req, res) => {
   }
 };
 
-const eliminarNido = async (req, res) => {
+const actualizarNido = async (req, res) => {
   try {
     const { id } = req.params;
 
-    await nidosService.eliminarNido(id);
+    const nido = await nidosService.actualizarNido(id, req.body);
+
+    return res.json({
+      ok: true,
+      message: "Nido actualizado correctamente",
+      nido,
+    });
+  } catch (error) {
+    console.error("Error al actualizar nido:", error);
+
+    return res.status(error.statusCode || 500).json({
+      ok: false,
+      message: error.message || "Error al actualizar nido",
+    });
+  }
+};
+
+const anularNido = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const nido = await nidosService.anularNido(id);
+
+    return res.json({
+      ok: true,
+      message: "Nido anulado correctamente",
+      nido,
+    });
+  } catch (error) {
+    console.error("Error al anular nido:", error);
+
+    return res.status(error.statusCode || 500).json({
+      ok: false,
+      message: error.message || "Error al anular nido",
+    });
+  }
+};
+
+const eliminarNido = async (req, res) => {
+  try {
+    await nidosService.eliminarNido();
 
     return res.json({
       ok: true,
@@ -95,7 +137,9 @@ const eliminarNido = async (req, res) => {
 
     return res.status(error.statusCode || 500).json({
       ok: false,
-      message: error.message || "Error al eliminar nido",
+      message:
+        error.message ||
+        "No se pueden eliminar nidos del historial del sistema",
     });
   }
 };
@@ -105,5 +149,7 @@ module.exports = {
   crearNido,
   buscarNidoPorCodigo,
   obtenerNidos,
+  actualizarNido,
+  anularNido,
   eliminarNido,
 };

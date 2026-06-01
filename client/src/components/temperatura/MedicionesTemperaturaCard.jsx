@@ -3,6 +3,7 @@ import { Plus, Trash2, Thermometer, Ruler } from "lucide-react";
 import {
   ordenMedicionOptions,
   getTemperatureStatus,
+  formatEstadoTemperatura,
 } from "../../pages/registro/temperatura/temperatura.config";
 
 function MedicionesTemperaturaCard({
@@ -13,19 +14,28 @@ function MedicionesTemperaturaCard({
   onChangeMedicion,
   onRemoveMedicion,
 }) {
+  const estadoPromedioClassName =
+    estadoPromedio === "fuera_rango"
+      ? "text-red-600"
+      : estadoPromedio === "normal"
+        ? "text-emerald-600"
+        : "text-gray-500";
+
   return (
     <section className="rounded-2xl border border-[#D8E5DF] bg-white p-5 shadow-sm">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
             <Thermometer className="h-5 w-5 text-[#0F6B3D]" />
+
             <h3 className="text-base font-bold text-[#163832]">
               Mediciones de temperatura
             </h3>
           </div>
 
           <p className="mt-1 text-sm text-gray-500">
-            Registra una o varias mediciones por profundidad.
+            Registra una o varias mediciones por profundidad. Esta medición se
+            aplicará a los nidos activos del corral seleccionado.
           </p>
         </div>
 
@@ -167,14 +177,8 @@ function MedicionesTemperaturaCard({
             Estado del promedio
           </p>
 
-          <p
-            className={`mt-1 text-xl font-bold ${
-              estadoPromedio === "fuera_rango"
-                ? "text-red-600"
-                : "text-emerald-600"
-            }`}
-          >
-            {estadoPromedio === "fuera_rango" ? "Fuera de rango" : "Normal"}
+          <p className={`mt-1 text-xl font-bold ${estadoPromedioClassName}`}>
+            {formatEstadoTemperatura(estadoPromedio)}
           </p>
         </div>
       </div>

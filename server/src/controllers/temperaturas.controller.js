@@ -70,7 +70,7 @@ const crearRegistroTemperatura = async (req, res) => {
   try {
     const usuarioAutenticado = getAuthenticatedUser(req);
 
-    const registro = await temperaturasService.crearRegistroTemperatura(
+    const resultado = await temperaturasService.crearRegistroTemperatura(
       req.body,
       usuarioAutenticado,
     );
@@ -78,7 +78,7 @@ const crearRegistroTemperatura = async (req, res) => {
     return res.status(201).json({
       ok: true,
       message: "Registro de temperatura creado correctamente",
-      registro,
+      resultado,
     });
   } catch (error) {
     console.error("Error al crear registro de temperatura:", error);
@@ -116,6 +116,33 @@ const actualizarRegistroTemperatura = async (req, res) => {
   }
 };
 
+const actualizarGrupoRegistrosTemperatura = async (req, res) => {
+  try {
+    const usuarioAutenticado = getAuthenticatedUser(req);
+
+    const resultado =
+      await temperaturasService.actualizarGrupoRegistrosTemperatura(
+        req.body,
+        usuarioAutenticado,
+      );
+
+    return res.json({
+      ok: true,
+      message: "Grupo de registros de temperatura actualizado correctamente",
+      resultado,
+    });
+  } catch (error) {
+    console.error("Error al actualizar grupo de temperatura:", error);
+
+    return res.status(getStatusCode(error, 400)).json({
+      ok: false,
+      message:
+        error.message ||
+        "Error al actualizar el grupo de registros de temperatura",
+    });
+  }
+};
+
 const eliminarRegistroTemperatura = async (req, res) => {
   try {
     const resultado = await temperaturasService.eliminarRegistroTemperatura(
@@ -143,5 +170,6 @@ module.exports = {
   obtenerRegistroTemperaturaPorId,
   crearRegistroTemperatura,
   actualizarRegistroTemperatura,
+  actualizarGrupoRegistrosTemperatura,
   eliminarRegistroTemperatura,
 };

@@ -63,6 +63,11 @@ export async function actualizarExhumacion(idExhumacion, payload) {
   return unwrapResponse(response);
 }
 
+/*
+  Se mantiene solo por compatibilidad temporal.
+  En el frontend ya no debería usarse, porque las exhumaciones
+  forman parte del historial del sistema.
+*/
 export async function eliminarExhumacion(idExhumacion) {
   const response = await httpDelete(`/api/exhumaciones/${idExhumacion}`);
 

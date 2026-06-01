@@ -6,7 +6,6 @@ import {
   Plus,
   Skull,
   Turtle,
-  XCircle,
 } from "lucide-react";
 
 import NacimientoFormModal from "../../components/nacimientos/NacimientoFormModal";
@@ -17,7 +16,8 @@ export const nacimientosConfig = {
   pageSubtitle: "Gestión de Nacimientos",
 
   cardTitle: "Gestión de Nacimientos",
-  cardDescription: "Administra los nacimientos del sistema IncuBase",
+  cardDescription:
+    "Administra los nacimientos registrados sin alterar el nido asociado",
   cardIcon: Turtle,
   cardIconColor: "text-[#0F7A4F]",
 
@@ -28,7 +28,7 @@ export const nacimientosConfig = {
   FormModal: NacimientoFormModal,
   DetailModal: NacimientoDetailModal,
 
-  searchPlaceholder: "Buscar por código de nido...",
+  searchPlaceholder: "Buscar por código de nido, marea o responsable...",
 
   searchKeys: [
     "nido",
@@ -126,7 +126,7 @@ export const nacimientosConfig = {
       defaultSortDirection: "asc",
     },
     {
-      key: "responsable",
+      key: "responsableLiberacion",
       header: "Responsable",
     },
     {
@@ -138,12 +138,11 @@ export const nacimientosConfig = {
   actions: [
     {
       key: "edit",
-      label: "Editar",
+      label: "Editar datos operativos",
       icon: Pencil,
       color: "text-[#E6A11D]",
       hover: "hover:bg-orange-50",
     },
-
     {
       key: "detail",
       label: "Ver detalle",

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { obtenerNidos } from "../../../../services/nidos.service";
 import { crearExhumacion } from "../../../../services/exhumaciones.service";
+import { getTiposDepredadorRequest } from "../../../../services/catalogos.service";
 
 import {
   showRegisterError,
@@ -21,6 +22,7 @@ import {
 export function useExhumacionRegistro() {
   const [form, setForm] = useState(initialExhumacionForm);
   const [nidos, setNidos] = useState([]);
+  const [tiposDepredador, setTiposDepredador] = useState([]);
 
   const nidoSeleccionado = nidos.find((nido) => nido.id === form.nido);
 
@@ -31,16 +33,29 @@ export function useExhumacionRegistro() {
   const fechaMaximaActual = getFechaHoraLocalActual();
 
   useEffect(() => {
-    const loadNidos = async () => {
+    const loadData = async () => {
       try {
-        const data = await obtenerNidos();
-        setNidos(formatNidosEclosionadosParaSelect(data));
+        const [dataNidos, dataTiposDepredador] = await Promise.all([
+          obtenerNidos(),
+          getTiposDepredadorRequest(),
+        ]);
+
+        setNidos(formatNidosEclosionadosParaSelect(dataNidos));
+
+        const tipos =
+          dataTiposDepredador?.tiposDepredador ||
+          dataTiposDepredador?.tipos_depredador ||
+          dataTiposDepredador?.data ||
+          dataTiposDepredador ||
+          [];
+
+        setTiposDepredador(tipos);
       } catch (error) {
-        console.error("Error al cargar nidos eclosionados:", error);
+        console.error("Error al cargar datos de exhumación:", error);
       }
     };
 
-    loadNidos();
+    loadData();
   }, []);
 
   const handleChange = (name, value) => {
@@ -160,13 +175,17 @@ export function useExhumacionRegistro() {
         },
       });
 
-      console.error("Error al registrar exhumación:", error.response?.data || error);
+      console.error(
+        "Error al registrar exhumación:",
+        error.response?.data || error,
+      );
     }
   };
 
   return {
     form,
     nidos,
+    tiposDepredador,
     nidoSeleccionado,
     resumen,
     fechaMaximaActual,

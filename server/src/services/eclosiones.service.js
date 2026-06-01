@@ -8,11 +8,21 @@ function serializeBigInt(data) {
   );
 }
 
+function createError(message, statusCode = 400) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+function hasOwn(data, field) {
+  return Object.prototype.hasOwnProperty.call(data, field);
+}
+
 function toNumber(value, fieldName) {
   const numberValue = Number(value);
 
   if (Number.isNaN(numberValue)) {
-    throw new Error(`El campo ${fieldName} debe ser numérico`);
+    throw createError(`El campo ${fieldName} debe ser numérico`);
   }
 
   return numberValue;
@@ -28,13 +38,13 @@ function toOptionalText(value) {
 
 function toDate(value, fieldName) {
   if (!value) {
-    throw new Error(`El campo ${fieldName} es obligatorio`);
+    throw createError(`El campo ${fieldName} es obligatorio`);
   }
 
   const dateValue = new Date(value);
 
   if (Number.isNaN(dateValue.getTime())) {
-    throw new Error(`El campo ${fieldName} debe ser una fecha válida`);
+    throw createError(`El campo ${fieldName} debe ser una fecha válida`);
   }
 
   return dateValue;
@@ -46,7 +56,7 @@ function toOptionalDate(value, fieldName) {
   const dateValue = new Date(value);
 
   if (Number.isNaN(dateValue.getTime())) {
-    throw new Error(`El campo ${fieldName} debe ser una fecha válida`);
+    throw createError(`El campo ${fieldName} debe ser una fecha válida`);
   }
 
   return dateValue;
@@ -56,7 +66,7 @@ function validateNotFuture(dateValue, fieldName) {
   const now = new Date();
 
   if (dateValue && dateValue.getTime() > now.getTime()) {
-    throw new Error(`La ${fieldName} no puede ser una fecha futura`);
+    throw createError(`La ${fieldName} no puede ser una fecha futura`);
   }
 }
 
@@ -64,15 +74,15 @@ function toNonNegativeInteger(value, fieldName) {
   const numberValue = Number(value ?? 0);
 
   if (Number.isNaN(numberValue)) {
-    throw new Error(`El campo ${fieldName} debe ser numérico`);
+    throw createError(`El campo ${fieldName} debe ser numérico`);
   }
 
   if (!Number.isInteger(numberValue)) {
-    throw new Error(`El campo ${fieldName} debe ser un número entero`);
+    throw createError(`El campo ${fieldName} debe ser un número entero`);
   }
 
   if (numberValue < 0) {
-    throw new Error(`El campo ${fieldName} no puede ser negativo`);
+    throw createError(`El campo ${fieldName} no puede ser negativo`);
   }
 
   return numberValue;
@@ -100,7 +110,7 @@ async function obtenerEstadoNidoPorNombre(nombre) {
 
 async function validarCondicionMarea(idCondicionMarea) {
   if (!idCondicionMarea) {
-    throw new Error("Debe seleccionar la condición de marea");
+    throw createError("Debe seleccionar la condición de marea");
   }
 
   const id = toNumber(idCondicionMarea, "idCondicionMarea");
@@ -112,24 +122,58 @@ async function validarCondicionMarea(idCondicionMarea) {
   });
 
   if (!condicionMarea) {
-    throw new Error("La condición de marea seleccionada no existe");
+    throw createError("La condición de marea seleccionada no existe");
   }
 
   return condicionMarea;
 }
 
+function validarCamposPermitidosActualizacion(data) {
+  const camposPermitidos = [
+    "fechaHoraEclosion",
+    "neonatosVivosFueraArena",
+    "neonatosMuertosFueraArena",
+    "neonatosVivosDentroArena",
+    "neonatosMuertosDentroArena",
+    "fechaHoraLiberacion",
+    "idCondicionMarea",
+    "responsableLiberacion",
+    "observaciones",
+  ];
+
+  if (hasOwn(data, "idNido") || hasOwn(data, "id_nido")) {
+    throw createError(
+      "No se puede cambiar el nido asociado a una eclosión registrada.",
+      400,
+    );
+  }
+
+  const camposNoPermitidos = Object.keys(data).filter(
+    (campo) => !camposPermitidos.includes(campo),
+  );
+
+  if (camposNoPermitidos.length > 0) {
+    throw createError(
+      `Solo se pueden editar datos operativos de la eclosión. Campos no permitidos: ${camposNoPermitidos.join(
+        ", ",
+      )}.`,
+      400,
+    );
+  }
+}
+
 function buildEclosionPayload(data, eclosionActual = null) {
-  const fechaHoraEclosion = data.fechaHoraEclosion
+  const fechaHoraEclosion = hasOwn(data, "fechaHoraEclosion")
     ? toDate(data.fechaHoraEclosion, "fechaHoraEclosion")
     : eclosionActual?.fecha_hora_eclosion;
 
   if (!fechaHoraEclosion) {
-    throw new Error("La fecha y hora de eclosión es obligatoria");
+    throw createError("La fecha y hora de eclosión es obligatoria");
   }
 
-  const fechaHoraLiberacion = data.fechaHoraLiberacion
+  const fechaHoraLiberacion = hasOwn(data, "fechaHoraLiberacion")
     ? toOptionalDate(data.fechaHoraLiberacion, "fechaHoraLiberacion")
-    : null;
+    : eclosionActual?.fecha_hora_liberacion || null;
 
   validateNotFuture(fechaHoraEclosion, "fecha de eclosión");
 
@@ -137,51 +181,74 @@ function buildEclosionPayload(data, eclosionActual = null) {
     fechaHoraLiberacion &&
     fechaHoraEclosion.getTime() > fechaHoraLiberacion.getTime()
   ) {
-    throw new Error(
+    throw createError(
       "La fecha de eclosión no puede ser mayor que la fecha de liberación",
     );
   }
 
-  const responsableLiberacion = toOptionalText(data.responsableLiberacion);
+  const responsableLiberacion = hasOwn(data, "responsableLiberacion")
+    ? toOptionalText(data.responsableLiberacion)
+    : eclosionActual?.responsable_liberacion || null;
 
   if (fechaHoraLiberacion && !responsableLiberacion) {
-    throw new Error(
+    throw createError(
       "Debe indicar el responsable de liberación cuando existe fecha de liberación",
     );
   }
 
   if (!fechaHoraLiberacion && responsableLiberacion) {
-    throw new Error(
+    throw createError(
       "Debe indicar la fecha de liberación cuando existe responsable de liberación",
     );
   }
 
-  const observaciones = toOptionalText(data.observaciones);
+  const observaciones = hasOwn(data, "observaciones")
+    ? toOptionalText(data.observaciones)
+    : eclosionActual?.observaciones || null;
 
   if (observaciones && observaciones.length > 1000) {
-    throw new Error("Las observaciones no pueden superar los 1000 caracteres");
+    throw createError(
+      "Las observaciones no pueden superar los 1000 caracteres",
+    );
   }
 
   const payload = {
     fecha_hora_eclosion: fechaHoraEclosion,
-    neonatos_vivos_fuera_arena: toNonNegativeInteger(
-      data.neonatosVivosFueraArena,
-      "neonatos vivos fuera de la arena",
-    ),
-    neonatos_muertos_fuera_arena: toNonNegativeInteger(
-      data.neonatosMuertosFueraArena,
-      "neonatos muertos fuera de la arena",
-    ),
-    neonatos_vivos_dentro_arena: toNonNegativeInteger(
-      data.neonatosVivosDentroArena,
-      "neonatos vivos dentro de la arena",
-    ),
-    neonatos_muertos_dentro_arena: toNonNegativeInteger(
-      data.neonatosMuertosDentroArena,
-      "neonatos muertos dentro de la arena",
-    ),
+
+    neonatos_vivos_fuera_arena: hasOwn(data, "neonatosVivosFueraArena")
+      ? toNonNegativeInteger(
+          data.neonatosVivosFueraArena,
+          "neonatos vivos fuera de la arena",
+        )
+      : Number(eclosionActual?.neonatos_vivos_fuera_arena || 0),
+
+    neonatos_muertos_fuera_arena: hasOwn(data, "neonatosMuertosFueraArena")
+      ? toNonNegativeInteger(
+          data.neonatosMuertosFueraArena,
+          "neonatos muertos fuera de la arena",
+        )
+      : Number(eclosionActual?.neonatos_muertos_fuera_arena || 0),
+
+    neonatos_vivos_dentro_arena: hasOwn(data, "neonatosVivosDentroArena")
+      ? toNonNegativeInteger(
+          data.neonatosVivosDentroArena,
+          "neonatos vivos dentro de la arena",
+        )
+      : Number(eclosionActual?.neonatos_vivos_dentro_arena || 0),
+
+    neonatos_muertos_dentro_arena: hasOwn(data, "neonatosMuertosDentroArena")
+      ? toNonNegativeInteger(
+          data.neonatosMuertosDentroArena,
+          "neonatos muertos dentro de la arena",
+        )
+      : Number(eclosionActual?.neonatos_muertos_dentro_arena || 0),
+
     fecha_hora_liberacion: fechaHoraLiberacion,
-    id_condicion_marea: toNumber(data.idCondicionMarea, "idCondicionMarea"),
+
+    id_condicion_marea: hasOwn(data, "idCondicionMarea")
+      ? toNumber(data.idCondicionMarea, "idCondicionMarea")
+      : Number(eclosionActual?.id_condicion_marea),
+
     responsable_liberacion: responsableLiberacion,
     observaciones,
   };
@@ -189,7 +256,7 @@ function buildEclosionPayload(data, eclosionActual = null) {
   const totalNeonatos = getTotalNeonatos(payload);
 
   if (totalNeonatos <= 0) {
-    throw new Error("Debe registrar al menos un neonato vivo o muerto");
+    throw createError("Debe registrar al menos un neonato vivo o muerto");
   }
 
   return payload;
@@ -197,14 +264,14 @@ function buildEclosionPayload(data, eclosionActual = null) {
 
 function validarCoherenciaConNido(payload, nido) {
   if (!nido) {
-    throw new Error("El nido asociado a la eclosión no existe");
+    throw createError("El nido asociado a la eclosión no existe");
   }
 
   const totalNeonatos = getTotalNeonatos(payload);
   const cantidadHuevos = Number(nido.cantidad_huevos || 0);
 
   if (cantidadHuevos > 0 && totalNeonatos !== cantidadHuevos) {
-    throw new Error(
+    throw createError(
       `El total de neonatos (${totalNeonatos}) debe ser igual a la cantidad de huevos del nido (${cantidadHuevos})`,
     );
   }
@@ -223,7 +290,7 @@ function validarCoherenciaConNido(payload, nido) {
     fechaReferencia &&
     payload.fecha_hora_eclosion.getTime() < fechaReferencia.getTime()
   ) {
-    throw new Error(
+    throw createError(
       "La fecha de eclosión no puede ser anterior a la fecha de siembra o desove del nido",
     );
   }
@@ -407,7 +474,7 @@ async function obtenerEclosionPorId(id) {
   });
 
   if (!eclosion) {
-    throw new Error("No se encontró la eclosión solicitada");
+    throw createError("No se encontró la eclosión solicitada", 404);
   }
 
   return serializeBigInt(eclosion);
@@ -422,8 +489,9 @@ async function crearEclosion(data, usuarioAutenticado) {
     data.registradoPor;
 
   if (!registradoPor) {
-    throw new Error(
+    throw createError(
       "No se pudo identificar el usuario que registra la eclosión",
+      401,
     );
   }
 
@@ -439,17 +507,20 @@ async function crearEclosion(data, usuarioAutenticado) {
   });
 
   if (!nido) {
-    throw new Error("El nido seleccionado no existe");
+    throw createError("El nido seleccionado no existe", 404);
   }
 
   if (nido.eclosion) {
-    throw new Error("Este nido ya tiene una eclosión registrada");
+    throw createError("Este nido ya tiene una eclosión registrada");
   }
 
   const estadoEclosionado = await obtenerEstadoNidoPorNombre("Eclosionado");
 
   if (!estadoEclosionado) {
-    throw new Error('No existe el estado de nido "Eclosionado" en catálogos');
+    throw createError(
+      'No existe el estado de nido "Eclosionado" en catálogos',
+      500,
+    );
   }
 
   const payload = buildEclosionPayload(data);
@@ -481,6 +552,8 @@ async function crearEclosion(data, usuarioAutenticado) {
 }
 
 async function actualizarEclosion(id, data) {
+  validarCamposPermitidosActualizacion(data);
+
   const idEclosion = toNumber(id, "idEclosion");
 
   const eclosionActual = await prisma.eclosion.findUnique({
@@ -493,12 +566,12 @@ async function actualizarEclosion(id, data) {
   });
 
   if (!eclosionActual) {
-    throw new Error("No se encontró la eclosión solicitada");
+    throw createError("No se encontró la eclosión solicitada", 404);
   }
 
-  await validarCondicionMarea(data.idCondicionMarea);
-
   const payload = buildEclosionPayload(data, eclosionActual);
+
+  await validarCondicionMarea(payload.id_condicion_marea);
 
   validarCoherenciaConNido(payload, eclosionActual.nido);
 
@@ -512,28 +585,11 @@ async function actualizarEclosion(id, data) {
   return obtenerEclosionPorId(idEclosion);
 }
 
-async function eliminarEclosion(id) {
-  const idEclosion = toNumber(id, "idEclosion");
-
-  const eclosion = await prisma.eclosion.findUnique({
-    where: {
-      id_eclosion: idEclosion,
-    },
-  });
-
-  if (!eclosion) {
-    throw new Error("No se encontró la eclosión solicitada");
-  }
-
-  await prisma.eclosion.delete({
-    where: {
-      id_eclosion: idEclosion,
-    },
-  });
-
-  return {
-    id_eclosion: idEclosion,
-  };
+async function eliminarEclosion() {
+  throw createError(
+    "No se pueden eliminar nacimientos porque forman parte del historial del sistema. Usa la edición controlada para corregir datos operativos.",
+    405,
+  );
 }
 
 module.exports = {

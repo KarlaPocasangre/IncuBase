@@ -36,6 +36,7 @@ function formatNivelLabel(nivel) {
     media: "Media",
     alta: "Alta",
     critica: "Crítica",
+    crítica: "Crítica",
   };
 
   return labels[normalizeText(nivel)] || nivel || "Sin nivel";
@@ -60,16 +61,34 @@ function calcularPromedio(numeros) {
   return Number((total / numeros.length).toFixed(1));
 }
 
+/*
+  Para técnico:
+  Activo = todavía necesita monitoreo operativo.
+  No cuenta eclosionado, exhumado ni anulado.
+*/
 function nidoEstaActivo(nido) {
   const estado = normalizeText(nido.estado_nido?.nombre);
 
-  return !["exhumado", "anulado"].includes(estado);
+  return !["eclosionado", "exhumado", "anulado"].includes(estado);
 }
 
+/*
+  Para próximos a eclosión y temperaturas pendientes.
+*/
 function nidoPendienteEclosion(nido) {
   const estado = normalizeText(nido.estado_nido?.nombre);
 
   return !["eclosionado", "exhumado", "anulado"].includes(estado);
+}
+
+/*
+  Para ocupación de corrales:
+  Un nido eclosionado todavía puede ocupar sector hasta ser exhumado.
+*/
+function nidoOcupaSector(nido) {
+  const estado = normalizeText(nido.estado_nido?.nombre);
+
+  return !["exhumado", "anulado"].includes(estado);
 }
 
 function getTiempoRelativo(fecha) {
@@ -144,24 +163,39 @@ async function obtenerNidosPorEstado() {
 }
 
 async function obtenerAlertasPorNivel() {
-  const alertasPorNivelRaw = await prisma.alertas.groupBy({
-    by: ["nivel"],
-    _count: {
-      id_alerta: true,
+  const alertas = await prisma.alertas.findMany({
+    where: {
+      NOT: [
+        {
+          estado: {
+            equals: "resuelta",
+            mode: "insensitive",
+          },
+        },
+        {
+          estado: {
+            equals: "cancelada",
+            mode: "insensitive",
+          },
+        },
+      ],
+    },
+    select: {
+      nivel: true,
     },
   });
 
   const nivelesBase = ["baja", "media", "alta", "critica"];
 
   return nivelesBase.map((nivel) => {
-    const encontrado = alertasPorNivelRaw.find(
-      (item) => normalizeText(item.nivel) === nivel,
-    );
+    const total = alertas.filter(
+      (alerta) => normalizeText(alerta.nivel) === nivel,
+    ).length;
 
     return {
       nivel,
       label: formatNivelLabel(nivel),
-      total: encontrado?._count?.id_alerta || 0,
+      total,
     };
   });
 }
@@ -314,20 +348,43 @@ async function obtenerActividadReciente(limit = 8) {
 }
 
 async function obtenerTendenciaMensual() {
+  const year = new Date().getFullYear();
+
+  const inicioAnio = new Date(year, 0, 1);
+  const finAnio = new Date(year, 11, 31, 23, 59, 59, 999);
+
   const [nidos, eclosiones, exhumaciones] = await Promise.all([
     prisma.nido.findMany({
+      where: {
+        fecha_creacion: {
+          gte: inicioAnio,
+          lte: finAnio,
+        },
+      },
       select: {
         fecha_creacion: true,
       },
     }),
 
     prisma.eclosion.findMany({
+      where: {
+        fecha_registro: {
+          gte: inicioAnio,
+          lte: finAnio,
+        },
+      },
       select: {
         fecha_registro: true,
       },
     }),
 
     prisma.exhumacion.findMany({
+      where: {
+        fecha_registro: {
+          gte: inicioAnio,
+          lte: finAnio,
+        },
+      },
       select: {
         fecha_registro: true,
       },
@@ -397,7 +454,7 @@ async function obtenerOcupacionCorrales() {
     const totalSectores = corral.sector_corral.length;
 
     const sectoresOcupados = corral.sector_corral.filter((sector) =>
-      sector.nido.some(nidoEstaActivo),
+      sector.nido.some(nidoOcupaSector),
     ).length;
 
     const porcentaje =
@@ -433,22 +490,35 @@ async function obtenerResultadosPorEspecie() {
   });
 
   return especies.map((especie) => {
-    const nidosActivos = especie.nido.filter(nidoEstaActivo);
-    const totalNidos = nidosActivos.length;
+    const nidosValidos = especie.nido.filter((nido) => {
+      const estado = normalizeText(nido.estado_nido?.nombre);
 
-    const totalHuevos = nidosActivos.reduce(
+      return estado !== "anulado";
+    });
+
+    const totalNidos = nidosValidos.length;
+
+    const totalHuevos = nidosValidos.reduce(
       (total, nido) => total + Number(nido.cantidad_huevos || 0),
       0,
     );
 
-    const totalNeonatosVivos = nidosActivos.reduce((total, nido) => {
-      if (!nido.eclosion) return total;
+    const totalNeonatosVivos = nidosValidos.reduce((total, nido) => {
+      const eclosiones = Array.isArray(nido.eclosion)
+        ? nido.eclosion
+        : nido.eclosion
+          ? [nido.eclosion]
+          : [];
 
-      return (
-        total +
-        Number(nido.eclosion.neonatos_vivos_fuera_arena || 0) +
-        Number(nido.eclosion.neonatos_vivos_dentro_arena || 0)
-      );
+      const vivosNido = eclosiones.reduce((subtotal, eclosion) => {
+        return (
+          subtotal +
+          Number(eclosion.neonatos_vivos_fuera_arena || 0) +
+          Number(eclosion.neonatos_vivos_dentro_arena || 0)
+        );
+      }, 0);
+
+      return total + vivosNido;
     }, 0);
 
     const tasaExito =
@@ -470,9 +540,9 @@ async function obtenerResultadosPorEspecie() {
 
 async function obtenerTemperaturaPromedio() {
   const registros = await prisma.registro_temperatura.findMany({
-    take: 12,
+    take: 120,
     orderBy: {
-      fecha_hora_medicion: "asc",
+      fecha_registro: "desc",
     },
     include: {
       detalle_temperatura: true,
@@ -484,21 +554,41 @@ async function obtenerTemperaturaPromedio() {
     },
   });
 
-  return registros.map((registro) => {
-    const temperaturas = registro.detalle_temperatura.map((detalle) =>
-      Number(detalle.temperatura),
-    );
+  const grupos = new Map();
 
-    const promedio = calcularPromedio(temperaturas);
+  registros.forEach((registro) => {
+    const corral = registro.sector_corral?.corral?.codigo || "Sin corral";
+    const fecha = registro.fecha_hora_medicion;
 
-    return {
-      id: registro.id_registro_temperatura,
-      fecha: registro.fecha_hora_medicion,
-      promedio,
-      corral: registro.sector_corral?.corral?.codigo || "Sin corral",
-      sector: registro.sector_corral?.codigo_sector || "Sin sector",
-    };
+    const key = `${corral}-${new Date(fecha).toISOString()}`;
+
+    if (!grupos.has(key)) {
+      grupos.set(key, {
+        id: key,
+        fecha,
+        corral,
+        sector: "Todos",
+        temperaturas: [],
+      });
+    }
+
+    const grupo = grupos.get(key);
+
+    registro.detalle_temperatura.forEach((detalle) => {
+      grupo.temperaturas.push(Number(detalle.temperatura || 0));
+    });
   });
+
+  return Array.from(grupos.values())
+    .map((grupo) => ({
+      id: grupo.id,
+      fecha: grupo.fecha,
+      promedio: calcularPromedio(grupo.temperaturas),
+      corral: grupo.corral,
+      sector: grupo.sector,
+    }))
+    .sort((a, b) => new Date(a.fecha) - new Date(b.fecha))
+    .slice(-12);
 }
 
 /* =========================
@@ -525,8 +615,16 @@ async function obtenerProximosAEclosionTecnico() {
     },
   });
 
-  return nidos.filter((nido) => {
-    if (!nidoPendienteEclosion(nido)) return false;
+  const nidosProximos = nidos.filter((nido) => {
+    const estado = normalizeText(nido.estado_nido?.nombre);
+
+    if (["eclosionado", "exhumado", "anulado"].includes(estado)) {
+      return false;
+    }
+
+    if (estado === "proximo a eclosion") {
+      return true;
+    }
 
     const fechaEstimada = addDays(
       new Date(nido.fecha_hora_siembra),
@@ -534,7 +632,9 @@ async function obtenerProximosAEclosionTecnico() {
     );
 
     return !isBefore(fechaEstimada, hoy) && !isAfter(fechaEstimada, limite);
-  }).length;
+  });
+
+  return nidosProximos.length;
 }
 
 async function obtenerTemperaturasPendientesTecnico() {
@@ -559,11 +659,11 @@ async function obtenerTemperaturasPendientesTecnico() {
     },
   });
 
-  const sectoresConNidosActivos = sectores.filter((sector) =>
-    sector.nido.some(nidoEstaActivo),
+  const sectoresConNidosPendientes = sectores.filter((sector) =>
+    sector.nido.some(nidoPendienteEclosion),
   );
 
-  return sectoresConNidosActivos.filter(
+  return sectoresConNidosPendientes.filter(
     (sector) => sector.registro_temperatura.length === 0,
   ).length;
 }
@@ -663,14 +763,14 @@ async function obtenerAlertasPendientesTecnico() {
 
     return {
       id: alerta.id_alerta,
-      title: alerta.titulo,
+      title: alerta.titulo || "Alerta pendiente",
       description,
       level: nivel.level,
       time: getTiempoRelativo(alerta.fecha_generacion),
       color: nivel.color,
       dot: nivel.dot,
       tipo: alerta.tipo_alerta?.nombre || "Alerta",
-      mensaje: alerta.mensaje,
+      mensaje: alerta.mensaje || "Sin mensaje",
     };
   });
 }

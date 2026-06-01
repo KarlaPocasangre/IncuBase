@@ -187,11 +187,6 @@ function DashboardTecnicoPage() {
       const response = await obtenerDashboardTecnico();
       const dashboard = unwrapDashboardData(response);
 
-      console.log("Dashboard técnico recibido:", dashboard);
-      console.log("Resumen recibido:", dashboard?.resumen);
-      console.log("Especies recibidas:", dashboard?.especies);
-      console.log("Alertas recibidas:", dashboard?.alertas);
-
       const especies =
         dashboard?.especies ||
         dashboard?.especiesMonitoreo ||

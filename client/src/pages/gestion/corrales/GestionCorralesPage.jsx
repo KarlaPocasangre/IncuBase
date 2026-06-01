@@ -54,6 +54,12 @@ function formatFecha(fecha) {
   });
 }
 
+function puedeCerrarCorral(corral) {
+  const estado = normalizeText(corral.estado);
+
+  return estado !== "cerrado";
+}
+
 function mapCorralToRow(corral) {
   const estado = corral.estado || corral.estado_corral?.nombre || "Sin estado";
   const tipo = corral.tipo || corral.tipo_corral?.nombre || "Sin tipo";
@@ -78,7 +84,7 @@ function mapCorralToRow(corral) {
       : "") ||
     "Sin usuario";
 
-  return {
+  const mapped = {
     id: corral.id_corral || corral.id,
     id_corral: corral.id_corral || corral.id,
 
@@ -107,6 +113,11 @@ function mapCorralToRow(corral) {
     usuario,
 
     raw: corral,
+  };
+
+  return {
+    ...mapped,
+    canCerrar: puedeCerrarCorral(mapped),
   };
 }
 
@@ -278,6 +289,17 @@ function CorralesPage() {
   };
 
   const handleDelete = async (corral) => {
+    const estado = normalizeText(corral.estado);
+
+    if (estado === "cerrado") {
+      showCrudError({
+        module: MODULES.CORRAL,
+        action: ACTIONS.UPDATE,
+      });
+
+      return;
+    }
+
     try {
       await cerrarCorral(corral.id_corral || corral.id);
 

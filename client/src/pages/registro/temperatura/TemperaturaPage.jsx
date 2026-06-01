@@ -17,16 +17,14 @@ import SaveButton from "../../../components/common/SaveButton";
 import ClearButton from "../../../components/common/ClearButton";
 
 import {
+  actualizarGrupoRegistrosTemperatura,
   actualizarRegistroTemperatura,
   crearRegistroTemperatura,
   obtenerRegistrosTemperatura,
   obtenerResumenTemperaturas,
 } from "../../../services/temperaturas.service";
 
-import {
-  obtenerCorrales,
-  obtenerSectoresPorCorral,
-} from "../../../services/corrales.service";
+import { obtenerCorrales } from "../../../services/corrales.service";
 
 import {
   buildTemperaturaPayload,
@@ -56,7 +54,6 @@ const TEMPERATURA_MODULE = {
 
 const initialFormData = {
   idCorral: "",
-  idSector: "",
   fechaHoraMedicion: "",
   observaciones: "",
 };
@@ -80,13 +77,30 @@ const createInitialMedicion = () => ({
   orden: "Primera medición",
 });
 
+function normalizeText(value) {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+function getEstadoCorral(corral) {
+  return (
+    corral.estado ||
+    corral.estado_corral?.nombre ||
+    corral.estadoCorral ||
+    corral.nombre_estado ||
+    ""
+  );
+}
+
 function TemperaturaPage() {
   const [activeTab, setActiveTab] = useState(temperaturaTabs.registro);
   const [selectedRegistro, setSelectedRegistro] = useState(null);
   const [editingRegistro, setEditingRegistro] = useState(null);
 
   const [corrales, setCorrales] = useState([]);
-  const [sectores, setSectores] = useState([]);
   const [registrosTemperatura, setRegistrosTemperatura] = useState([]);
   const [resumenTemperatura, setResumenTemperatura] = useState(
     initialResumenTemperatura,
@@ -95,7 +109,6 @@ function TemperaturaPage() {
   const [loading, setLoading] = useState(false);
   const [loadingUpdate, setLoadingUpdate] = useState(false);
   const [loadingCorrales, setLoadingCorrales] = useState(false);
-  const [loadingSectores, setLoadingSectores] = useState(false);
   const [loadingTemperaturas, setLoadingTemperaturas] = useState(false);
 
   const [formData, setFormData] = useState(initialFormData);
@@ -134,16 +147,18 @@ function TemperaturaPage() {
         const data = await obtenerCorrales();
         const corralesData = data?.corrales || [];
 
-        const corralesFormateados = corralesData.map((corral) => ({
-          id: corral.id || corral.id_corral,
-          codigo: corral.codigo,
-          ubicacion: corral.ubicacion,
-          estado: corral.estado,
-          tipo: corral.tipo,
-        }));
+        const corralesActivos = corralesData
+          .map((corral) => ({
+            id: corral.id || corral.id_corral,
+            codigo: corral.codigo,
+            ubicacion: corral.ubicacion,
+            estado: getEstadoCorral(corral),
+            tipo: corral.tipo,
+          }))
+          .filter((corral) => normalizeText(corral.estado) === "activo");
 
         if (isMounted) {
-          setCorrales(corralesFormateados);
+          setCorrales(corralesActivos);
         }
       } catch (error) {
         console.error("Error al cargar corrales:", error);
@@ -169,57 +184,6 @@ function TemperaturaPage() {
     cargarDatosTemperatura();
   }, [cargarDatosTemperatura]);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    const cargarSectores = async () => {
-      if (!formData.idCorral) {
-        setSectores([]);
-        return;
-      }
-
-      try {
-        setLoadingSectores(true);
-
-        const data = await obtenerSectoresPorCorral(formData.idCorral);
-        const sectoresData = data?.sectores || [];
-
-        const sectoresFormateados = sectoresData.map((sector) => ({
-          id: sector.id || sector.idSectorCorral || sector.id_sector_corral,
-          idSectorCorral:
-            sector.idSectorCorral || sector.id_sector_corral || sector.id,
-          idCorral: sector.idCorral || sector.id_corral,
-          codigo: sector.codigo || sector.codigo_sector,
-          fila: sector.fila,
-          columna: sector.columna,
-          descripcion: sector.descripcion,
-          tieneNido: sector.tieneNido,
-          nido: sector.nido,
-        }));
-
-        if (isMounted) {
-          setSectores(sectoresFormateados);
-        }
-      } catch (error) {
-        console.error("Error al cargar sectores:", error);
-
-        if (isMounted) {
-          setSectores([]);
-        }
-      } finally {
-        if (isMounted) {
-          setLoadingSectores(false);
-        }
-      }
-    };
-
-    cargarSectores();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [formData.idCorral]);
-
   const medicionesValidas = useMemo(() => {
     return getMedicionesValidas(mediciones);
   }, [mediciones]);
@@ -236,7 +200,7 @@ function TemperaturaPage() {
     return validarFormularioTemperatura(formData, mediciones);
   }, [formData, mediciones]);
 
-  const puedeGuardar = !mensajeValidacion && !loading;
+  const puedeGuardar = !mensajeValidacion && !loading && corrales.length > 0;
 
   const statsTemperatura = useMemo(() => {
     const promedioGeneral =
@@ -300,12 +264,7 @@ function TemperaturaPage() {
     setFormData((prev) => ({
       ...prev,
       [name]: value,
-      ...(name === "idCorral" ? { idSector: "" } : {}),
     }));
-
-    if (name === "idCorral") {
-      setSectores([]);
-    }
   };
 
   const handleAddMedicion = () => {
@@ -343,7 +302,6 @@ function TemperaturaPage() {
 
   const handleClearForm = () => {
     setFormData(initialFormData);
-    setSectores([]);
     setMediciones([createInitialMedicion()]);
   };
 
@@ -388,7 +346,14 @@ function TemperaturaPage() {
     try {
       setLoadingUpdate(true);
 
-      await actualizarRegistroTemperatura(idRegistroTemperatura, payload);
+      if (editingRegistro?.esRegistroAgrupado) {
+        await actualizarGrupoRegistrosTemperatura({
+          ...payload,
+          idsRegistros: editingRegistro.idsRegistros,
+        });
+      } else {
+        await actualizarRegistroTemperatura(idRegistroTemperatura, payload);
+      }
 
       await cargarDatosTemperatura();
 
@@ -411,10 +376,6 @@ function TemperaturaPage() {
 
   const corralSeleccionado =
     corrales.find((corral) => Number(corral.id) === Number(formData.idCorral))
-      ?.codigo || "Sin seleccionar";
-
-  const sectorSeleccionado =
-    sectores.find((sector) => Number(sector.id) === Number(formData.idSector))
       ?.codigo || "Sin seleccionar";
 
   const promedioLabel =
@@ -479,7 +440,8 @@ function TemperaturaPage() {
               </div>
 
               <p className="mt-1 text-sm text-gray-500">
-                Registra mediciones y consulta el historial de monitoreo.
+                Registra mediciones generales por corral y consulta el historial
+                de monitoreo.
               </p>
             </div>
 
@@ -523,10 +485,8 @@ function TemperaturaPage() {
                 <TemperaturaForm
                   formData={formData}
                   corralesOptions={corrales}
-                  sectoresFiltrados={sectores}
                   onChange={handleChangeForm}
                   loadingCorrales={loadingCorrales}
-                  loadingSectores={loadingSectores}
                 />
 
                 <MedicionesTemperaturaCard
@@ -551,7 +511,15 @@ function TemperaturaPage() {
                 <div className="mt-5 space-y-3">
                   <ResumenItem label="Corral" value={corralSeleccionado} />
 
-                  <ResumenItem label="Sector" value={sectorSeleccionado} />
+                  <ResumenItem
+                    label="Aplicación"
+                    value="Todos los nidos activos del corral"
+                  />
+
+                  <ResumenItem
+                    label="Exclusiones"
+                    value="Eclosionados y exhumados"
+                  />
 
                   <ResumenItem
                     label="Mediciones"

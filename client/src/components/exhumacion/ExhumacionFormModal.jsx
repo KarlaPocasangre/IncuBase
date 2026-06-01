@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import BaseModal from "../common/BaseModal";
 import ModalActions from "../common/ModalActions";
@@ -7,12 +7,101 @@ import DateTimeInput from "../common/DateTimeInput";
 
 function formatDateForInput(dateString) {
   if (!dateString) return "";
-  return dateString.replace(" ", "T");
+
+  const date = new Date(dateString);
+
+  if (!Number.isNaN(date.getTime())) {
+    const timezoneOffset = date.getTimezoneOffset() * 60000;
+    const localDate = new Date(date.getTime() - timezoneOffset);
+
+    return localDate.toISOString().slice(0, 16);
+  }
+
+  return String(dateString).replace(" ", "T").slice(0, 16);
 }
 
 function formatDateForTable(dateString) {
   if (!dateString) return "";
-  return dateString.replace("T", " ");
+
+  return String(dateString).replace("T", " ");
+}
+
+function toNumber(value) {
+  if (value === "" || value === null || value === undefined) return 0;
+
+  return Number(value);
+}
+
+function getInitialTipoDepredador(exhumacion) {
+  return (
+    exhumacion?.tipoDepredador ||
+    exhumacion?.raw?.tipo_depredador?.nombre ||
+    exhumacion?.depredacion ||
+    "Sin depredación"
+  );
+}
+
+function getInitialIdTipoDepredador(exhumacion) {
+  return (
+    exhumacion?.idTipoDepredador ||
+    exhumacion?.raw?.id_tipo_depredador ||
+    exhumacion?.raw?.tipo_depredador?.id_tipo_depredador ||
+    ""
+  );
+}
+
+function buildInitialForm(exhumacion) {
+  const tipoDepredador = getInitialTipoDepredador(exhumacion);
+
+  const evidenciaDepredacion =
+    exhumacion?.evidenciaDepredacion ??
+    exhumacion?.raw?.evidencia_depredacion ??
+    tipoDepredador !== "Sin depredación";
+
+  return {
+    nido: exhumacion?.nido || exhumacion?.raw?.nido?.codigo_nido || "",
+
+    fechaExhumacion: formatDateForInput(
+      exhumacion?.fechaExhumacionRaw ||
+        exhumacion?.fechaHoraExhumacion ||
+        exhumacion?.raw?.fecha_hora_exhumacion ||
+        exhumacion?.fechaExhumacion,
+    ),
+
+    responsable: exhumacion?.responsable || "",
+
+    eclosionados:
+      exhumacion?.eclosionados ??
+      exhumacion?.raw?.cascarones_eclosionados ??
+      "",
+
+    huevosSinEmbrion:
+      exhumacion?.huevosSinEmbrion ?? exhumacion?.raw?.huevos_sin_embrion ?? "",
+
+    embrionesMuertos:
+      exhumacion?.embrionesMuertos ?? exhumacion?.raw?.embriones_muertos ?? "",
+
+    noEclosionados:
+      exhumacion?.noEclosionados ??
+      exhumacion?.raw?.huevos_no_eclosionados ??
+      "",
+
+    neonatosMuertosEnNido:
+      exhumacion?.neonatosMuertosEnNido ??
+      exhumacion?.raw?.neonatos_muertos_en_nido ??
+      "",
+
+    evidenciaDepredacion,
+
+    tipoDepredador: evidenciaDepredacion ? tipoDepredador : "Sin depredación",
+
+    idTipoDepredador: evidenciaDepredacion
+      ? String(getInitialIdTipoDepredador(exhumacion) || "")
+      : "",
+
+    observaciones:
+      exhumacion?.observaciones || exhumacion?.raw?.observaciones || "",
+  };
 }
 
 const initialForm = {
@@ -26,6 +115,7 @@ const initialForm = {
   neonatosMuertosEnNido: "",
   evidenciaDepredacion: false,
   tipoDepredador: "Sin depredación",
+  idTipoDepredador: "",
   observaciones: "",
 };
 
@@ -49,33 +139,23 @@ function ExhumacionFormModal({
   onClose,
   onSave,
 }) {
-  const currentExhumacion = exhumacion || item;
+  const currentExhumacion = useMemo(
+    () => exhumacion || item,
+    [exhumacion, item],
+  );
+
   const isEdit = mode === "edit";
 
+  const tiposDepredadorOptions =
+    currentExhumacion?.tiposDepredadorOptions || [];
+
   const [form, setForm] = useState(initialForm);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open && currentExhumacion && isEdit) {
-      const depredacion =
-        currentExhumacion.depredacion ||
-        currentExhumacion.tipoDepredador ||
-        "Sin depredación";
-
-      setForm({
-        nido: currentExhumacion.nido || "",
-        fechaExhumacion: formatDateForInput(currentExhumacion.fechaExhumacion),
-        responsable: currentExhumacion.responsable || "",
-        eclosionados: currentExhumacion.eclosionados || "",
-        huevosSinEmbrion: currentExhumacion.huevosSinEmbrion || "",
-        embrionesMuertos: currentExhumacion.embrionesMuertos || "",
-        noEclosionados: currentExhumacion.noEclosionados || "",
-        neonatosMuertosEnNido: currentExhumacion.neonatosMuertosEnNido || "",
-        evidenciaDepredacion:
-          currentExhumacion.evidenciaDepredacion ??
-          depredacion !== "Sin depredación",
-        tipoDepredador: depredacion,
-        observaciones: currentExhumacion.observaciones || "",
-      });
+      setForm(buildInitialForm(currentExhumacion));
+      return;
     }
 
     if (open && !isEdit) {
@@ -94,14 +174,24 @@ function ExhumacionFormModal({
 
       if (name === "evidenciaDepredacion" && !checked) {
         nextForm.tipoDepredador = "Sin depredación";
+        nextForm.idTipoDepredador = "";
       }
 
-      if (name === "tipoDepredador" && value !== "Sin depredación") {
-        nextForm.evidenciaDepredacion = true;
+      if (name === "evidenciaDepredacion" && checked) {
+        const currentId = getInitialIdTipoDepredador(currentExhumacion);
+        const currentTipo = getInitialTipoDepredador(currentExhumacion);
+
+        nextForm.idTipoDepredador = currentId ? String(currentId) : "";
+        nextForm.tipoDepredador =
+          currentTipo === "Sin depredación" ? "" : currentTipo;
       }
 
-      if (name === "tipoDepredador" && value === "Sin depredación") {
-        nextForm.evidenciaDepredacion = false;
+      if (name === "idTipoDepredador") {
+        const depredadorSeleccionado = tiposDepredadorOptions.find(
+          (depredador) => String(depredador.value) === String(value),
+        );
+
+        nextForm.tipoDepredador = depredadorSeleccionado?.label || "";
       }
 
       return nextForm;
@@ -111,7 +201,18 @@ function ExhumacionFormModal({
   const handleNumberChange = (event) => {
     const { name, value } = event.target;
 
-    if (Number(value) < 0) return;
+    if (value === "") {
+      setForm((prev) => ({
+        ...prev,
+        [name]: "",
+      }));
+      return;
+    }
+
+    const numberValue = Number(value);
+
+    if (Number.isNaN(numberValue)) return;
+    if (numberValue < 0) return;
 
     setForm((prev) => ({
       ...prev,
@@ -119,31 +220,53 @@ function ExhumacionFormModal({
     }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     const tipoDepredador = form.evidenciaDepredacion
       ? form.tipoDepredador
       : "Sin depredación";
 
-    onSave({
+    const payload = {
       ...currentExhumacion,
-      ...form,
-      id: currentExhumacion?.id || Date.now(),
+
+      id: currentExhumacion?.id || currentExhumacion?.idExhumacion,
+      idExhumacion: currentExhumacion?.idExhumacion || currentExhumacion?.id,
+
       nido: form.nido,
+
       fechaExhumacion: formatDateForTable(form.fechaExhumacion),
-      responsable: form.responsable,
+      fechaHoraExhumacion: form.fechaExhumacion,
 
-      eclosionados: Number(form.eclosionados || 0),
-      huevosSinEmbrion: Number(form.huevosSinEmbrion || 0),
-      embrionesMuertos: Number(form.embrionesMuertos || 0),
-      noEclosionados: Number(form.noEclosionados || 0),
-      neonatosMuertosEnNido: Number(form.neonatosMuertosEnNido || 0),
+      responsable: currentExhumacion?.responsable || form.responsable,
 
-      evidenciaDepredacion: form.evidenciaDepredacion,
+      eclosionados: toNumber(form.eclosionados),
+      huevosSinEmbrion: toNumber(form.huevosSinEmbrion),
+      embrionesMuertos: toNumber(form.embrionesMuertos),
+      noEclosionados: toNumber(form.noEclosionados),
+      neonatosMuertosEnNido: toNumber(form.neonatosMuertosEnNido),
+
+      evidenciaDepredacion: Boolean(form.evidenciaDepredacion),
+
       tipoDepredador,
       depredacion: tipoDepredador,
-    });
+
+      idTipoDepredador: form.evidenciaDepredacion
+        ? form.idTipoDepredador
+        : null,
+
+      observaciones: form.observaciones.trim(),
+    };
+
+    try {
+      setSaving(true);
+
+      await onSave(payload);
+
+      onClose?.();
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -153,21 +276,28 @@ function ExhumacionFormModal({
       title={isEdit ? "Editar Exhumación" : "Registrar Exhumación"}
       subtitle={
         isEdit
-          ? "Edita los datos generales de la exhumación"
+          ? "Edita únicamente los datos operativos de la exhumación. El nido asociado no puede cambiarse."
           : "Ingresa los datos de la exhumación"
       }
       maxWidth="max-w-[560px]"
     >
       <form onSubmit={handleSubmit} className="space-y-5">
+        {isEdit && (
+          <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-[13px] font-medium text-orange-700">
+            Esta exhumación ya pertenece a un nido. Por historial, el nido y el
+            responsable original no se pueden modificar.
+          </div>
+        )}
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Nido">
             <input
               name="nido"
               value={form.nido}
-              onChange={handleChange}
               placeholder="Código del nido"
               className={`${inputClass} ${isEdit ? disabledInputClass : ""}`}
               disabled={isEdit}
+              readOnly={isEdit}
               required
             />
           </Field>
@@ -181,16 +311,18 @@ function ExhumacionFormModal({
           />
         </div>
 
-        <Field label="Responsable">
-          <input
-            name="responsable"
-            value={form.responsable}
-            onChange={handleChange}
-            placeholder="Nombre del responsable"
-            className={inputClass}
-            required
-          />
-        </Field>
+        {isEdit && (
+          <Field label="Responsable">
+            <input
+              name="responsable"
+              value={form.responsable}
+              placeholder="Responsable"
+              className={`${inputClass} ${disabledInputClass}`}
+              disabled
+              readOnly
+            />
+          </Field>
+        )}
 
         <section className="rounded-xl border border-[#DDEBE7] bg-[#F8FCFA] p-4">
           <NumberRow
@@ -247,18 +379,20 @@ function ExhumacionFormModal({
           <div className="mt-4">
             <Field label="Tipo de depredador">
               <select
-                name="tipoDepredador"
-                value={form.tipoDepredador}
+                name="idTipoDepredador"
+                value={form.idTipoDepredador}
                 onChange={handleChange}
                 className={inputClass}
                 disabled={!form.evidenciaDepredacion}
+                required={form.evidenciaDepredacion}
               >
-                <option>Sin depredación</option>
-                <option>Cangrejo</option>
-                <option>Perro</option>
-                <option>Hormigas</option>
-                <option>Larvas</option>
-                <option>Aves</option>
+                <option value="">Selecciona un depredador</option>
+
+                {tiposDepredadorOptions.map((depredador) => (
+                  <option key={depredador.value} value={depredador.value}>
+                    {depredador.label}
+                  </option>
+                ))}
               </select>
             </Field>
           </div>
@@ -270,12 +404,22 @@ function ExhumacionFormModal({
             value={form.observaciones}
             onChange={handleChange}
             placeholder="Comentarios adicionales sobre la exhumación..."
+            maxLength={1000}
             className={textareaClass}
           />
+
+          <span className="mt-1 block text-right text-[11px] text-slate-400">
+            {form.observaciones.length}/1000
+          </span>
         </Field>
 
         <ModalActions className="pt-3">
-          <ModalButton variant="cancel" size="sm" onClick={onClose}>
+          <ModalButton
+            variant="cancel"
+            size="sm"
+            onClick={onClose}
+            disabled={saving}
+          >
             Cancelar
           </ModalButton>
 
@@ -283,8 +427,13 @@ function ExhumacionFormModal({
             variant={isEdit ? "update" : "add"}
             size="sm"
             type="submit"
+            disabled={saving}
           >
-            {isEdit ? "Actualizar Registro" : "Guardar Registro"}
+            {saving
+              ? "Guardando..."
+              : isEdit
+                ? "Actualizar Registro"
+                : "Guardar Registro"}
           </ModalButton>
         </ModalActions>
       </form>

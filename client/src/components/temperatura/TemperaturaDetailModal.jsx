@@ -1,4 +1,12 @@
-import { X, Thermometer, CalendarClock, User, MapPin } from "lucide-react";
+import {
+  X,
+  Thermometer,
+  CalendarClock,
+  User,
+  MapPin,
+  Grid2X2,
+  Egg,
+} from "lucide-react";
 
 import {
   formatEstadoTemperatura,
@@ -28,6 +36,7 @@ function getCorralCodigo(registro) {
   if (typeof registro?.corral === "string") return registro.corral;
 
   return (
+    registro?.corralCodigo ||
     registro?.corral?.codigo ||
     registro?.sector_corral?.corral?.codigo ||
     registro?.codigoCorral ||
@@ -115,9 +124,18 @@ function getTemperatura(medicion) {
   return medicion?.temperatura ?? 0;
 }
 
+function getSectores(registro) {
+  return Array.isArray(registro?.sectores) ? registro.sectores : [];
+}
+
+function getNidos(registro) {
+  return Array.isArray(registro?.nidos) ? registro.nidos : [];
+}
+
 function TemperaturaDetailModal({ registro, onClose }) {
   if (!registro) return null;
 
+  const esAgrupado = Boolean(registro?.esRegistroAgrupado);
   const corralCodigo = getCorralCodigo(registro);
   const corralUbicacion = getCorralUbicacion(registro);
   const sectorCodigo = getSectorCodigo(registro);
@@ -126,10 +144,18 @@ function TemperaturaDetailModal({ registro, onClose }) {
   const promedio = getPromedio(registro);
   const mediciones = getMediciones(registro);
   const estado = registro?.estado || "sin_datos";
+  const sectores = getSectores(registro);
+  const nidos = getNidos(registro);
+
+  const totalSectores =
+    registro?.totalSectores || sectores.length || (esAgrupado ? 0 : 1);
+
+  const totalNidosAfectados =
+    registro?.totalNidosAfectados || nidos.length || (registro?.nido ? 1 : 0);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-      <div className="w-full max-w-[620px] rounded-2xl bg-white shadow-2xl">
+      <div className="w-full max-w-[760px] rounded-2xl bg-white shadow-2xl">
         <div className="flex items-start justify-between border-b border-[#D8E5DF] px-6 py-5">
           <div>
             <h2 className="text-lg font-bold text-[#163832]">
@@ -137,7 +163,9 @@ function TemperaturaDetailModal({ registro, onClose }) {
             </h2>
 
             <p className="mt-1 text-sm text-gray-500">
-              Información completa del registro seleccionado
+              {esAgrupado
+                ? "Información completa de la medición general del corral."
+                : "Información completa del registro seleccionado."}
             </p>
           </div>
 
@@ -160,7 +188,9 @@ function TemperaturaDetailModal({ registro, onClose }) {
 
               <div>
                 <h3 className="text-base font-bold text-[#163832]">
-                  {corralCodigo} · {sectorCodigo}
+                  {esAgrupado
+                    ? `${corralCodigo} · Medición general`
+                    : `${corralCodigo} · ${sectorCodigo}`}
                 </h3>
 
                 <p className="mt-1 text-sm text-gray-500">
@@ -171,11 +201,7 @@ function TemperaturaDetailModal({ registro, onClose }) {
           </div>
 
           <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <DetailItem
-              icon={MapPin}
-              label="Ubicación"
-              value={`${corralCodigo} · ${sectorCodigo}`}
-            />
+            <DetailItem icon={MapPin} label="Corral" value={corralCodigo} />
 
             <DetailItem
               icon={MapPin}
@@ -195,6 +221,24 @@ function TemperaturaDetailModal({ registro, onClose }) {
               value={responsable}
             />
 
+            {esAgrupado ? (
+              <>
+                <DetailItem
+                  icon={Grid2X2}
+                  label="Sectores registrados"
+                  value={totalSectores}
+                />
+
+                <DetailItem
+                  icon={Egg}
+                  label="Nidos afectados"
+                  value={totalNidosAfectados}
+                />
+              </>
+            ) : (
+              <DetailItem icon={MapPin} label="Sector" value={sectorCodigo} />
+            )}
+
             <div className="rounded-xl border border-[#D8E5DF] bg-white p-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
                 Estado
@@ -209,6 +253,78 @@ function TemperaturaDetailModal({ registro, onClose }) {
               </span>
             </div>
           </div>
+
+          {esAgrupado && (
+            <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="rounded-2xl border border-[#D8E5DF] bg-white">
+                <div className="border-b border-[#D8E5DF] px-5 py-4">
+                  <h3 className="text-sm font-bold text-[#163832]">
+                    Sectores incluidos
+                  </h3>
+
+                  <p className="mt-1 text-xs text-gray-500">
+                    Sectores donde se registró la medición.
+                  </p>
+                </div>
+
+                <div className="max-h-[180px] overflow-y-auto p-4">
+                  {sectores.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {sectores.map((sector, index) => (
+                        <span
+                          key={`${sector.codigo}-${index}`}
+                          className="rounded-full border border-[#C9DDD8] bg-[#F8FCFA] px-3 py-1 text-xs font-semibold text-[#163832]"
+                        >
+                          {sector.codigo}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-500">
+                      No hay sectores asociados.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-[#D8E5DF] bg-white">
+                <div className="border-b border-[#D8E5DF] px-5 py-4">
+                  <h3 className="text-sm font-bold text-[#163832]">
+                    Nidos afectados
+                  </h3>
+
+                  <p className="mt-1 text-xs text-gray-500">
+                    Nidos activos que recibieron esta temperatura.
+                  </p>
+                </div>
+
+                <div className="max-h-[180px] overflow-y-auto p-4">
+                  {nidos.length > 0 ? (
+                    <div className="space-y-2">
+                      {nidos.map((nido, index) => (
+                        <div
+                          key={`${nido.codigo}-${index}`}
+                          className="rounded-xl border border-[#E5ECE9] bg-[#F8FCFA] px-3 py-2"
+                        >
+                          <p className="text-xs font-bold text-[#163832]">
+                            {nido.codigo || "Sin código"}
+                          </p>
+
+                          <p className="text-[11px] text-gray-500">
+                            Estado: {nido.estado || "Sin estado"}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-500">
+                      No hay nidos asociados.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="rounded-2xl border border-[#D8E5DF] bg-white">
             <div className="border-b border-[#D8E5DF] px-5 py-4">

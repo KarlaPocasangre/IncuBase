@@ -57,6 +57,10 @@ function getFechaMedicion(registro) {
 }
 
 function getIdRegistro(registro) {
+  if (registro?.idsRegistros?.length > 0) {
+    return registro.idsRegistros[0];
+  }
+
   return registro?.id || registro?.id_registro_temperatura;
 }
 
@@ -64,6 +68,7 @@ function getCorralCodigo(registro) {
   if (typeof registro?.corral === "string") return registro.corral;
 
   return (
+    registro?.corralCodigo ||
     registro?.corral?.codigo ||
     registro?.sector_corral?.corral?.codigo ||
     "Sin corral"
@@ -71,6 +76,10 @@ function getCorralCodigo(registro) {
 }
 
 function getSectorCodigo(registro) {
+  if (registro?.esRegistroAgrupado) {
+    return "Medición general del corral";
+  }
+
   if (typeof registro?.sector === "string") return registro.sector;
 
   return (
@@ -117,11 +126,6 @@ function TemperaturaEditModal({
     }));
   });
 
-  if (!registro) return null;
-
-  const corralCodigo = getCorralCodigo(registro);
-  const sectorCodigo = getSectorCodigo(registro);
-
   const promedio = useMemo(() => {
     const temperaturasValidas = mediciones
       .map((medicion) => Number(medicion.temperatura))
@@ -133,6 +137,17 @@ function TemperaturaEditModal({
 
     return Number((total / temperaturasValidas.length).toFixed(2));
   }, [mediciones]);
+
+  if (!registro) return null;
+
+  const esAgrupado = Boolean(registro.esRegistroAgrupado);
+  const corralCodigo = getCorralCodigo(registro);
+  const sectorCodigo = getSectorCodigo(registro);
+
+  const totalSectores =
+    registro.totalSectores || registro.sectores?.length || 0;
+  const totalNidosAfectados =
+    registro.totalNidosAfectados || registro.nidos?.length || 0;
 
   const handleChangeForm = (event) => {
     const { name, value } = event.target;
@@ -191,11 +206,15 @@ function TemperaturaEditModal({
         <div className="flex items-start justify-between border-b border-[#D8E5DF] px-6 py-5">
           <div>
             <h2 className="text-lg font-bold text-[#163832]">
-              Editar registro de temperatura
+              {esAgrupado
+                ? "Editar medición general del corral"
+                : "Editar registro de temperatura"}
             </h2>
 
             <p className="mt-1 text-sm text-gray-500">
-              Corrige los datos de medición sin cambiar corral ni sector.
+              {esAgrupado
+                ? "La corrección se aplicará a todos los sectores del grupo."
+                : "Corrige los datos de medición sin cambiar corral ni sector."}
             </p>
           </div>
 
@@ -221,8 +240,9 @@ function TemperaturaEditModal({
                   </h3>
 
                   <p className="mt-1 text-sm text-amber-700">
-                    Esta edición recalculará las alertas asociadas al registro.
-                    El motivo se guardará dentro de las observaciones.
+                    {esAgrupado
+                      ? "Esta edición actualizará todos los registros internos de esta medición general y recalculará la alerta del corral."
+                      : "Esta edición recalculará las alertas asociadas al registro. El motivo se guardará dentro de las observaciones."}
                   </p>
                 </div>
               </div>
@@ -244,7 +264,7 @@ function TemperaturaEditModal({
 
               <div>
                 <label className="mb-2 block text-sm font-semibold text-[#163832]">
-                  Sector
+                  {esAgrupado ? "Tipo de medición" : "Sector"}
                 </label>
 
                 <input
@@ -254,6 +274,36 @@ function TemperaturaEditModal({
                   className="input-base bg-gray-100 text-gray-500"
                 />
               </div>
+
+              {esAgrupado && (
+                <>
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-[#163832]">
+                      Sectores incluidos
+                    </label>
+
+                    <input
+                      type="text"
+                      value={`${totalSectores} sectores`}
+                      disabled
+                      className="input-base bg-gray-100 text-gray-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-[#163832]">
+                      Nidos afectados
+                    </label>
+
+                    <input
+                      type="text"
+                      value={`${totalNidosAfectados} nidos activos`}
+                      disabled
+                      className="input-base bg-gray-100 text-gray-500"
+                    />
+                  </div>
+                </>
+              )}
 
               <DateTimeInput
                 label="Fecha y hora de medición *"

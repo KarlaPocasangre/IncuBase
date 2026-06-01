@@ -140,19 +140,14 @@ export const corralesConfig = {
       color: "text-[#E6A11D]",
       hover: "hover:bg-orange-50",
     },
+
     {
       key: "delete",
-      label: "Cerrar",
+      label: "Cerrar corral",
       icon: XCircle,
       color: "text-red-400",
       hover: "hover:bg-red-50",
-    },
-    {
-      key: "detail",
-      label: "Ver detalle",
-      icon: FileSearch,
-      color: "text-blue-400",
-      hover: "hover:bg-blue-50",
+      hiddenWhen: (corral) => !corral.canCerrar,
     },
   ],
 

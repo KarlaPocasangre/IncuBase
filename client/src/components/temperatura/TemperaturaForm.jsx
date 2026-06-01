@@ -1,14 +1,12 @@
-import { Fence, MapPin, ClipboardList } from "lucide-react";
+import { Fence, ClipboardList, Info } from "lucide-react";
 import DateTimeInput from "../common/DateTimeInput";
 import { MAX_OBSERVACIONES_TEMPERATURA } from "../../utils/temperaturas.helpers";
 
 function TemperaturaForm({
   formData,
   corralesOptions = [],
-  sectoresFiltrados = [],
   onChange,
   loadingCorrales = false,
-  loadingSectores = false,
 }) {
   const observacionesLength = formData.observaciones?.length || 0;
 
@@ -17,20 +15,21 @@ function TemperaturaForm({
       <div className="mb-5">
         <div className="flex items-center gap-2">
           <ClipboardList className="h-5 w-5 text-[#0F6B3D]" />
+
           <h3 className="text-base font-bold text-[#163832]">
             Datos del registro
           </h3>
         </div>
 
         <p className="mt-1 text-sm text-gray-500">
-          Selecciona el corral, sector y fecha de la medición.
+          Selecciona un corral activo y registra la medición general.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div>
           <label className="mb-2 block text-sm font-semibold text-[#111827]">
-            Corral
+            Corral activo
           </label>
 
           <div className="relative">
@@ -47,47 +46,12 @@ function TemperaturaForm({
               <option value="">
                 {loadingCorrales
                   ? "Cargando corrales..."
-                  : "Selecciona un corral"}
+                  : "Selecciona un corral activo"}
               </option>
 
               {corralesOptions.map((corral) => (
                 <option key={corral.id} value={corral.id}>
                   {corral.codigo} · {corral.ubicacion}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label className="mb-2 block text-sm font-semibold text-[#111827]">
-            Sector
-          </label>
-
-          <div className="relative">
-            <MapPin className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-
-            <select
-              name="idSector"
-              value={formData.idSector}
-              onChange={onChange}
-              disabled={!formData.idCorral || loadingSectores}
-              required
-              className="select-base input-icon-left disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
-            >
-              <option value="">
-                {!formData.idCorral
-                  ? "Primero selecciona un corral"
-                  : loadingSectores
-                    ? "Cargando sectores..."
-                    : sectoresFiltrados.length === 0
-                      ? "No hay sectores disponibles"
-                      : "Selecciona un sector"}
-              </option>
-
-              {sectoresFiltrados.map((sector) => (
-                <option key={sector.id} value={sector.id}>
-                  {sector.codigo} · {sector.descripcion}
                 </option>
               ))}
             </select>
@@ -114,7 +78,28 @@ function TemperaturaForm({
             className="input-base disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
           />
         </div>
+
+        <div>
+          <label className="mb-2 block text-sm font-semibold text-[#111827]">
+            Aplicación de la medición
+          </label>
+
+          <div className="flex min-h-[44px] items-center gap-3 rounded-xl border border-[#C9DDD8] bg-[#F8FCFA] px-4 py-3 text-sm font-medium text-[#4B635D]">
+            <Info className="h-4 w-4 shrink-0 text-[#0F6B3D]" />
+
+            <span>
+              Se aplicará a todos los nidos activos del corral. Los nidos
+              eclosionados o exhumados serán excluidos.
+            </span>
+          </div>
+        </div>
       </div>
+
+      {corralesOptions.length === 0 && !loadingCorrales && (
+        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-700">
+          No hay corrales activos disponibles para registrar temperatura.
+        </div>
+      )}
 
       <div className="mt-5">
         <div className="mb-2 flex items-center justify-between gap-3">

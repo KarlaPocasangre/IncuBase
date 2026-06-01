@@ -1,12 +1,12 @@
 function ResumenNidoCard({ nido }) {
-  if (!nido) return null
+  if (!nido) return null;
 
   return (
     <div className="grid grid-cols-3 gap-3 rounded-xl bg-[#DFE9E7] px-5 py-4 shadow-md">
       <div className="flex flex-col items-center text-center">
         <p className="text-sm text-slate-500">Especie</p>
         <p className="mt-1 text-sm font-semibold text-slate-800">
-          {nido.especie}
+          {nido.especie || "Sin especie"}
         </p>
       </div>
 
@@ -15,7 +15,7 @@ function ResumenNidoCard({ nido }) {
           Huevos Iniciales
         </p>
         <p className="mt-1 text-sm font-semibold text-slate-800">
-          {nido.huevos}
+          {nido.huevos || 0}
         </p>
       </div>
 
@@ -24,11 +24,11 @@ function ResumenNidoCard({ nido }) {
           Días Incubación
         </p>
         <p className="mt-1 text-sm font-semibold text-slate-800">
-          {nido.diasIncubacion}
+          {nido.diasIncubacion ?? 0}
         </p>
       </div>
     </div>
-  )
+  );
 }
 
-export default ResumenNidoCard
+export default ResumenNidoCard;

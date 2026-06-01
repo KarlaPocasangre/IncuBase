@@ -43,7 +43,7 @@ function formatDateForInput(dateString) {
 function formatDateForTable(dateString) {
   if (!dateString) return "";
 
-  return dateString.replace("T", " ");
+  return String(dateString).replace("T", " ");
 }
 
 function normalizeText(value) {
@@ -116,11 +116,15 @@ function buildInitialForm(nacimiento) {
     nido: nacimiento?.nido || nacimiento?.raw?.nido?.codigo_nido || "",
 
     fechaEclosion: formatDateForInput(
-      nacimiento?.raw?.fecha_hora_eclosion || nacimiento?.fechaEclosion,
+      nacimiento?.raw?.fecha_hora_eclosion ||
+        nacimiento?.fechaEclosionRaw ||
+        nacimiento?.fechaEclosion,
     ),
 
     fechaLiberacion: formatDateForInput(
-      nacimiento?.raw?.fecha_hora_liberacion || nacimiento?.fechaLiberacion,
+      nacimiento?.raw?.fecha_hora_liberacion ||
+        nacimiento?.fechaLiberacionRaw ||
+        nacimiento?.fechaLiberacion,
     ),
 
     responsable:
@@ -250,9 +254,9 @@ function validateForm(form, nacimiento) {
 
   const cantidadHuevos = getCantidadHuevos(nacimiento);
 
-  if (cantidadHuevos > 0 && totalNeonatos > cantidadHuevos) {
+  if (cantidadHuevos > 0 && totalNeonatos !== cantidadHuevos) {
     errors.push(
-      `El total de neonatos (${totalNeonatos}) no puede superar la cantidad de huevos del nido (${cantidadHuevos}).`,
+      `El total de neonatos (${totalNeonatos}) debe ser igual a la cantidad de huevos del nido (${cantidadHuevos}).`,
     );
   }
 
@@ -268,6 +272,7 @@ function validateForm(form, nacimiento) {
     vivosDentroArena,
     muertosDentroArena,
     totalNeonatos,
+    cantidadHuevos,
   };
 }
 
@@ -318,6 +323,22 @@ function NacimientoFormModal({
   const [saving, setSaving] = useState(false);
 
   const maxDate = getCurrentDatetimeLocal();
+
+  const cantidadHuevos = getCantidadHuevos(currentNacimiento);
+
+  const totalIngresado = useMemo(() => {
+    return (
+      toNumber(form.vivosFueraArena) +
+      toNumber(form.muertosFueraArena) +
+      toNumber(form.vivosDentroArena) +
+      toNumber(form.muertosDentroArena)
+    );
+  }, [
+    form.vivosFueraArena,
+    form.muertosFueraArena,
+    form.vivosDentroArena,
+    form.muertosDentroArena,
+  ]);
 
   useEffect(() => {
     async function cargarCondicionesMarea() {
@@ -435,7 +456,13 @@ function NacimientoFormModal({
 
       id: currentNacimiento?.id || currentNacimiento?.idEclosion || Date.now(),
       idEclosion: currentNacimiento?.idEclosion || currentNacimiento?.id,
-      idNido: currentNacimiento?.idNido || currentNacimiento?.raw?.id_nido,
+
+      ...(isEdit
+        ? {}
+        : {
+            idNido:
+              currentNacimiento?.idNido || currentNacimiento?.raw?.id_nido,
+          }),
 
       nido: form.nido,
 
@@ -481,6 +508,8 @@ function NacimientoFormModal({
           module: MODULES.ECLOSION,
         });
       }
+
+      onClose?.();
     } catch (error) {
       const message =
         error?.response?.data?.message ||
@@ -490,10 +519,12 @@ function NacimientoFormModal({
       if (isEdit) {
         showUpdateError({
           module: MODULES.ECLOSION,
+          message,
         });
       } else {
         showRegisterError({
           module: MODULES.ECLOSION,
+          message,
         });
       }
 
@@ -510,12 +541,31 @@ function NacimientoFormModal({
       title={isEdit ? "Editar Nacimiento" : "Registrar Nacimiento"}
       subtitle={
         isEdit
-          ? "Editar los datos del nacimiento"
+          ? "Edita únicamente los datos operativos del nacimiento. El nido asociado no puede cambiarse."
           : "Ingresa los datos del nacimiento"
       }
       maxWidth="max-w-[540px]"
     >
       <form onSubmit={handleSubmit} className="space-y-5">
+        {isEdit && (
+          <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-[13px] font-medium text-orange-700">
+            Este registro ya pertenece a un nido. Por historial, el nido no se
+            puede modificar.
+          </div>
+        )}
+
+        <Field label="Nido">
+          <input
+            name="nido"
+            value={form.nido}
+            onChange={isEdit ? undefined : handleChange}
+            placeholder="Código del nido"
+            className={`${inputClass} ${isEdit ? disabledInputClass : ""}`}
+            disabled={isEdit}
+            required
+          />
+        </Field>
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <DateTimeInput
             label="Fecha de eclosión"
@@ -572,19 +622,12 @@ function NacimientoFormModal({
           </Field>
         </div>
 
-        <Field label="Nido">
-          <input
-            name="nido"
-            value={form.nido}
-            onChange={isEdit ? undefined : handleChange}
-            placeholder="Código del nido"
-            className={`${inputClass} ${isEdit ? disabledInputClass : ""}`}
-            disabled={isEdit}
-            required
-          />
-        </Field>
-
         <section className="rounded-xl border border-[#DDEBE7] bg-[#F8FCFA] p-4">
+          <div className="mb-3 rounded-lg border border-[#CFE6DE] bg-white px-3 py-2 text-[12px] font-semibold text-[#0F5132]">
+            Huevos registrados del nido: {cantidadHuevos || "Sin dato"} · Total
+            ingresado: {totalIngresado}
+          </div>
+
           <NumberRow
             label="Neonatos vivos fuera de la arena:"
             name="vivosFueraArena"
