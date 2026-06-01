@@ -598,13 +598,13 @@ function CorralesNidosPage() {
                                     data: nidoData || null,
                                   });
                                 }}
-                                className={`flex h-[58px] w-[58px] items-center justify-center rounded-xl border-[4px] text-2xl font-bold shadow-sm transition ${
+                                className={`flex h-[58px] w-[58px] items-center justify-center rounded-xl border-[4px] text-2xl font-bold shadow-sm  transition-all duration-300 ${
                                   celdaBloqueada
                                     ? "cursor-not-allowed opacity-45"
                                     : "hover:-translate-y-0.5 hover:scale-105 hover:shadow-md"
                                 } ${
                                   isSelected
-                                    ? "border-[#0F6B3D] ring-4 ring-[#0F6B3D]/15"
+                                    ? "border-[#0F6B3D] shadow-[0_0_0_4px_rgba(15,107,61,0.15),0_12px_28px_rgba(15,107,61,0.35)] ring-4 ring-[#0F6B3D]/20 scale-105"
                                     : "border-[#DDF3EC]"
                                 } ${stateClasses[estado]}`}
                               >
@@ -672,8 +672,28 @@ function CorralesNidosPage() {
             selectedNido={selectedNido}
             searchValue={searchValue}
             searchOptions={searchOptions}
-            onSearchChange={setSearchValue}
-            onSearchSubmit={handleSearchSubmit}
+            onSearchChange={(value) => {
+              setSearchValue(value);
+
+              const nidoEncontrado = todosLosNidos.find((nido) =>
+                normalizeText(nido.codigo_nido).includes(normalizeText(value))
+              );
+
+              if (nidoEncontrado) {
+                selectNidoInGrid(nidoEncontrado);
+              }
+            }}
+            onSearchChange={(value) => {
+              setSearchValue(value);
+
+              const nidoEncontrado = todosLosNidos.find((nido) =>
+                normalizeText(nido.codigo_nido).includes(normalizeText(value))
+              );
+
+              if (nidoEncontrado) {
+                selectNidoInGrid(nidoEncontrado);
+              }
+            }}
           />
         </div>
       </div>

@@ -1,4 +1,7 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Egg, CalendarDays, Thermometer, Package } from "lucide-react";
+import { obtenerUltimaTemperaturaPorCorral } from "../../services/temperaturas.service";
 
 import ComboBox from "../common/ComboBox";
 
@@ -83,6 +86,33 @@ function NidoDetails({
 }) {
   const nido = selectedNido?.data;
 
+  const navigate = useNavigate();
+
+  const [temperaturaActual, setTemperaturaActual] = useState(null);
+
+  useEffect(() => {
+  const loadTemperatura = async () => {
+    try {
+      const idCorral = nido?.sector_corral?.id_corral;
+
+      if (!idCorral) {
+        setTemperaturaActual(null);
+        return;
+      }
+
+      const data = await obtenerUltimaTemperaturaPorCorral(idCorral);
+      const temperatura = data?.registro?.promedio;
+
+      setTemperaturaActual(temperatura ?? null);
+    } catch (error) {
+      console.error("Error al cargar temperatura del corral:", error);
+      setTemperaturaActual(null);
+    }
+  };
+
+    loadTemperatura();
+  }, [nido?.sector_corral?.id_corral]);
+
   const especie = nido?.especie?.nombre_comun || "Sin especie";
   const huevos = nido?.cantidad_huevos ?? "Sin dato";
   const fechaDesove = nido?.fecha_hora_desove || "";
@@ -107,6 +137,7 @@ function NidoDetails({
             onSearchChange(value);
             onSearchSubmit(value);
           }}
+          onOptionHover={onSearchChange}
           placeholder="Buscar por código del nido o corral..."
           className="w-full"
         />
@@ -200,6 +231,7 @@ function NidoDetails({
 
               <button
                 type="button"
+                onClick={() => navigate("/exhumacion")}
                 className="mt-5 flex h-11 w-full items-center justify-center gap-3 rounded-xl bg-[#087A45] text-sm font-bold text-white hover:bg-[#06643A]"
               >
                 <Package className="h-5 w-5" />
@@ -221,7 +253,11 @@ function NidoDetails({
                 <InfoRow
                   icon={Thermometer}
                   label="Temperatura"
-                  value="29.9°C"
+                  value={
+                      temperaturaActual !== null
+                        ? `${temperaturaActual}°C`
+                        : "Sin datos"
+                    }
                 />
 
                 <InfoRow
@@ -245,6 +281,7 @@ function NidoDetails({
 
               <button
                 type="button"
+                onClick={() => navigate("/temperatura")}
                 className="mt-4 flex h-9 w-full items-center justify-center gap-3 rounded-lg border border-[#CFE0DC] bg-[#F8FCFA] text-sm font-medium text-[#10231F] hover:bg-[#EEF5F2]"
               >
                 <Thermometer className="h-5 w-5" />
@@ -254,6 +291,7 @@ function NidoDetails({
               {selectedNido.estado === "proximo" && (
                 <button
                   type="button"
+                  onClick={() => navigate("/nacimientos")}
                   className="mt-3 flex h-10 w-full items-center justify-center gap-3 rounded-lg bg-[#087A45] text-sm font-bold text-white hover:bg-[#06643A]"
                 >
                   <Egg className="h-5 w-5" />

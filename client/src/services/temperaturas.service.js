@@ -51,3 +51,8 @@ export async function eliminarRegistroTemperatura(idRegistroTemperatura) {
 
   return response.data;
 }
+
+export async function obtenerUltimaTemperaturaPorCorral(idCorral) {
+  const response = await api.get(`/api/temperaturas/corral/${idCorral}/latest`);
+  return response.data;
+}

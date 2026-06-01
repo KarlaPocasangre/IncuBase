@@ -5,6 +5,7 @@ function ComboBox({
   options = [],
   value = "",
   onChange,
+  onOptionHover,
   placeholder = "Seleccionar...",
   className = "w-full",
 }) {
@@ -83,6 +84,7 @@ function ComboBox({
               <button
                 key={option}
                 type="button"
+                onMouseEnter={() => onOptionHover?.(option)}
                 onClick={() => {
                   onChange?.(option);
                   setSearch("");
