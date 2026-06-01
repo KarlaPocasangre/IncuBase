@@ -164,6 +164,27 @@ const eliminarRegistroTemperatura = async (req, res) => {
   }
 };
 
+const obtenerUltimaTemperaturaPorCorral = async (req, res) => {
+  try {
+    const registro =
+      await temperaturasService.obtenerUltimaTemperaturaPorCorral(
+        req.params.idCorral,
+      );
+
+    return res.json({
+      ok: true,
+      registro,
+    });
+  } catch (error) {
+    console.error("Error al obtener temperatura del corral:", error);
+
+    return res.status(getStatusCode(error, 400)).json({
+      ok: false,
+      message: error.message || "Error al obtener temperatura del corral",
+    });
+  }
+};
+
 module.exports = {
   obtenerRegistrosTemperatura,
   obtenerResumenTemperaturas,
@@ -172,4 +193,5 @@ module.exports = {
   actualizarRegistroTemperatura,
   actualizarGrupoRegistrosTemperatura,
   eliminarRegistroTemperatura,
+  obtenerUltimaTemperaturaPorCorral,
 };

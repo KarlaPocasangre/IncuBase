@@ -1430,6 +1430,46 @@ async function eliminarRegistroTemperatura(id) {
   });
 }
 
+async function obtenerUltimaTemperaturaPorCorral(idCorral) {
+  const registros = await prisma.registro_temperatura.findMany({
+    where: {
+      sector_corral: {
+        id_corral: BigInt(idCorral),
+      },
+    },
+    orderBy: {
+      fecha_hora_medicion: "desc",
+    },
+    take: 50,
+    include: {
+      detalle_temperatura: true,
+      sector_corral: true,
+    },
+  });
+
+  if (!registros.length) return null;
+
+  const ultimaFecha = registros[0].fecha_hora_medicion;
+
+  const registrosUltimaMedicion = registros.filter(
+    (registro) =>
+      registro.fecha_hora_medicion.getTime() === ultimaFecha.getTime()
+  );
+
+  const detalles = registrosUltimaMedicion.flatMap(
+    (registro) => registro.detalle_temperatura || []
+  );
+
+  const promedio = calcularPromedioTemperatura(detalles);
+
+  return serializeBigInt({
+    fecha_hora_medicion: ultimaFecha,
+    promedio: Number(promedio.toFixed(1)),
+    total_registros: registrosUltimaMedicion.length,
+    total_mediciones: detalles.length,
+  });
+}
+
 module.exports = {
   obtenerRegistrosTemperatura,
   obtenerResumenTemperaturas,
@@ -1438,4 +1478,5 @@ module.exports = {
   actualizarRegistroTemperatura,
   actualizarGrupoRegistrosTemperatura,
   eliminarRegistroTemperatura,
+  obtenerUltimaTemperaturaPorCorral,
 };
