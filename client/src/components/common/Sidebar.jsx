@@ -228,7 +228,7 @@ function Sidebar() {
 
   return (
     <aside
-      className={`relative flex h-screen shrink-0 flex-col border-r border-white/10 bg-[#043D35] text-white shadow-[8px_0_30px_rgba(0,0,0,0.08)] transition-all duration-300 ${
+      className={`relative z-40 flex h-screen shrink-0 flex-col border-r border-white/10 bg-[#043D35] text-white shadow-[8px_0_30px_rgba(0,0,0,0.08)] transition-all duration-300 ${
         collapsed ? "w-[88px]" : "w-[280px]"
       }`}
     >
@@ -281,13 +281,13 @@ function Sidebar() {
           type="button"
           onClick={toggleCollapsed}
           title="Expandir menú"
-          className="absolute right-[-14px] top-[27px] z-30 flex h-8 w-8 items-center justify-center rounded-full border border-[#CFE0DA] bg-white text-[#063B34] shadow-md transition-all hover:scale-105 hover:bg-[#F3F8F6]"
+          className="absolute right-[-14px] top-[27px] z-50 flex h-8 w-8 items-center justify-center rounded-full border border-[#CFE0DA] bg-white text-[#063B34] shadow-md transition-all hover:scale-105 hover:bg-[#F3F8F6]"
         >
           <PanelLeftOpen size={17} />
         </button>
       )}
 
-      <div className="flex-1 overflow-y-auto overflow-x-visible px-3 py-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         <nav className="flex flex-col gap-5">
           {sectionsPermitidas.map((section, sectionIndex) => (
             <div key={section.title} className="flex flex-col gap-1.5">
@@ -346,12 +346,6 @@ function Sidebar() {
                           </span>
                         </div>
                       )}
-
-                      {collapsed && (
-                        <span className="pointer-events-none absolute left-[74px] z-50 hidden whitespace-nowrap rounded-xl bg-[#102E29] px-3 py-2 text-xs font-semibold text-white shadow-xl group-hover:block">
-                          {item.label}
-                        </span>
-                      )}
                     </>
                   )}
                 </NavLink>
@@ -401,12 +395,6 @@ function Sidebar() {
                         }`}
                       />
                     </>
-                  )}
-
-                  {collapsed && (
-                    <span className="pointer-events-none absolute left-[74px] z-50 hidden whitespace-nowrap rounded-xl bg-[#102E29] px-3 py-2 text-xs font-semibold text-white shadow-xl group-hover:block">
-                      Gestión
-                    </span>
                   )}
                 </button>
 
@@ -458,7 +446,7 @@ function Sidebar() {
                 {collapsed && gestionOpen && (
                   <div
                     onMouseLeave={() => setGestionOpen(false)}
-                    className="fixed left-[98px] top-[410px] z-50 w-[255px] rounded-3xl border border-[#CFE0DA] bg-[#F5FAF8] p-3 shadow-[0_18px_45px_rgba(7,38,32,0.18)]"
+                    className="fixed bottom-5 left-[98px] z-50 max-h-[calc(100vh-40px)] w-[255px] overflow-y-auto rounded-3xl border border-[#CFE0DA] bg-[#F5FAF8] p-3 shadow-[0_18px_45px_rgba(7,38,32,0.18)] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                   >
                     <div className="mb-2 px-2">
                       <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#6D837C]">
