@@ -21,8 +21,8 @@ import TurtleSpeciesCard from "../../components/dashboard/TurtleSpeciesCard.jsx"
 import { obtenerDashboardTecnico } from "../../services/dashboard.service";
 
 // Imágenes
-import careyImg from "../../assets/baula.jpg";
-import baulaImg from "../../assets/carey.webp";
+import careyImg from "../../assets/carey.webp";
+import baulaImg from "../../assets/baula.jpg";
 import golfinaImg from "../../assets/golfina.png";
 import prietaImg from "../../assets/prieta.jpg";
 
