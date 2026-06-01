@@ -458,7 +458,7 @@ function Sidebar() {
                 {collapsed && gestionOpen && (
                   <div
                     onMouseLeave={() => setGestionOpen(false)}
-                    className="fixed left-[98px] top-[482px] z-50 w-[255px] rounded-3xl border border-[#CFE0DA] bg-[#F5FAF8] p-3 shadow-[0_18px_45px_rgba(7,38,32,0.18)]"
+                    className="fixed left-[98px] top-[410px] z-50 w-[255px] rounded-3xl border border-[#CFE0DA] bg-[#F5FAF8] p-3 shadow-[0_18px_45px_rgba(7,38,32,0.18)]"
                   >
                     <div className="mb-2 px-2">
                       <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#6D837C]">
