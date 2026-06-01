@@ -87,7 +87,10 @@ export const buildExhumacionPayload = (form) => ({
   huevosNoEclosionados: form.huevosNoEclosionados,
   neonatosMuertosEnNido: form.neonatosMuertosNido,
   evidenciaDepredacion: form.evidenciaDepredacion === "si",
-  idTipoDepredador: form.tipoDepredador || null,
+  idTipoDepredador:
+    form.evidenciaDepredacion === "si" && form.tipoDepredador
+      ? Number(form.tipoDepredador)
+      : null,
   cascaronesEclosionados: form.totalEclosiones,
   observaciones: form.observaciones,
 });

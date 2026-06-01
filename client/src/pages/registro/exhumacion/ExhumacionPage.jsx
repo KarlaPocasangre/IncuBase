@@ -9,6 +9,7 @@ function ExhumacionPage() {
   const {
     form,
     nidos,
+    tiposDepredador,
     nidoSeleccionado,
     resumen,
     fechaMaximaActual,
@@ -22,6 +23,7 @@ function ExhumacionPage() {
       <RegistroExhumacionForm
         form={form}
         nidos={nidos}
+        tiposDepredador={tiposDepredador}
         fechaMaximaActual={fechaMaximaActual}
         onChange={handleChange}
       />

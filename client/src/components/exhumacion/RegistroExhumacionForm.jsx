@@ -9,7 +9,13 @@ const inputClass =
 const disabledInputClass =
   "h-[45px] w-full rounded-lg border border-[#D7E4E0] bg-[#F5F7F6] px-4 text-sm text-[#9CA3AF] shadow-sm outline-none";
 
-export default function RegistroExhumacionForm({ form,nidos,fechaMaximaActual,onChange, }) {
+export default function RegistroExhumacionForm({
+  form,
+  nidos,
+  tiposDepredador = [],
+  fechaMaximaActual,
+  onChange,
+}) {
   const tieneDepredacion = form.evidenciaDepredacion === "si";
 
   return (
@@ -74,7 +80,7 @@ export default function RegistroExhumacionForm({ form,nidos,fechaMaximaActual,on
           />
         </Field>
 
-        <Field label="Cascaras Vacias">
+        <Field label="Cáscaras Vacías">
           <input
             type="number"
             min="0"
@@ -98,7 +104,7 @@ export default function RegistroExhumacionForm({ form,nidos,fechaMaximaActual,on
 
       <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <NumberField
-          label="Huevos sin Embrion"
+          label="Huevos sin Embrión"
           helper="0-25%"
           value={form.huevosSinEmbrion}
           onChange={(value) => onChange("huevosSinEmbrion", value)}
@@ -136,7 +142,7 @@ export default function RegistroExhumacionForm({ form,nidos,fechaMaximaActual,on
 
           <div className="flex items-center gap-3">
             <OptionButton
-              label="Si"
+              label="Sí"
               active={form.evidenciaDepredacion === "si"}
               onClick={() => onChange("evidenciaDepredacion", "si")}
             />
@@ -160,11 +166,15 @@ export default function RegistroExhumacionForm({ form,nidos,fechaMaximaActual,on
             onChange={(e) => onChange("tipoDepredador", e.target.value)}
           >
             <option value="">Tipo de depredador</option>
-            <option value="Cangrejo">Cangrejo</option>
-            <option value="Ave">Ave</option>
-            <option value="Perro">Perro</option>
-            <option value="Mapache">Mapache</option>
-            <option value="Otro">Otro</option>
+
+            {tiposDepredador.map((tipo) => (
+              <option
+                key={tipo.id_tipo_depredador}
+                value={tipo.id_tipo_depredador}
+              >
+                {tipo.nombre}
+              </option>
+            ))}
           </select>
         </div>
       </div>

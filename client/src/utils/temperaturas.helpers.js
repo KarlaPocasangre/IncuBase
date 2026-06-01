@@ -22,7 +22,11 @@ export function getMedicionesValidas(mediciones = []) {
 
     return (
       medicion.profundidad !== "" &&
+      medicion.profundidad !== null &&
+      medicion.profundidad !== undefined &&
       medicion.temperatura !== "" &&
+      medicion.temperatura !== null &&
+      medicion.temperatura !== undefined &&
       orden &&
       !Number.isNaN(profundidad) &&
       !Number.isNaN(temperatura) &&
@@ -35,11 +39,7 @@ export function getMedicionesValidas(mediciones = []) {
 
 export function validarFormularioTemperatura(formData, mediciones = []) {
   if (!formData.idCorral) {
-    return "Selecciona un corral.";
-  }
-
-  if (!formData.idSector) {
-    return "Selecciona un sector.";
+    return "Selecciona un corral activo.";
   }
 
   if (!formData.fechaHoraMedicion) {
@@ -67,12 +67,24 @@ export function validarFormularioTemperatura(formData, mediciones = []) {
     const temperatura = Number(medicion.temperatura);
     const orden = medicion.orden || medicion.ordenMedicion;
 
-    if (medicion.profundidad === "" || medicion.temperatura === "" || !orden) {
-      return `Completa todos los campos de la medición ${index + 1}.`;
+    if (
+      medicion.profundidad === "" ||
+      medicion.profundidad === null ||
+      medicion.profundidad === undefined
+    ) {
+      return `La profundidad de la medición ${index + 1} es obligatoria.`;
     }
 
     if (Number.isNaN(profundidad) || profundidad <= 0) {
       return `La profundidad de la medición ${index + 1} debe ser mayor a 0.`;
+    }
+
+    if (
+      medicion.temperatura === "" ||
+      medicion.temperatura === null ||
+      medicion.temperatura === undefined
+    ) {
+      return `La temperatura de la medición ${index + 1} es obligatoria.`;
     }
 
     if (
@@ -83,6 +95,10 @@ export function validarFormularioTemperatura(formData, mediciones = []) {
       return `La temperatura de la medición ${
         index + 1
       } debe estar entre ${TEMPERATURA_MINIMA} y ${TEMPERATURA_MAXIMA} °C.`;
+    }
+
+    if (!orden || !String(orden).trim()) {
+      return `El orden de la medición ${index + 1} es obligatorio.`;
     }
   }
 
@@ -110,7 +126,7 @@ export function buildTemperaturaPayload(formData, mediciones = []) {
   const medicionesValidas = getMedicionesValidas(mediciones);
 
   return {
-    idSectorCorral: Number(formData.idSector),
+    idCorral: Number(formData.idCorral),
     fechaHoraMedicion: formData.fechaHoraMedicion,
     observaciones: formData.observaciones?.trim() || null,
     mediciones: medicionesValidas.map((medicion) => ({
@@ -118,6 +134,13 @@ export function buildTemperaturaPayload(formData, mediciones = []) {
       temperatura: Number(medicion.temperatura),
       ordenMedicion: medicion.orden || medicion.ordenMedicion,
     })),
+  };
+}
+
+export function buildTemperaturaGrupoPayload(registroAgrupado, payload) {
+  return {
+    ...payload,
+    idsRegistros: registroAgrupado?.idsRegistros || [],
   };
 }
 

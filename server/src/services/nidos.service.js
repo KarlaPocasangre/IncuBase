@@ -6,7 +6,6 @@ const { ESTADOS_NIDO } = require("../constants/nidos.constants");
 
 const TOTAL_FILAS_CORRAL = 6;
 const TOTAL_COLUMNAS_CORRAL = 8;
-const TOTAL_POSICIONES_CORRAL = TOTAL_FILAS_CORRAL * TOTAL_COLUMNAS_CORRAL;
 
 const serializeBigInt = (data) => {
   return JSON.parse(
@@ -403,84 +402,6 @@ const cancelarAlertasPendientesDelNido = async (tx, idNido) => {
   });
 };
 
-const contarNidosActivosPorCorral = async (idCorral) => {
-  return prisma.nido.count({
-    where: {
-      sector_corral: {
-        id_corral: Number(idCorral),
-      },
-      estado_nido: {
-        nombre: {
-          notIn: ["Exhumado", "Anulado"],
-        },
-      },
-    },
-  });
-};
-
-const generarAlertaCorralLlenoSiAplica = async (idCorral) => {
-  const idCorralNumber = Number(idCorral);
-
-  if (!idCorralNumber || Number.isNaN(idCorralNumber)) {
-    return;
-  }
-
-  const nidosActivos = await contarNidosActivosPorCorral(idCorralNumber);
-
-  if (nidosActivos < TOTAL_POSICIONES_CORRAL) {
-    return;
-  }
-
-  const tipoAlerta = await prisma.tipo_alerta.findUnique({
-    where: {
-      nombre: "Corral con capacidad máxima",
-    },
-  });
-
-  if (!tipoAlerta) {
-    throw createError(
-      "No existe el tipo de alerta: Corral con capacidad máxima.",
-      500,
-    );
-  }
-
-  const alertaExistente = await prisma.alertas.findFirst({
-    where: {
-      id_corral: idCorralNumber,
-      id_tipo_alerta: tipoAlerta.id_tipo_alerta,
-      estado: {
-        in: ["pendiente", "en_proceso"],
-      },
-    },
-  });
-
-  if (alertaExistente) {
-    return;
-  }
-
-  const corral = await prisma.corral.findUnique({
-    where: {
-      id_corral: idCorralNumber,
-    },
-    select: {
-      codigo: true,
-    },
-  });
-
-  await prisma.alertas.create({
-    data: {
-      id_tipo_alerta: tipoAlerta.id_tipo_alerta,
-      id_corral: idCorralNumber,
-      nivel: "alta",
-      titulo: "Corral con capacidad máxima",
-      mensaje: `El corral ${
-        corral?.codigo || "seleccionado"
-      } alcanzó su capacidad máxima de ${TOTAL_POSICIONES_CORRAL} posiciones ocupadas.`,
-      estado: "pendiente",
-    },
-  });
-};
-
 const crearNido = async (data, usuarioAutenticado) => {
   const idUsuario = validarUsuarioAutenticado(usuarioAutenticado);
 
@@ -561,8 +482,6 @@ const crearNido = async (data, usuarioAutenticado) => {
       },
     },
   });
-
-  await generarAlertaCorralLlenoSiAplica(data.idCorral);
 
   return serializeBigInt(nido);
 };
@@ -970,8 +889,6 @@ const actualizarNido = async (idNido, data) => {
       },
     },
   });
-
-  await generarAlertaCorralLlenoSiAplica(data.idCorral);
 
   return serializeBigInt(nidoActualizado);
 };

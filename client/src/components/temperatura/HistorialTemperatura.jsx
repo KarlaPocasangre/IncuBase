@@ -37,6 +37,17 @@ function getCorralCodigo(registro) {
   );
 }
 
+function getCorralId(registro) {
+  return (
+    registro?.corral?.id ||
+    registro?.corral?.id_corral ||
+    registro?.sector_corral?.corral?.id_corral ||
+    registro?.sector_corral?.id_corral ||
+    registro?.idCorral ||
+    "sin-corral"
+  );
+}
+
 function getSectorCodigo(registro) {
   if (typeof registro?.sector === "string") return registro.sector;
 
@@ -93,10 +104,97 @@ function getEstado(registro) {
   return registro?.estado || "sin_datos";
 }
 
+function getRegistroId(registro) {
+  return registro?.id || registro?.id_registro_temperatura;
+}
+
+function getMediciones(registro) {
+  return registro?.mediciones || registro?.detalle_temperatura || [];
+}
+
+function getObservaciones(registro) {
+  return registro?.observaciones || "";
+}
+
 function normalizeSearchValue(value) {
   return String(value || "")
     .toLowerCase()
     .trim();
+}
+
+function agruparRegistrosTemperatura(registros = []) {
+  const grupos = new Map();
+
+  registros.forEach((registro) => {
+    const idRegistro = getRegistroId(registro);
+    const corralId = getCorralId(registro);
+    const fecha = getFechaMedicion(registro);
+    const responsable = getResponsable(registro);
+    const promedio = getPromedio(registro);
+    const observaciones = getObservaciones(registro);
+
+    const key = [corralId, fecha, responsable, promedio, observaciones].join(
+      "|",
+    );
+
+    if (!grupos.has(key)) {
+      grupos.set(key, {
+        ...registro,
+        id: key,
+        idGrupo: key,
+        idsRegistros: [],
+        sectores: [],
+        nidos: [],
+        esRegistroAgrupado: true,
+        corralCodigo: getCorralCodigo(registro),
+        fechaHoraMedicion: fecha,
+        usuarioRegistro: responsable,
+        promedio,
+        promedio_temperatura: promedio,
+        total_mediciones: getTotalMediciones(registro),
+        estado: getEstado(registro),
+        mediciones: getMediciones(registro),
+        observaciones,
+        totalSectores: 0,
+        totalNidosAfectados: 0,
+      });
+    }
+
+    const grupo = grupos.get(key);
+
+    if (idRegistro) {
+      grupo.idsRegistros.push(idRegistro);
+    }
+
+    const sectorCodigo = getSectorCodigo(registro);
+
+    if (sectorCodigo && sectorCodigo !== "Sin sector") {
+      grupo.sectores.push({
+        id: registro?.sector?.id || registro?.sector_corral?.id_sector_corral,
+        codigo: sectorCodigo,
+        fila: registro?.sector?.fila || registro?.sector_corral?.fila,
+        columna: registro?.sector?.columna || registro?.sector_corral?.columna,
+      });
+    }
+
+    const nido =
+      registro?.nido ||
+      registro?.sector_corral?.nido?.[0] ||
+      registro?.sector_corral?.nidos?.[0];
+
+    if (nido) {
+      grupo.nidos.push({
+        id: nido.id || nido.id_nido,
+        codigo: nido.codigo || nido.codigo_nido,
+        estado: nido.estado || nido.estado_nido?.nombre,
+      });
+    }
+
+    grupo.totalSectores = grupo.sectores.length;
+    grupo.totalNidosAfectados = grupo.nidos.length;
+  });
+
+  return Array.from(grupos.values());
 }
 
 function HistorialTemperatura({
@@ -108,31 +206,43 @@ function HistorialTemperatura({
   const [searchTerm, setSearchTerm] = useState("");
   const [estadoFilter, setEstadoFilter] = useState("Todos");
 
+  const registrosAgrupados = useMemo(() => {
+    return agruparRegistrosTemperatura(registros);
+  }, [registros]);
+
   const registrosFiltrados = useMemo(() => {
     const busqueda = normalizeSearchValue(searchTerm);
 
-    return registros.filter((registro) => {
+    return registrosAgrupados.filter((registro) => {
       const corral = normalizeSearchValue(getCorralCodigo(registro));
-      const sector = normalizeSearchValue(getSectorCodigo(registro));
       const responsable = normalizeSearchValue(getResponsable(registro));
       const fecha = normalizeSearchValue(
         formatFecha(getFechaMedicion(registro)),
       );
       const estadoTexto = formatEstadoTemperatura(getEstado(registro));
 
+      const sectoresTexto = normalizeSearchValue(
+        registro.sectores?.map((sector) => sector.codigo).join(" "),
+      );
+
+      const nidosTexto = normalizeSearchValue(
+        registro.nidos?.map((nido) => nido.codigo).join(" "),
+      );
+
       const matchesSearch =
         !busqueda ||
         corral.includes(busqueda) ||
-        sector.includes(busqueda) ||
         responsable.includes(busqueda) ||
-        fecha.includes(busqueda);
+        fecha.includes(busqueda) ||
+        sectoresTexto.includes(busqueda) ||
+        nidosTexto.includes(busqueda);
 
       const matchesEstado =
         estadoFilter === "Todos" || estadoTexto === estadoFilter;
 
       return matchesSearch && matchesEstado;
     });
-  }, [registros, searchTerm, estadoFilter]);
+  }, [registrosAgrupados, searchTerm, estadoFilter]);
 
   const limpiarFiltros = () => {
     setSearchTerm("");
@@ -152,7 +262,7 @@ function HistorialTemperatura({
           </div>
 
           <p className="mt-1 text-sm text-gray-500">
-            Consulta las mediciones registradas en los corrales.
+            Consulta las mediciones generales registradas por corral.
           </p>
         </div>
 
@@ -167,7 +277,7 @@ function HistorialTemperatura({
 
           <input
             type="text"
-            placeholder="Buscar por corral, sector o responsable..."
+            placeholder="Buscar por corral, responsable, sector o nido..."
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
             className="input-base input-icon-left"
@@ -210,9 +320,8 @@ function HistorialTemperatura({
       ) : registrosFiltrados.length > 0 ? (
         <div className="space-y-3">
           {registrosFiltrados.map((registro) => {
-            const id = registro.id || registro.id_registro_temperatura;
+            const id = registro.idGrupo || registro.id;
             const corral = getCorralCodigo(registro);
-            const sector = getSectorCodigo(registro);
             const responsable = getResponsable(registro);
             const fechaMedicion = formatFecha(getFechaMedicion(registro));
             const promedio = getPromedio(registro);
@@ -232,8 +341,12 @@ function HistorialTemperatura({
 
                     <div>
                       <h4 className="text-sm font-bold text-[#163832]">
-                        {corral} · {sector}
+                        {corral}
                       </h4>
+
+                      <p className="mt-1 text-xs font-medium text-[#0F6B3D]">
+                        Medición general del corral
+                      </p>
 
                       <p className="mt-1 text-xs text-gray-500">
                         {fechaMedicion}
@@ -243,9 +356,21 @@ function HistorialTemperatura({
                         Registrado por: {responsable}
                       </p>
 
-                      <p className="mt-1 text-xs text-gray-400">
-                        Mediciones: {totalMediciones}
-                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-400">
+                        <span>Mediciones: {totalMediciones}</span>
+
+                        <span>·</span>
+
+                        <span>
+                          Sectores registrados: {registro.totalSectores}
+                        </span>
+
+                        <span>·</span>
+
+                        <span>
+                          Nidos afectados: {registro.totalNidosAfectados}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
@@ -283,7 +408,7 @@ function HistorialTemperatura({
                       className="flex h-9 items-center gap-2 rounded-xl border border-[#D8E5DF] px-3 text-xs font-semibold text-[#163832] transition hover:border-[#0F6B3D] hover:bg-[#EFF8F5] hover:text-[#0F6B3D]"
                     >
                       <Pencil className="h-4 w-4" />
-                      Editar
+                      Editar grupo
                     </button>
                   </div>
                 </div>
