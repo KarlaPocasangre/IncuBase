@@ -7,7 +7,6 @@ import {
   X,
   Egg,
   Fence,
-  Menu,
 } from "lucide-react";
 
 import { obtenerAlertas } from "../../services/alertas.service";
@@ -92,7 +91,7 @@ function getRelacionado(alerta) {
   return "Sin relación asignada";
 }
 
-function Topbar({ onOpenMobileSidebar }) {
+function Topbar() {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -272,29 +271,14 @@ function Topbar({ onOpenMobileSidebar }) {
   };
 
   return (
-    <header className="relative z-30 flex min-h-[82px] items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-4 sm:px-6">
-      <div className="flex min-w-0 items-center gap-3">
-        <button
-          type="button"
-          onClick={onOpenMobileSidebar}
-          aria-label="Abrir menú"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#D8E7E1] bg-white text-[#063B34] shadow-sm transition hover:bg-[#F3F8F6] lg:hidden"
-        >
-          <Menu size={21} />
-        </button>
-
-        <div className="min-w-0">
-          <h1 className="truncate text-lg font-semibold leading-tight text-gray-800 sm:text-xl">
-            {current.title}
-          </h1>
-          <p className="truncate text-xs text-gray-500 sm:text-sm">
-            {current.subtitle}
-          </p>
-        </div>
+    <header className="relative flex items-center justify-between border-b border-gray-200 bg-white px-6 py-4">
+      <div>
+        <h1 className="text-xl font-semibold text-gray-800">{current.title}</h1>
+        <p className="text-sm text-gray-500">{current.subtitle}</p>
       </div>
 
       {puedeVerAlertas && (
-        <div className="relative shrink-0">
+        <div className="relative">
           <button
             type="button"
             onClick={() => setOpenAlerts((prev) => !prev)}
@@ -311,117 +295,106 @@ function Topbar({ onOpenMobileSidebar }) {
           </button>
 
           {openAlerts && (
-            <>
-              <button
-                type="button"
-                aria-label="Cerrar panel de alertas"
-                onClick={() => setOpenAlerts(false)}
-                className="fixed inset-0 z-40 bg-black/10 sm:hidden"
-              />
+            <div className="absolute right-0 top-14 z-50 w-[380px] rounded-2xl border border-[#D6E1DE] bg-white shadow-[0_16px_40px_rgba(0,0,0,0.12)]">
+              <div className="flex items-start justify-between border-b border-[#E5ECE9] px-5 py-4">
+                <div>
+                  <h2 className="text-sm font-bold text-[#163832]">
+                    Alertas pendientes
+                  </h2>
 
-              <div className="fixed left-3 right-3 top-[92px] z-50 max-h-[calc(100dvh-112px)] overflow-hidden rounded-2xl border border-[#D6E1DE] bg-white shadow-[0_16px_40px_rgba(0,0,0,0.16)] sm:absolute sm:left-auto sm:right-0 sm:top-14 sm:w-[380px] sm:max-h-none">
-                <div className="flex items-start justify-between gap-3 border-b border-[#E5ECE9] px-4 py-4 sm:px-5">
-                  <div className="min-w-0">
-                    <h2 className="truncate text-sm font-bold text-[#163832]">
-                      Alertas pendientes
-                    </h2>
+                  <p className="mt-1 text-xs text-gray-500">
+                    {alertasPendientes.length} eventos requieren atención
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setOpenAlerts(false)}
+                  className="rounded-lg p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                  aria-label="Cerrar alertas"
+                >
+                  <X size={17} />
+                </button>
+              </div>
+
+              <div className="max-h-[320px] overflow-y-auto p-3">
+                {loadingAlertas ? (
+                  <div className="flex min-h-[150px] items-center justify-center text-sm text-gray-500">
+                    Cargando alertas...
+                  </div>
+                ) : alertasVisibles.length > 0 ? (
+                  alertasVisibles.map((alerta) => {
+                    const tipoNombre = alerta.tipo_alerta?.nombre || "";
+                    const Icon = getAlertaIcon(tipoNombre);
+
+                    return (
+                      <button
+                        key={alerta.id_alerta}
+                        type="button"
+                        onClick={() => handleGoToAlertDetail(alerta.id_alerta)}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-[#F4F8F6]"
+                      >
+                        <span
+                          className={`h-2.5 w-2.5 rounded-full ${getNivelDotClass(
+                            alerta.nivel,
+                          )}`}
+                        />
+
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E5ECE9] bg-white text-[#163832]">
+                          <Icon size={18} />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="truncate text-sm font-bold text-[#163832]">
+                              {alerta.titulo}
+                            </h3>
+
+                            <span
+                              className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${getNivelBadgeClass(
+                                alerta.nivel,
+                              )}`}
+                            >
+                              {getNivelLabel(alerta.nivel)}
+                            </span>
+                          </div>
+
+                          <p className="mt-0.5 truncate text-xs text-gray-500">
+                            {getRelacionado(alerta)}
+                          </p>
+
+                          <p className="mt-1 text-[11px] text-gray-400">
+                            {formatTiempoRelativo(alerta.fecha_generacion)}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })
+                ) : (
+                  <div className="flex min-h-[150px] flex-col items-center justify-center rounded-xl bg-[#F8FCFA] px-4 text-center">
+                    <Bell className="h-8 w-8 text-[#7BB9A0]" />
+
+                    <p className="mt-2 text-sm font-semibold text-[#163832]">
+                      No hay alertas pendientes
+                    </p>
 
                     <p className="mt-1 text-xs text-gray-500">
-                      {alertasPendientes.length} eventos requieren atención
+                      Todo tranquilo por ahora.
                     </p>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setOpenAlerts(false)}
-                    className="shrink-0 rounded-lg p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
-                    aria-label="Cerrar alertas"
-                  >
-                    <X size={17} />
-                  </button>
-                </div>
-
-                <div className="max-h-[55dvh] overflow-y-auto p-3 sm:max-h-[320px]">
-                  {loadingAlertas ? (
-                    <div className="flex min-h-[150px] items-center justify-center text-sm text-gray-500">
-                      Cargando alertas...
-                    </div>
-                  ) : alertasVisibles.length > 0 ? (
-                    alertasVisibles.map((alerta) => {
-                      const tipoNombre = alerta.tipo_alerta?.nombre || "";
-                      const Icon = getAlertaIcon(tipoNombre);
-
-                      return (
-                        <button
-                          key={alerta.id_alerta}
-                          type="button"
-                          onClick={() =>
-                            handleGoToAlertDetail(alerta.id_alerta)
-                          }
-                          className="flex w-full min-w-0 items-start gap-3 rounded-xl px-2 py-3 text-left transition hover:bg-[#F4F8F6] sm:px-3"
-                        >
-                          <span
-                            className={`mt-4 h-2.5 w-2.5 shrink-0 rounded-full ${getNivelDotClass(
-                              alerta.nivel,
-                            )}`}
-                          />
-
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E5ECE9] bg-white text-[#163832]">
-                            <Icon size={18} />
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex min-w-0 items-start justify-between gap-2">
-                              <h3 className="line-clamp-2 text-sm font-bold leading-5 text-[#163832] sm:truncate">
-                                {alerta.titulo}
-                              </h3>
-
-                              <span
-                                className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${getNivelBadgeClass(
-                                  alerta.nivel,
-                                )}`}
-                              >
-                                {getNivelLabel(alerta.nivel)}
-                              </span>
-                            </div>
-
-                            <p className="mt-0.5 truncate text-xs text-gray-500">
-                              {getRelacionado(alerta)}
-                            </p>
-
-                            <p className="mt-1 text-[11px] text-gray-400">
-                              {formatTiempoRelativo(alerta.fecha_generacion)}
-                            </p>
-                          </div>
-                        </button>
-                      );
-                    })
-                  ) : (
-                    <div className="flex min-h-[150px] flex-col items-center justify-center rounded-xl bg-[#F8FCFA] px-4 text-center">
-                      <Bell className="h-8 w-8 text-[#7BB9A0]" />
-
-                      <p className="mt-2 text-sm font-semibold text-[#163832]">
-                        No hay alertas pendientes
-                      </p>
-
-                      <p className="mt-1 text-xs text-gray-500">
-                        Todo tranquilo por ahora.
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                <div className="border-t border-[#E5ECE9] px-4 py-3">
-                  <button
-                    type="button"
-                    onClick={handleGoToAlerts}
-                    className="w-full rounded-xl bg-[#EEF7F3] px-4 py-2 text-sm font-semibold text-[#006C3A] transition hover:bg-[#DFF0E9]"
-                  >
-                    Ver todas las alertas
-                  </button>
-                </div>
+                )}
               </div>
-            </>
+
+              <div className="border-t border-[#E5ECE9] px-4 py-3">
+                <button
+                  type="button"
+                  onClick={handleGoToAlerts}
+                  className="w-full rounded-xl bg-[#EEF7F3] px-4 py-2 text-sm font-semibold text-[#006C3A] transition hover:bg-[#DFF0E9]"
+                >
+                  Ver todas las alertas
+                </button>
+              </div>
+            </div>
           )}
         </div>
       )}
