@@ -108,17 +108,18 @@ function AdminRecentAlerts({ alertas = [], loading }) {
   const navigate = useNavigate();
 
   return (
-    <section className="rounded-2xl border border-[#D8E5DF] bg-white shadow-sm">
-      <div className="flex flex-col gap-3 border-b border-[#D8E5DF] px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <Bell className="h-5 w-5 text-orange-500" />
-            <h2 className="text-lg font-bold text-[#163832]">
+    <section className="w-full overflow-hidden rounded-2xl border border-[#D8E5DF] bg-white shadow-sm">
+      <div className="flex flex-col gap-4 border-b border-[#D8E5DF] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-2">
+            <Bell className="h-5 w-5 shrink-0 text-orange-500" />
+
+            <h2 className="truncate text-base font-bold text-[#163832] sm:text-lg">
               Alertas recientes
             </h2>
           </div>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm leading-5 text-gray-500">
             Últimos eventos que requieren seguimiento en el sistema.
           </p>
         </div>
@@ -126,15 +127,15 @@ function AdminRecentAlerts({ alertas = [], loading }) {
         <button
           type="button"
           onClick={() => navigate("/alertas")}
-          className="w-fit rounded-xl border border-[#D8E5DF] bg-white px-4 py-2 text-sm font-semibold text-[#163832] transition hover:border-[#0F6B3D] hover:bg-[#EFF8F5] hover:text-[#0F6B3D]"
+          className="w-full rounded-xl border border-[#D8E5DF] bg-white px-4 py-2 text-sm font-semibold text-[#163832] transition hover:border-[#0F6B3D] hover:bg-[#EFF8F5] hover:text-[#0F6B3D] sm:w-fit"
         >
           Ver todas
         </button>
       </div>
 
-      <div className="space-y-3 p-5">
+      <div className="space-y-3 p-4 sm:p-5">
         {loading ? (
-          <div className="flex min-h-[180px] items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-sm text-gray-500">
+          <div className="flex min-h-[160px] items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] px-4 text-center text-sm text-gray-500 sm:min-h-[180px]">
             Cargando alertas recientes...
           </div>
         ) : alertas.length > 0 ? (
@@ -163,7 +164,7 @@ function AdminRecentAlerts({ alertas = [], loading }) {
             );
           })
         ) : (
-          <div className="flex min-h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-center">
+          <div className="flex min-h-[160px] flex-col items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] px-4 text-center sm:min-h-[180px]">
             <Bell className="h-9 w-9 text-[#7BB9A0]" />
 
             <p className="mt-3 text-sm font-bold text-[#163832]">
@@ -217,64 +218,82 @@ function DashboardAdminPage() {
   }, []);
 
   return (
-    <main className="min-h-full bg-[#EEF5F2] px-6 py-6">
-      <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-5">
+    <main className="min-h-full w-full overflow-x-hidden bg-[#EEF5F2] px-4 py-4 sm:px-6 sm:py-6">
+      <div className="mx-auto flex w-full max-w-[1500px] min-w-0 flex-col gap-4 sm:gap-5">
         {errorDashboard ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700">
+          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium leading-5 text-red-700 sm:px-5 sm:py-4">
             {errorDashboard}
           </div>
         ) : null}
 
-        <AdminSummaryBar
-          resumen={dashboard.resumen}
-          loading={loadingDashboard}
-        />
-
-        <section className="grid grid-cols-1 gap-5 xl:grid-cols-[1.15fr_0.85fr]">
-          <NidosEstadoChart
-            data={dashboard.nidosPorEstado}
+        <div className="min-w-0">
+          <AdminSummaryBar
+            resumen={dashboard.resumen}
             loading={loadingDashboard}
           />
+        </div>
 
-          <AlertasNivelChart
-            data={dashboard.alertasPorNivel}
-            loading={loadingDashboard}
-          />
+        <section className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+          <div className="min-w-0">
+            <NidosEstadoChart
+              data={dashboard.nidosPorEstado}
+              loading={loadingDashboard}
+            />
+          </div>
+
+          <div className="min-w-0">
+            <AlertasNivelChart
+              data={dashboard.alertasPorNivel}
+              loading={loadingDashboard}
+            />
+          </div>
         </section>
 
-        <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          <TendenciaMensualChart
-            data={dashboard.tendenciaMensual}
-            loading={loadingDashboard}
-          />
+        <section className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-2">
+          <div className="min-w-0">
+            <TendenciaMensualChart
+              data={dashboard.tendenciaMensual}
+              loading={loadingDashboard}
+            />
+          </div>
 
-          <OcupacionCorralesChart
-            data={dashboard.ocupacionCorrales}
-            loading={loadingDashboard}
-          />
+          <div className="min-w-0">
+            <OcupacionCorralesChart
+              data={dashboard.ocupacionCorrales}
+              loading={loadingDashboard}
+            />
+          </div>
         </section>
 
-        <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          <ResultadosEspeciesChart
-            data={dashboard.resultadosPorEspecie}
-            loading={loadingDashboard}
-          />
+        <section className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-2">
+          <div className="min-w-0">
+            <ResultadosEspeciesChart
+              data={dashboard.resultadosPorEspecie}
+              loading={loadingDashboard}
+            />
+          </div>
 
-          <TemperaturaPromedioChart
-            data={dashboard.temperaturaPromedio}
-            loading={loadingDashboard}
-          />
+          <div className="min-w-0">
+            <TemperaturaPromedioChart
+              data={dashboard.temperaturaPromedio}
+              loading={loadingDashboard}
+            />
+          </div>
         </section>
 
-        <AdminRecentAlerts
-          alertas={dashboard.alertasRecientes}
-          loading={loadingDashboard}
-        />
+        <div className="min-w-0">
+          <AdminRecentAlerts
+            alertas={dashboard.alertasRecientes}
+            loading={loadingDashboard}
+          />
+        </div>
 
-        <AdminActivityPanel
-          actividad={dashboard.actividadReciente}
-          loading={loadingDashboard}
-        />
+        <div className="min-w-0">
+          <AdminActivityPanel
+            actividad={dashboard.actividadReciente}
+            loading={loadingDashboard}
+          />
+        </div>
       </div>
     </main>
   );

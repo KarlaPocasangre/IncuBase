@@ -29,7 +29,7 @@ function CustomTooltip({ active, payload }) {
 
 function EmptyState() {
   return (
-    <div className="flex h-[275px] flex-col items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-center">
+    <div className="flex h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] px-4 text-center sm:h-[275px]">
       <AlertTriangle className="h-9 w-9 text-[#7BB9A0]" />
       <p className="mt-3 text-sm font-bold text-[#163832]">
         No hay alertas registradas
@@ -43,7 +43,7 @@ function EmptyState() {
 
 function LoadingState() {
   return (
-    <div className="flex h-[275px] items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-sm text-slate-500">
+    <div className="flex h-[220px] items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] px-4 text-center text-sm text-slate-500 sm:h-[275px]">
       Cargando alertas por nivel...
     </div>
   );
@@ -68,28 +68,23 @@ function AlertasNivelChart({ data = [], loading = false }) {
       subtitle="Clasificación de alertas generadas según su severidad."
       icon={AlertTriangle}
       badge={`${totalAlertas} alertas`}
-      className="min-h-[360px]"
+      className="min-h-[320px] sm:min-h-[360px]"
     >
       {loading ? (
         <LoadingState />
       ) : totalAlertas > 0 ? (
-        <div className="w-full min-w-0">
-          <div className="relative h-[220px] w-full min-w-0">
+        <div className="w-full min-w-0 overflow-hidden">
+          <div className="relative h-[210px] w-full min-w-0 sm:h-[220px]">
             <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 text-center">
-              <p className="text-[26px] font-extrabold text-[#0B2F2A]">
+              <p className="text-[24px] font-extrabold text-[#0B2F2A] sm:text-[26px]">
                 {totalAlertas}
               </p>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 sm:text-[11px]">
                 Alertas
               </p>
             </div>
 
-            <ResponsiveContainer
-              width="100%"
-              height="100%"
-              minWidth={220}
-              minHeight={220}
-            >
+            <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Tooltip content={<CustomTooltip />} />
 
@@ -97,8 +92,8 @@ function AlertasNivelChart({ data = [], loading = false }) {
                   data={alertasPorNivel}
                   dataKey="total"
                   nameKey="label"
-                  innerRadius={62}
-                  outerRadius={92}
+                  innerRadius="55%"
+                  outerRadius="82%"
                   paddingAngle={4}
                   cornerRadius={8}
                   isAnimationActive
@@ -113,23 +108,23 @@ function AlertasNivelChart({ data = [], loading = false }) {
             </ResponsiveContainer>
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {alertasPorNivel.map((item) => (
               <div
                 key={item.nivel}
-                className="flex items-center justify-between rounded-xl border border-[#DDEBE7] bg-[#F8FCFA] px-3 py-2"
+                className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[#DDEBE7] bg-[#F8FCFA] px-3 py-2"
               >
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 items-center gap-2">
                   <span
-                    className="h-2.5 w-2.5 rounded-full"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="text-[12px] font-semibold text-[#334155]">
+                  <span className="truncate text-[12px] font-semibold text-[#334155]">
                     {item.label}
                   </span>
                 </div>
 
-                <span className="text-[12px] font-bold text-[#0B2F2A]">
+                <span className="shrink-0 text-[12px] font-bold text-[#0B2F2A]">
                   {item.total}
                 </span>
               </div>

@@ -50,7 +50,7 @@ function CustomTooltip({ active, payload, label }) {
 
 function LoadingState() {
   return (
-    <div className="flex h-[290px] items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-sm text-slate-500">
+    <div className="flex h-[240px] items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] px-4 text-center text-sm text-slate-500 sm:h-[290px]">
       Cargando resultados por especie...
     </div>
   );
@@ -58,7 +58,7 @@ function LoadingState() {
 
 function EmptyState() {
   return (
-    <div className="flex h-[290px] flex-col items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-center">
+    <div className="flex h-[240px] flex-col items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] px-4 text-center sm:h-[290px]">
       <Turtle className="h-9 w-9 text-[#7BB9A0]" />
 
       <p className="mt-3 text-sm font-bold text-[#163832]">
@@ -89,25 +89,20 @@ function ResultadosEspeciesChart({ data = [], loading = false }) {
       subtitle="Comparativa entre nidos registrados y neonatos vivos por especie."
       icon={Turtle}
       badge={`${totalNidos} nidos`}
-      className="min-h-[380px]"
+      className="min-h-[340px] sm:min-h-[380px]"
     >
       {loading ? (
         <LoadingState />
       ) : totalNidos > 0 ? (
-        <div className="w-full min-w-0">
-          <div className="h-[290px] w-full min-w-0">
-            <ResponsiveContainer
-              width="100%"
-              height="100%"
-              minWidth={300}
-              minHeight={250}
-            >
+        <div className="w-full min-w-0 overflow-hidden">
+          <div className="h-[260px] w-full min-w-0 overflow-hidden sm:h-[290px]">
+            <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
                 margin={{
                   top: 12,
-                  right: 16,
-                  left: -18,
+                  right: 8,
+                  left: -24,
                   bottom: 0,
                 }}
               >
@@ -117,14 +112,17 @@ function ResultadosEspeciesChart({ data = [], loading = false }) {
                   dataKey="especie"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "#334155", fontSize: 11, fontWeight: 600 }}
+                  tick={{ fill: "#334155", fontSize: 10, fontWeight: 600 }}
+                  tickMargin={8}
+                  interval={0}
                 />
 
                 <YAxis
                   allowDecimals={false}
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "#64748B", fontSize: 11 }}
+                  tick={{ fill: "#64748B", fontSize: 10 }}
+                  width={36}
                 />
 
                 <Tooltip content={<CustomTooltip />} />
@@ -132,7 +130,7 @@ function ResultadosEspeciesChart({ data = [], loading = false }) {
                 <Legend
                   iconType="circle"
                   wrapperStyle={{
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: 600,
                     color: "#334155",
                     paddingTop: 12,
@@ -144,7 +142,7 @@ function ResultadosEspeciesChart({ data = [], loading = false }) {
                   name="Nidos"
                   fill="#0F7A4F"
                   radius={[10, 10, 0, 0]}
-                  barSize={24}
+                  barSize={18}
                   isAnimationActive
                   animationDuration={900}
                   animationEasing="ease-out"
@@ -155,7 +153,7 @@ function ResultadosEspeciesChart({ data = [], loading = false }) {
                   name="Neonatos vivos"
                   fill="#3B82F6"
                   radius={[10, 10, 0, 0]}
-                  barSize={24}
+                  barSize={18}
                   isAnimationActive
                   animationDuration={900}
                   animationEasing="ease-out"

@@ -36,7 +36,7 @@ function CustomTooltip({ active, payload, label }) {
 
 function EmptyState() {
   return (
-    <div className="flex h-[275px] flex-col items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-center">
+    <div className="flex h-[230px] flex-col items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] px-4 text-center sm:h-[275px]">
       <Egg className="h-9 w-9 text-[#7BB9A0]" />
       <p className="mt-3 text-sm font-bold text-[#163832]">
         No hay datos de nidos
@@ -50,7 +50,7 @@ function EmptyState() {
 
 function LoadingState() {
   return (
-    <div className="flex h-[275px] items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-sm text-slate-500">
+    <div className="flex h-[230px] items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] px-4 text-center text-sm text-slate-500 sm:h-[275px]">
       Cargando distribución de nidos...
     </div>
   );
@@ -71,25 +71,20 @@ function NidosEstadoChart({ data = [], loading = false }) {
       subtitle="Distribución general de los nidos registrados en el sistema."
       icon={Egg}
       badge={`${totalEstados} estados`}
-      className="min-h-[360px]"
+      className="min-h-[320px] sm:min-h-[360px]"
     >
       {loading ? (
         <LoadingState />
       ) : totalNidos > 0 ? (
-        <div className="h-[275px] w-full min-w-0">
-          <ResponsiveContainer
-            width="100%"
-            height="100%"
-            minWidth={300}
-            minHeight={240}
-          >
+        <div className="h-[245px] w-full min-w-0 overflow-hidden sm:h-[275px]">
+          <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={chartData}
               layout="vertical"
               margin={{
                 top: 8,
-                right: 24,
-                left: 36,
+                right: 10,
+                left: 0,
                 bottom: 8,
               }}
             >
@@ -104,7 +99,7 @@ function NidosEstadoChart({ data = [], loading = false }) {
                 axisLine={false}
                 tickLine={false}
                 allowDecimals={false}
-                tick={{ fill: "#64748B", fontSize: 11 }}
+                tick={{ fill: "#64748B", fontSize: 10 }}
               />
 
               <YAxis
@@ -112,8 +107,12 @@ function NidosEstadoChart({ data = [], loading = false }) {
                 type="category"
                 axisLine={false}
                 tickLine={false}
-                width={120}
-                tick={{ fill: "#334155", fontSize: 11, fontWeight: 600 }}
+                width={92}
+                tick={{
+                  fill: "#334155",
+                  fontSize: 10,
+                  fontWeight: 600,
+                }}
               />
 
               <Tooltip
@@ -124,7 +123,7 @@ function NidosEstadoChart({ data = [], loading = false }) {
               <Bar
                 dataKey="total"
                 radius={[0, 10, 10, 0]}
-                barSize={24}
+                barSize={22}
                 isAnimationActive
                 animationDuration={900}
                 animationEasing="ease-out"

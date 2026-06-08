@@ -37,7 +37,7 @@ function CustomTooltip({ active, payload, label }) {
 
 function LoadingState() {
   return (
-    <div className="flex h-[290px] items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-sm text-slate-500">
+    <div className="flex h-[240px] items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] px-4 text-center text-sm text-slate-500 sm:h-[290px]">
       Cargando tendencia mensual...
     </div>
   );
@@ -45,7 +45,7 @@ function LoadingState() {
 
 function EmptyState() {
   return (
-    <div className="flex h-[290px] flex-col items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-center">
+    <div className="flex h-[240px] flex-col items-center justify-center rounded-xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] px-4 text-center sm:h-[290px]">
       <ChartNoAxesColumnIncreasing className="h-9 w-9 text-[#7BB9A0]" />
 
       <p className="mt-3 text-sm font-bold text-[#163832]">
@@ -78,25 +78,20 @@ function TendenciaMensualChart({ data = [], loading = false }) {
       subtitle="Comparativa mensual de nidos, eclosiones y exhumaciones."
       icon={ChartNoAxesColumnIncreasing}
       badge={`${chartData.length} meses`}
-      className="min-h-[380px]"
+      className="min-h-[340px] sm:min-h-[380px]"
     >
       {loading ? (
         <LoadingState />
       ) : totalRegistros > 0 ? (
-        <div className="w-full min-w-0">
-          <div className="h-[290px] w-full min-w-0">
-            <ResponsiveContainer
-              width="100%"
-              height="100%"
-              minWidth={300}
-              minHeight={250}
-            >
+        <div className="w-full min-w-0 overflow-hidden">
+          <div className="h-[260px] w-full min-w-0 overflow-hidden sm:h-[290px]">
+            <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={chartData}
                 margin={{
                   top: 10,
-                  right: 18,
-                  left: -18,
+                  right: 8,
+                  left: -24,
                   bottom: 0,
                 }}
               >
@@ -141,14 +136,18 @@ function TendenciaMensualChart({ data = [], loading = false }) {
                   dataKey="mes"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "#64748B", fontSize: 11 }}
+                  tick={{ fill: "#64748B", fontSize: 10 }}
+                  tickMargin={8}
+                  interval="preserveStartEnd"
+                  minTickGap={14}
                 />
 
                 <YAxis
                   allowDecimals={false}
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "#64748B", fontSize: 11 }}
+                  tick={{ fill: "#64748B", fontSize: 10 }}
+                  width={36}
                 />
 
                 <Tooltip content={<CustomTooltip />} />
@@ -156,7 +155,7 @@ function TendenciaMensualChart({ data = [], loading = false }) {
                 <Legend
                   iconType="circle"
                   wrapperStyle={{
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: 600,
                     color: "#334155",
                     paddingTop: 12,
@@ -168,7 +167,7 @@ function TendenciaMensualChart({ data = [], loading = false }) {
                   dataKey="nidos"
                   name="Nidos"
                   stroke="#0F7A4F"
-                  strokeWidth={3}
+                  strokeWidth={2.5}
                   fill="url(#nidosGradient)"
                   isAnimationActive
                   animationDuration={950}
@@ -180,7 +179,7 @@ function TendenciaMensualChart({ data = [], loading = false }) {
                   dataKey="eclosiones"
                   name="Eclosiones"
                   stroke="#3B82F6"
-                  strokeWidth={3}
+                  strokeWidth={2.5}
                   fill="url(#eclosionesGradient)"
                   isAnimationActive
                   animationDuration={950}
@@ -192,7 +191,7 @@ function TendenciaMensualChart({ data = [], loading = false }) {
                   dataKey="exhumaciones"
                   name="Exhumaciones"
                   stroke="#F59E0B"
-                  strokeWidth={3}
+                  strokeWidth={2.5}
                   fill="url(#exhumacionesGradient)"
                   isAnimationActive
                   animationDuration={950}
