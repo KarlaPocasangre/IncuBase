@@ -17,6 +17,7 @@ import {
   Bell,
   PanelLeftClose,
   PanelLeftOpen,
+  X,
 } from "lucide-react";
 
 import logo from "../../assets/logo-tortugaSVG.svg";
@@ -26,7 +27,7 @@ import turtleCollapsedIcon from "../../assets/turtle2SVG.svg";
 import { showLogoutConfirm } from "../../utils/alerts";
 import { useAuth } from "../../context/AuthContext.jsx";
 
-function Sidebar() {
+function Sidebar({ isMobileOpen = false, onCloseMobile = () => {} }) {
   const [collapsed, setCollapsed] = useState(false);
   const [gestionOpen, setGestionOpen] = useState(false);
 
@@ -180,6 +181,11 @@ function Sidebar() {
     navigate("/login", { replace: true });
   };
 
+  const handleMobileNavigation = () => {
+    setGestionOpen(false);
+    onCloseMobile();
+  };
+
   const renderMenuIcon = (item, isActive = false) => {
     const Icon = item.icon;
 
@@ -228,19 +234,25 @@ function Sidebar() {
 
   return (
     <aside
-      className={`relative z-40 flex h-screen shrink-0 flex-col border-r border-white/10 bg-[#043D35] text-white shadow-[8px_0_30px_rgba(0,0,0,0.08)] transition-all duration-300 ${
-        collapsed ? "w-[88px]" : "w-[280px]"
-      }`}
+      className={`
+        fixed inset-y-0 left-0 z-50 flex h-dvh shrink-0 flex-col
+        border-r border-white/10 bg-[#043D35] text-white
+        shadow-[8px_0_30px_rgba(0,0,0,0.18)]
+        transition-all duration-300 ease-in-out
+        lg:sticky lg:top-0 lg:z-40 lg:translate-x-0
+        ${isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
+        ${collapsed ? "lg:w-[88px]" : "w-[280px] max-w-[86vw] lg:w-[280px]"}
+      `}
     >
       <div className="flex h-[82px] shrink-0 items-center border-b border-white/10 px-4">
         <div
           className={`flex w-full items-center ${
-            collapsed ? "justify-center" : "justify-between gap-3"
+            collapsed ? "lg:justify-center" : "justify-between gap-3"
           }`}
         >
           <div
             className={`flex min-w-0 items-center ${
-              collapsed ? "justify-center" : "gap-3"
+              collapsed ? "lg:justify-center" : "gap-3"
             }`}
           >
             <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/10 ring-1 ring-white/10">
@@ -263,16 +275,27 @@ function Sidebar() {
             )}
           </div>
 
-          {!collapsed && (
+          <div className="flex items-center gap-1">
+            {!collapsed && (
+              <button
+                type="button"
+                onClick={toggleCollapsed}
+                title="Contraer menú"
+                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white/75 transition-all hover:bg-white/10 hover:text-white lg:flex"
+              >
+                <PanelLeftClose size={20} />
+              </button>
+            )}
+
             <button
               type="button"
-              onClick={toggleCollapsed}
-              title="Contraer menú"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white/75 transition-all hover:bg-white/10 hover:text-white"
+              onClick={onCloseMobile}
+              title="Cerrar menú"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white/75 transition-all hover:bg-white/10 hover:text-white lg:hidden"
             >
-              <PanelLeftClose size={20} />
+              <X size={21} />
             </button>
-          )}
+          </div>
         </div>
       </div>
 
@@ -281,7 +304,7 @@ function Sidebar() {
           type="button"
           onClick={toggleCollapsed}
           title="Expandir menú"
-          className="absolute right-[-14px] top-[27px] z-50 flex h-8 w-8 items-center justify-center rounded-full border border-[#CFE0DA] bg-white text-[#063B34] shadow-md transition-all hover:scale-105 hover:bg-[#F3F8F6]"
+          className="absolute right-[-14px] top-[27px] z-50 hidden h-8 w-8 items-center justify-center rounded-full border border-[#CFE0DA] bg-white text-[#063B34] shadow-md transition-all hover:scale-105 hover:bg-[#F3F8F6] lg:flex"
         >
           <PanelLeftOpen size={17} />
         </button>
@@ -298,7 +321,7 @@ function Sidebar() {
                   </p>
                 </div>
               ) : sectionIndex > 0 ? (
-                <div className="mx-2 my-1 border-t border-white/10" />
+                <div className="mx-2 my-1 hidden border-t border-white/10 lg:block" />
               ) : null}
 
               {section.items.map((item) => (
@@ -307,11 +330,11 @@ function Sidebar() {
                   to={item.path}
                   end={item.path === "/"}
                   title={collapsed ? item.label : ""}
-                  onClick={() => setGestionOpen(false)}
+                  onClick={handleMobileNavigation}
                   className={({ isActive }) =>
                     `group relative flex items-center rounded-2xl transition-all duration-200 ${
                       collapsed
-                        ? "justify-center px-2 py-1.5"
+                        ? "lg:justify-center lg:px-2 lg:py-1.5"
                         : "gap-3 px-3 py-2"
                     } ${
                       isActive
@@ -362,7 +385,7 @@ function Sidebar() {
                   </p>
                 </div>
               ) : (
-                <div className="mx-2 my-1 border-t border-white/10" />
+                <div className="mx-2 my-1 hidden border-t border-white/10 lg:block" />
               )}
 
               <div className="relative">
@@ -372,7 +395,9 @@ function Sidebar() {
                   onClick={() => setGestionOpen((prev) => !prev)}
                   onMouseEnter={() => collapsed && setGestionOpen(true)}
                   className={`group relative flex w-full items-center rounded-2xl transition-all duration-200 ${
-                    collapsed ? "justify-center px-2 py-1.5" : "gap-3 px-3 py-2"
+                    collapsed
+                      ? "lg:justify-center lg:px-2 lg:py-1.5"
+                      : "gap-3 px-3 py-2"
                   } ${gestionOpen ? "bg-[#0E5A4F]" : "hover:bg-[#075047]"}`}
                 >
                   {renderGestionIcon(gestionOpen)}
@@ -407,9 +432,7 @@ function Sidebar() {
                         <NavLink
                           key={item.path}
                           to={item.path}
-                          onClick={() => {
-                            if (collapsed) setGestionOpen(false);
-                          }}
+                          onClick={handleMobileNavigation}
                           className={({ isActive }) =>
                             `flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition-all ${
                               isActive
@@ -446,7 +469,7 @@ function Sidebar() {
                 {collapsed && gestionOpen && (
                   <div
                     onMouseLeave={() => setGestionOpen(false)}
-                    className="fixed bottom-5 left-[98px] z-50 max-h-[calc(100vh-40px)] w-[255px] overflow-y-auto rounded-3xl border border-[#CFE0DA] bg-[#F5FAF8] p-3 shadow-[0_18px_45px_rgba(7,38,32,0.18)] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                    className="fixed bottom-5 left-[98px] z-50 hidden max-h-[calc(100vh-40px)] w-[255px] overflow-y-auto rounded-3xl border border-[#CFE0DA] bg-[#F5FAF8] p-3 shadow-[0_18px_45px_rgba(7,38,32,0.18)] [scrollbar-width:none] [-ms-overflow-style:none] lg:block [&::-webkit-scrollbar]:hidden"
                   >
                     <div className="mb-2 px-2">
                       <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#6D837C]">
@@ -499,7 +522,7 @@ function Sidebar() {
           <button
             type="button"
             onClick={cerrarSesion}
-            className="flex w-full items-center justify-center rounded-2xl p-3 text-white/85 transition-all hover:bg-[#075047] hover:text-white"
+            className="hidden w-full items-center justify-center rounded-2xl p-3 text-white/85 transition-all hover:bg-[#075047] hover:text-white lg:flex"
             title="Cerrar sesión"
           >
             <LogOut size={22} />
