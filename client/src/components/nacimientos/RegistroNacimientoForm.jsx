@@ -1,7 +1,28 @@
 import { Search, Heart, Skull, Waves } from "lucide-react";
 import DateTimeInput from "../common/DateTimeInput";
+import ComboBox from "../common/ComboBox";
 
-function RegistroNacimientoForm({form,nidos,fechaMaximaActual,onChange,onSubmit,}) {
+function RegistroNacimientoForm({
+  form,
+  nidos,
+  fechaMaximaActual,
+  onChange,
+  onSubmit,
+}) {
+  const nidoOptions = nidos.map((nido) => ({
+    value: nido.id,
+    label: nido.label || nido.codigo || nido.codigo_nido || `Nido ${nido.id}`,
+  }));
+
+  const handleComboBoxChange = (name, value) => {
+    onChange({
+      target: {
+        name,
+        value,
+      },
+    });
+  };
+
   return (
     <form
       onSubmit={onSubmit}
@@ -25,21 +46,12 @@ function RegistroNacimientoForm({form,nidos,fechaMaximaActual,onChange,onSubmit,
       {/* FILA 1 */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field label="Nido*">
-          <select
-            name="nido"
+          <ComboBox
+            options={nidoOptions}
             value={form.nido}
-            onChange={onChange}
-            className="select-base"
-            required
-          >
-            <option value="">Seleccione el nido</option>
-
-            {nidos.map((nido) => (
-              <option key={nido.id} value={nido.id}>
-                {nido.label}
-              </option>
-            ))}
-          </select>
+            placeholder="Buscar o seleccionar nido..."
+            onChange={(value) => handleComboBoxChange("nido", value)}
+          />
         </Field>
 
         <DateTimeInput

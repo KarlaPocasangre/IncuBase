@@ -3,7 +3,11 @@ import CalculosNacimientoCard from "../../../components/nacimientos/CalculosNaci
 import RegistroNacimientoForm from "../../../components/nacimientos/RegistroNacimientoForm";
 import { crearEclosion } from "../../../services/eclosiones.service";
 import { obtenerNidos } from "../../../services/nidos.service";
-import {showRegisterSuccess,showRegisterError,showNacimientoValidationErrors,} from "../../../utils/alerts";
+import {
+  showRegisterSuccess,
+  showRegisterError,
+  showNacimientoValidationErrors,
+} from "../../../utils/alerts";
 import {
   buildEclosionPayload,
   camposNeonatos,
@@ -17,7 +21,9 @@ function NacimientosPage() {
   const [form, setForm] = useState(initialNacimientoForm);
   const [nidos, setNidos] = useState([]);
 
-  const nidoSeleccionado = nidos.find((nido) => nido.id === form.nido);
+  const nidoSeleccionado = nidos.find(
+    (nido) => String(nido.id) === String(form.nido),
+  );
 
   const calculos = useMemo(() => {
     return getCalculosNacimiento(form, nidoSeleccionado);
@@ -66,7 +72,10 @@ function NacimientosPage() {
       { value: form.condicionMarea, label: "Condición de la marea" },
       { value: form.vivosDentro, label: "Neonatos vivos dentro de la arena" },
       { value: form.vivosFuera, label: "Neonatos vivos fuera de la arena" },
-      { value: form.muertosDentro, label: "Neonatos muertos dentro de la arena" },
+      {
+        value: form.muertosDentro,
+        label: "Neonatos muertos dentro de la arena",
+      },
       { value: form.muertosFuera, label: "Neonatos muertos fuera de la arena" },
     ];
 
@@ -155,7 +164,10 @@ function NacimientosPage() {
         },
       });
 
-      console.error("Error al registrar eclosión:", error.response?.data || error);
+      console.error(
+        "Error al registrar eclosión:",
+        error.response?.data || error,
+      );
     }
   };
 

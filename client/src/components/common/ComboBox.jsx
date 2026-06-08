@@ -8,15 +8,50 @@ function ComboBox({
   onOptionHover,
   placeholder = "Seleccionar...",
   className = "w-full",
+  getOptionLabel,
+  getOptionValue,
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
 
   const containerRef = useRef(null);
 
+  const getLabel = (option) => {
+    if (getOptionLabel) return getOptionLabel(option);
+
+    if (typeof option === "object" && option !== null) {
+      return String(
+        option.label ||
+          option.nombre ||
+          option.codigo ||
+          option.codigo_nido ||
+          option.value ||
+          "",
+      );
+    }
+
+    return String(option || "");
+  };
+
+  const getValue = (option) => {
+    if (getOptionValue) return getOptionValue(option);
+
+    if (typeof option === "object" && option !== null) {
+      return option.value ?? option.id ?? option.id_nido ?? option.codigo ?? "";
+    }
+
+    return option;
+  };
+
+  const selectedOption = useMemo(() => {
+    return options.find((option) => String(getValue(option)) === String(value));
+  }, [options, value]);
+
+  const selectedLabel = selectedOption ? getLabel(selectedOption) : "";
+
   const filteredOptions = useMemo(() => {
     return options.filter((option) =>
-      String(option).toLowerCase().includes(search.toLowerCase()),
+      getLabel(option).toLowerCase().includes(search.toLowerCase()),
     );
   }, [options, search]);
 
@@ -35,11 +70,19 @@ function ComboBox({
     };
   }, []);
 
+  const selectOption = (option) => {
+    const optionValue = getValue(option);
+
+    onChange?.(optionValue, option);
+    setSearch("");
+    setOpen(false);
+  };
+
   return (
     <div ref={containerRef} className={`relative ${className}`}>
       <div className="relative">
         <input
-          value={open ? search : value}
+          value={open ? search : selectedLabel}
           onChange={(event) => {
             setSearch(event.target.value);
             setOpen(true);
@@ -52,13 +95,16 @@ function ComboBox({
             if (event.key === "Enter") {
               event.preventDefault();
 
-              const selectedOption = filteredOptions[0] || search;
+              const selected = filteredOptions[0];
 
-              if (selectedOption) {
-                onChange?.(selectedOption);
-                setSearch("");
-                setOpen(false);
+              if (selected) {
+                selectOption(selected);
               }
+            }
+
+            if (event.key === "Escape") {
+              setOpen(false);
+              setSearch("");
             }
           }}
           placeholder={placeholder}
@@ -78,23 +124,28 @@ function ComboBox({
       </div>
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-2 max-h-48 w-full overflow-y-auto rounded-lg border border-[#D7E4E1] bg-white shadow-lg">
+        <div className="absolute left-0 top-full z-50 mt-2 max-h-56 w-full overflow-y-auto rounded-lg border border-[#D7E4E1] bg-white shadow-lg">
           {filteredOptions.length > 0 ? (
-            filteredOptions.map((option) => (
-              <button
-                key={option}
-                type="button"
-                onMouseEnter={() => onOptionHover?.(option)}
-                onClick={() => {
-                  onChange?.(option);
-                  setSearch("");
-                  setOpen(false);
-                }}
-                className="block w-full px-4 py-2 text-left text-sm text-slate-600 transition hover:bg-[#E8F1EE]"
-              >
-                {option}
-              </button>
-            ))
+            filteredOptions.map((option) => {
+              const optionValue = getValue(option);
+              const optionLabel = getLabel(option);
+
+              return (
+                <button
+                  key={String(optionValue)}
+                  type="button"
+                  onMouseEnter={() => onOptionHover?.(option)}
+                  onClick={() => selectOption(option)}
+                  className={`block w-full px-4 py-2 text-left text-sm transition ${
+                    String(optionValue) === String(value)
+                      ? "bg-[#E8F1EE] font-semibold text-[#0F6B3D]"
+                      : "text-slate-600 hover:bg-[#E8F1EE]"
+                  }`}
+                >
+                  {optionLabel}
+                </button>
+              );
+            })
           ) : (
             <p className="px-4 py-2 text-sm text-slate-400">Sin resultados</p>
           )}
