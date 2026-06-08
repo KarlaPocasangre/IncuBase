@@ -185,31 +185,31 @@ function AlertasPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="w-full min-w-0 overflow-x-hidden space-y-4 sm:space-y-6">
+      <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {alertasStatsConfig.map((stat) => {
           const Icon = stat.icon;
 
           return (
             <article
               key={stat.title}
-              className="rounded-2xl border border-[#D8E5DF] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              className="min-w-0 rounded-2xl border border-[#D8E5DF] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5"
             >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-500">
+              <div className="flex min-w-0 items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-gray-500">
                     {stat.title}
                   </p>
 
-                  <h3 className="mt-2 text-3xl font-bold text-[#163832]">
+                  <h3 className="mt-2 text-2xl font-bold text-[#163832] sm:text-3xl">
                     {resumen[stat.key] || 0}
                   </h3>
                 </div>
 
                 <div
-                  className={`flex h-12 w-12 items-center justify-center rounded-xl ${stat.bgColor}`}
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${stat.bgColor}`}
                 >
-                  <Icon className={`h-6 w-6 ${stat.iconColor}`} />
+                  <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${stat.iconColor}`} />
                 </div>
               </div>
 
@@ -219,19 +219,19 @@ function AlertasPage() {
         })}
       </section>
 
-      <section className="rounded-2xl border border-[#D8E5DF] bg-white shadow-sm">
-        <div className="border-b border-[#D8E5DF] px-6 py-5">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <Bell className="h-5 w-5 text-orange-500" />
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-[#D8E5DF] bg-white shadow-sm">
+        <div className="border-b border-[#D8E5DF] px-4 py-4 sm:px-6 sm:py-5">
+          <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-2">
+                <Bell className="h-5 w-5 shrink-0 text-orange-500" />
 
-                <h2 className="text-lg font-bold text-[#163832]">
+                <h2 className="truncate text-base font-bold text-[#163832] sm:text-lg">
                   Centro de alertas
                 </h2>
               </div>
 
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm leading-5 text-gray-500">
                 Consulta, filtra y gestiona las alertas generadas por el
                 sistema.
               </p>
@@ -243,15 +243,15 @@ function AlertasPage() {
           </div>
         </div>
 
-        <div className="space-y-4 border-b border-[#D8E5DF] px-6 py-5">
+        <div className="space-y-4 border-b border-[#D8E5DF] px-4 py-4 sm:px-6 sm:py-5">
           <div className="flex items-center gap-2">
             <ListFilter className="h-4 w-4 text-[#0F6B3D]" />
 
             <h3 className="text-sm font-semibold text-[#163832]">Filtros</h3>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr_auto]">
-            <div className="relative">
+          <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr_auto] lg:gap-4">
+            <div className="relative min-w-0">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
 
               <input
@@ -311,9 +311,9 @@ function AlertasPage() {
           </div>
         </div>
 
-        <div className="p-6">
+        <div className="min-w-0 p-4 sm:p-6">
           {loading ? (
-            <div className="flex min-h-[220px] items-center justify-center rounded-2xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-sm text-gray-500">
+            <div className="flex min-h-[220px] items-center justify-center rounded-2xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] px-4 text-center text-sm text-gray-500">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               Cargando alertas...
             </div>
@@ -329,40 +329,40 @@ function AlertasPage() {
                     ref={(element) => {
                       alertaRefs.current[alerta.id_alerta] = element;
                     }}
-                    className={`group rounded-2xl border bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#B6D5CC] hover:bg-[#F8FCFA] hover:shadow-sm ${
+                    className={`group min-w-0 rounded-2xl border bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#B6D5CC] hover:bg-[#F8FCFA] hover:shadow-sm ${
                       highlightedAlertaId === alerta.id_alerta
                         ? "alert-focus border-[#0F6B3D]"
                         : "border-[#D8E5DF]"
                     }`}
                   >
-                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                      <div className="flex items-start gap-4">
+                    <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                      <div className="flex min-w-0 items-start gap-3 sm:gap-4">
                         <span
-                          className={`mt-5 h-2.5 w-2.5 rounded-full ${getNivelDotColor(
+                          className={`mt-5 h-2.5 w-2.5 shrink-0 rounded-full ${getNivelDotColor(
                             alerta.nivel,
                           )}`}
                         />
 
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#D8E5DF] bg-white shadow-sm">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#D8E5DF] bg-white shadow-sm sm:h-12 sm:w-12">
                           <Icon className="h-5 w-5 text-[#163832]" />
                         </div>
 
-                        <div>
-                          <h3 className="text-sm font-bold text-[#163832]">
+                        <div className="min-w-0">
+                          <h3 className="line-clamp-2 text-sm font-bold leading-5 text-[#163832]">
                             {alerta.titulo}
                           </h3>
 
-                          <p className="mt-1 text-sm text-gray-500">
+                          <p className="mt-1 truncate text-sm text-gray-500">
                             {getRelacionado(alerta)}
                           </p>
 
-                          <p className="mt-1 max-w-2xl text-xs text-gray-400">
+                          <p className="mt-1 line-clamp-2 max-w-2xl text-xs leading-5 text-gray-400">
                             {alerta.mensaje}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-3 lg:justify-end">
+                      <div className="flex flex-wrap items-center gap-2 pl-6 sm:gap-3 lg:justify-end lg:pl-0">
                         <span
                           className={`rounded-full border px-3 py-1 text-xs font-semibold ${getNivelStyles(
                             alerta.nivel,
@@ -402,7 +402,7 @@ function AlertasPage() {
               })}
             </div>
           ) : (
-            <div className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] text-center">
+            <div className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#C9DDD8] bg-[#F8FCFA] px-4 text-center">
               <Bell className="h-10 w-10 text-[#7BB9A0]" />
 
               <h3 className="mt-3 text-sm font-bold text-[#163832]">
@@ -441,104 +441,113 @@ function AlertaDetalleModal({
   const Icon = getAlertaIcon(tipoNombre);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-      <div className="w-full max-w-[560px] rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-start justify-between border-b border-[#D8E5DF] px-6 py-5">
-          <div>
-            <h2 className="text-lg font-bold text-[#163832]">
-              Detalle de alerta
-            </h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-4">
+      <div className="flex max-h-[calc(100dvh-24px)] w-full max-w-[560px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl sm:max-h-[calc(100dvh-32px)]">
+        <div className="shrink-0 border-b border-[#D8E5DF] px-4 py-4 sm:px-6 sm:py-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-[#163832] sm:text-lg">
+                Detalle de alerta
+              </h2>
 
-            <p className="mt-1 text-sm text-gray-500">
-              Información completa de la alerta seleccionada
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="space-y-5 px-6 py-5">
-          <div className="flex items-start gap-4 rounded-2xl border border-[#D8E5DF] bg-[#F8FCFA] p-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm">
-              <Icon className="h-5 w-5 text-[#163832]" />
+              <p className="mt-1 text-xs leading-5 text-gray-500 sm:text-sm">
+                Información completa de la alerta seleccionada
+              </p>
             </div>
 
-            <div>
-              <h3 className="text-base font-bold text-[#163832]">
-                {alerta.titulo}
-              </h3>
-
-              <p className="mt-1 text-sm text-gray-500">{alerta.mensaje}</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <DetailItem label="Tipo" value={tipoNombre} />
-            <DetailItem label="Relacionado" value={getRelacionado(alerta)} />
-
-            <DetailItem
-              label="Nivel"
-              value={formatNivel(alerta.nivel)}
-              badgeClass={getNivelStyles(alerta.nivel)}
-            />
-
-            <DetailItem
-              label="Estado"
-              value={formatEstado(alerta.estado)}
-              badgeClass={getEstadoStyles(alerta.estado)}
-            />
-
-            <DetailItem
-              label="Fecha"
-              value={formatFechaCompleta(alerta.fecha_generacion)}
-            />
-
-            <DetailItem
-              label="Tiempo"
-              value={formatTiempoRelativo(alerta.fecha_generacion)}
-            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="shrink-0 rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+              aria-label="Cerrar modal"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
         </div>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-[#D8E5DF] px-6 py-5 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={actionLoading}
-            className="h-11 rounded-xl border border-[#D8E5DF] px-5 text-sm font-semibold text-[#163832] transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            Cerrar
-          </button>
+        <div className="incubase-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+          <div className="space-y-4 sm:space-y-5">
+            <div className="flex items-start gap-3 rounded-2xl border border-[#D8E5DF] bg-[#F8FCFA] p-4 sm:gap-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm sm:h-12 sm:w-12">
+                <Icon className="h-5 w-5 text-[#163832]" />
+              </div>
 
-          {alerta.estado !== "en_proceso" && alerta.estado !== "resuelta" && (
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold leading-5 text-[#163832] sm:text-base">
+                  {alerta.titulo}
+                </h3>
+
+                <p className="mt-1 break-words text-sm leading-5 text-gray-500">
+                  {alerta.mensaje}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <DetailItem label="Tipo" value={tipoNombre} />
+              <DetailItem label="Relacionado" value={getRelacionado(alerta)} />
+
+              <DetailItem
+                label="Nivel"
+                value={formatNivel(alerta.nivel)}
+                badgeClass={getNivelStyles(alerta.nivel)}
+              />
+
+              <DetailItem
+                label="Estado"
+                value={formatEstado(alerta.estado)}
+                badgeClass={getEstadoStyles(alerta.estado)}
+              />
+
+              <DetailItem
+                label="Fecha"
+                value={formatFechaCompleta(alerta.fecha_generacion)}
+              />
+
+              <DetailItem
+                label="Tiempo"
+                value={formatTiempoRelativo(alerta.fecha_generacion)}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="shrink-0 border-t border-[#D8E5DF] bg-white px-4 py-4 sm:px-6 sm:py-5">
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <button
               type="button"
-              onClick={onMarcarEnProceso}
+              onClick={onClose}
               disabled={actionLoading}
-              className="flex h-11 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-5 text-sm font-semibold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
+              className="h-11 rounded-xl border border-[#D8E5DF] px-5 text-sm font-semibold text-[#163832] transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Clock className="h-4 w-4" />
-              Marcar en proceso
+              Cerrar
             </button>
-          )}
 
-          {alerta.estado !== "resuelta" && (
-            <button
-              type="button"
-              onClick={onMarcarResuelta}
-              disabled={actionLoading}
-              className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0F6B3D] px-5 text-sm font-semibold text-white transition hover:bg-[#0B5732] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              Resolver alerta
-            </button>
-          )}
+            {alerta.estado !== "en_proceso" && alerta.estado !== "resuelta" && (
+              <button
+                type="button"
+                onClick={onMarcarEnProceso}
+                disabled={actionLoading}
+                className="flex h-11 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-5 text-sm font-semibold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Clock className="h-4 w-4" />
+                Marcar en proceso
+              </button>
+            )}
+
+            {alerta.estado !== "resuelta" && (
+              <button
+                type="button"
+                onClick={onMarcarResuelta}
+                disabled={actionLoading}
+                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0F6B3D] px-5 text-sm font-semibold text-white transition hover:bg-[#0B5732] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                Resolver alerta
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -547,19 +556,21 @@ function AlertaDetalleModal({
 
 function DetailItem({ label, value, badgeClass }) {
   return (
-    <div className="rounded-xl border border-[#D8E5DF] bg-white p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+    <div className="min-w-0 rounded-xl border border-[#D8E5DF] bg-white p-4">
+      <p className="truncate text-xs font-semibold uppercase tracking-wide text-gray-400">
         {label}
       </p>
 
       {badgeClass ? (
         <span
-          className={`mt-2 inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${badgeClass}`}
+          className={`mt-2 inline-flex max-w-full rounded-full border px-3 py-1 text-xs font-semibold ${badgeClass}`}
         >
-          {value}
+          <span className="truncate">{value}</span>
         </span>
       ) : (
-        <p className="mt-2 text-sm font-semibold text-[#163832]">{value}</p>
+        <p className="mt-2 break-words text-sm font-semibold text-[#163832]">
+          {value || "Sin datos"}
+        </p>
       )}
     </div>
   );

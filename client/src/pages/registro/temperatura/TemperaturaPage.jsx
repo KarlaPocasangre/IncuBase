@@ -393,31 +393,31 @@ function TemperaturaPage() {
         : "text-gray-500";
 
   return (
-    <div className="space-y-6">
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="w-full min-w-0 overflow-x-hidden space-y-4 sm:space-y-6">
+      <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {statsTemperatura.map((stat) => {
           const Icon = stat.icon;
 
           return (
             <article
               key={stat.title}
-              className="rounded-2xl border border-[#D8E5DF] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              className="min-w-0 rounded-2xl border border-[#D8E5DF] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5"
             >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-500">
+              <div className="flex min-w-0 items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-gray-500">
                     {stat.title}
                   </p>
 
-                  <h3 className="mt-2 text-3xl font-bold text-[#163832]">
+                  <h3 className="mt-2 break-words text-2xl font-bold leading-tight text-[#163832] sm:text-3xl">
                     {stat.value}
                   </h3>
                 </div>
 
                 <div
-                  className={`flex h-12 w-12 items-center justify-center rounded-xl ${stat.bgColor}`}
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${stat.bgColor}`}
                 >
-                  <Icon className={`h-6 w-6 ${stat.iconColor}`} />
+                  <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${stat.iconColor}`} />
                 </div>
               </div>
 
@@ -427,61 +427,61 @@ function TemperaturaPage() {
         })}
       </section>
 
-      <section className="rounded-2xl border border-[#D8E5DF] bg-white shadow-sm">
-        <div className="border-b border-[#D8E5DF] px-6 pt-5">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <Thermometer className="h-5 w-5 text-[#0F6B3D]" />
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-[#D8E5DF] bg-white shadow-sm">
+        <div className="border-b border-[#D8E5DF] px-4 pt-4 sm:px-6 sm:pt-5">
+          <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-2">
+                <Thermometer className="h-5 w-5 shrink-0 text-[#0F6B3D]" />
 
-                <h2 className="text-lg font-bold text-[#163832]">
+                <h2 className="truncate text-base font-bold text-[#163832] sm:text-lg">
                   Módulo de temperatura
                 </h2>
               </div>
 
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm leading-5 text-gray-500">
                 Registra mediciones generales por corral y consulta el historial
                 de monitoreo.
               </p>
             </div>
 
-            <div className="flex rounded-xl bg-[#EFF8F5] p-1">
+            <div className="grid w-full grid-cols-1 gap-1 rounded-xl bg-[#EFF8F5] p-1 sm:grid-cols-2 lg:w-auto">
               <button
                 type="button"
                 onClick={() => setActiveTab(temperaturaTabs.registro)}
-                className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition sm:px-4 ${
                   activeTab === temperaturaTabs.registro
                     ? "bg-white text-[#0F6B3D] shadow-sm"
                     : "text-gray-500 hover:text-[#0F6B3D]"
                 }`}
               >
-                <Activity className="h-4 w-4" />
-                Registrar temperatura
+                <Activity className="h-4 w-4 shrink-0" />
+                <span className="truncate">Registrar temperatura</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab(temperaturaTabs.historial)}
-                className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition sm:px-4 ${
                   activeTab === temperaturaTabs.historial
                     ? "bg-white text-[#0F6B3D] shadow-sm"
                     : "text-gray-500 hover:text-[#0F6B3D]"
                 }`}
               >
-                <History className="h-4 w-4" />
-                Historial
+                <History className="h-4 w-4 shrink-0" />
+                <span className="truncate">Historial</span>
               </button>
             </div>
           </div>
         </div>
 
-        <div className="p-6">
+        <div className="min-w-0 p-4 sm:p-6">
           {activeTab === temperaturaTabs.registro ? (
             <form
               onSubmit={handleSubmit}
-              className="grid gap-6 xl:grid-cols-[1fr_420px]"
+              className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-6"
             >
-              <div className="space-y-6">
+              <div className="min-w-0 space-y-5 sm:space-y-6">
                 <TemperaturaForm
                   formData={formData}
                   corralesOptions={corrales}
@@ -499,12 +499,12 @@ function TemperaturaPage() {
                 />
               </div>
 
-              <aside className="h-fit rounded-2xl border border-[#D8E5DF] bg-[#F8FCFA] p-5">
+              <aside className="h-fit min-w-0 rounded-2xl border border-[#D8E5DF] bg-[#F8FCFA] p-4 sm:p-5">
                 <h3 className="text-base font-bold text-[#163832]">
                   Resumen del registro
                 </h3>
 
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm leading-5 text-gray-500">
                   Verifica los datos antes de guardar la medición.
                 </p>
 
@@ -564,12 +564,14 @@ function TemperaturaPage() {
               </aside>
             </form>
           ) : (
-            <HistorialTemperatura
-              registros={registrosTemperatura}
-              onViewDetail={setSelectedRegistro}
-              onEdit={setEditingRegistro}
-              loading={loadingTemperaturas}
-            />
+            <div className="min-w-0 overflow-x-hidden">
+              <HistorialTemperatura
+                registros={registrosTemperatura}
+                onViewDetail={setSelectedRegistro}
+                onEdit={setEditingRegistro}
+                loading={loadingTemperaturas}
+              />
+            </div>
           )}
         </div>
       </section>
@@ -595,12 +597,14 @@ function TemperaturaPage() {
 
 function ResumenItem({ label, value, valueClassName = "text-[#163832]" }) {
   return (
-    <div className="rounded-xl border border-[#D8E5DF] bg-white p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+    <div className="min-w-0 rounded-xl border border-[#D8E5DF] bg-white p-4">
+      <p className="truncate text-xs font-semibold uppercase tracking-wide text-gray-400">
         {label}
       </p>
 
-      <p className={`mt-1 text-sm font-bold ${valueClassName}`}>{value}</p>
+      <p className={`mt-1 break-words text-sm font-bold ${valueClassName}`}>
+        {value}
+      </p>
     </div>
   );
 }

@@ -154,53 +154,55 @@ function TemperaturaDetailModal({ registro, onClose }) {
     registro?.totalNidosAfectados || nidos.length || (registro?.nido ? 1 : 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-      <div className="w-full max-w-[760px] rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-start justify-between border-b border-[#D8E5DF] px-6 py-5">
-          <div>
-            <h2 className="text-lg font-bold text-[#163832]">
-              Detalle de temperatura
-            </h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-4">
+      <div className="flex max-h-[calc(100dvh-24px)] w-full max-w-[760px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl sm:max-h-[calc(100dvh-32px)]">
+        <div className="shrink-0 border-b border-[#D8E5DF] px-4 py-4 sm:px-6 sm:py-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-[#163832] sm:text-lg">
+                Detalle de temperatura
+              </h2>
 
-            <p className="mt-1 text-sm text-gray-500">
-              {esAgrupado
-                ? "Información completa de la medición general del corral."
-                : "Información completa del registro seleccionado."}
-            </p>
+              <p className="mt-1 text-xs leading-5 text-gray-500 sm:text-sm">
+                {esAgrupado
+                  ? "Información completa de la medición general del corral."
+                  : "Información completa del registro seleccionado."}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="shrink-0 rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+              aria-label="Cerrar modal"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
-            aria-label="Cerrar modal"
-          >
-            <X className="h-5 w-5" />
-          </button>
         </div>
 
-        <div className="max-h-[75vh] overflow-y-auto px-6 py-5">
-          <div className="mb-5 rounded-2xl border border-[#D8E5DF] bg-[#F8FCFA] p-4">
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm">
+        <div className="incubase-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+          <div className="mb-4 rounded-2xl border border-[#D8E5DF] bg-[#F8FCFA] p-4 sm:mb-5">
+            <div className="flex items-start gap-3 sm:gap-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm sm:h-12 sm:w-12">
                 <Thermometer className="h-5 w-5 text-[#163832]" />
               </div>
 
-              <div>
-                <h3 className="text-base font-bold text-[#163832]">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold leading-5 text-[#163832] sm:text-base">
                   {esAgrupado
                     ? `${corralCodigo} · Medición general`
                     : `${corralCodigo} · ${sectorCodigo}`}
                 </h3>
 
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm leading-5 text-gray-500">
                   {registro.observaciones || "Sin observaciones registradas."}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="mb-4 grid grid-cols-1 gap-3 sm:mb-5 sm:grid-cols-2">
             <DetailItem icon={MapPin} label="Corral" value={corralCodigo} />
 
             <DetailItem
@@ -255,9 +257,9 @@ function TemperaturaDetailModal({ registro, onClose }) {
           </div>
 
           {esAgrupado && (
-            <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="rounded-2xl border border-[#D8E5DF] bg-white">
-                <div className="border-b border-[#D8E5DF] px-5 py-4">
+            <div className="mb-4 grid grid-cols-1 gap-4 sm:mb-5 lg:grid-cols-2">
+              <div className="overflow-hidden rounded-2xl border border-[#D8E5DF] bg-white">
+                <div className="border-b border-[#D8E5DF] px-4 py-4 sm:px-5">
                   <h3 className="text-sm font-bold text-[#163832]">
                     Sectores incluidos
                   </h3>
@@ -287,8 +289,8 @@ function TemperaturaDetailModal({ registro, onClose }) {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#D8E5DF] bg-white">
-                <div className="border-b border-[#D8E5DF] px-5 py-4">
+              <div className="overflow-hidden rounded-2xl border border-[#D8E5DF] bg-white">
+                <div className="border-b border-[#D8E5DF] px-4 py-4 sm:px-5">
                   <h3 className="text-sm font-bold text-[#163832]">
                     Nidos afectados
                   </h3>
@@ -326,8 +328,8 @@ function TemperaturaDetailModal({ registro, onClose }) {
             </div>
           )}
 
-          <div className="rounded-2xl border border-[#D8E5DF] bg-white">
-            <div className="border-b border-[#D8E5DF] px-5 py-4">
+          <div className="overflow-hidden rounded-2xl border border-[#D8E5DF] bg-white">
+            <div className="border-b border-[#D8E5DF] px-4 py-4 sm:px-5">
               <h3 className="text-base font-bold text-[#163832]">
                 Mediciones registradas
               </h3>
@@ -346,7 +348,7 @@ function TemperaturaDetailModal({ registro, onClose }) {
                   return (
                     <div
                       key={getMedicionId(medicion, index)}
-                      className="grid grid-cols-1 gap-3 px-5 py-4 sm:grid-cols-4 sm:items-center"
+                      className="grid grid-cols-1 gap-3 px-4 py-4 sm:grid-cols-4 sm:items-center sm:px-5"
                     >
                       <div>
                         <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
@@ -399,8 +401,8 @@ function TemperaturaDetailModal({ registro, onClose }) {
               )}
             </div>
 
-            <div className="border-t border-[#D8E5DF] bg-[#F8FCFA] px-5 py-4">
-              <div className="flex items-center justify-between">
+            <div className="border-t border-[#D8E5DF] bg-[#F8FCFA] px-4 py-4 sm:px-5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm font-semibold text-gray-500">
                   Promedio del registro
                 </p>
@@ -413,11 +415,11 @@ function TemperaturaDetailModal({ registro, onClose }) {
           </div>
         </div>
 
-        <div className="flex justify-end border-t border-[#D8E5DF] px-6 py-5">
+        <div className="shrink-0 border-t border-[#D8E5DF] bg-white px-4 py-4 sm:px-6 sm:py-5">
           <button
             type="button"
             onClick={onClose}
-            className="h-11 rounded-xl bg-[#0F6B3D] px-6 text-sm font-semibold text-white transition hover:bg-[#0B5732]"
+            className="h-11 w-full rounded-xl bg-[#0F6B3D] px-6 text-sm font-semibold text-white transition hover:bg-[#0B5732] sm:w-auto sm:float-right"
           >
             Aceptar
           </button>
@@ -429,16 +431,16 @@ function TemperaturaDetailModal({ registro, onClose }) {
 
 function DetailItem({ icon: Icon, label, value }) {
   return (
-    <div className="rounded-xl border border-[#D8E5DF] bg-white p-4">
-      <div className="flex items-center gap-2">
-        <Icon className="h-4 w-4 text-[#0F6B3D]" />
+    <div className="min-w-0 rounded-xl border border-[#D8E5DF] bg-white p-4">
+      <div className="flex min-w-0 items-center gap-2">
+        <Icon className="h-4 w-4 shrink-0 text-[#0F6B3D]" />
 
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+        <p className="truncate text-xs font-semibold uppercase tracking-wide text-gray-400">
           {label}
         </p>
       </div>
 
-      <p className="mt-2 text-sm font-bold text-[#163832]">
+      <p className="mt-2 break-words text-sm font-bold text-[#163832]">
         {value || "Sin datos"}
       </p>
     </div>
