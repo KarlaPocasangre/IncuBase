@@ -91,24 +91,24 @@ function NidoDetails({
   const [temperaturaActual, setTemperaturaActual] = useState(null);
 
   useEffect(() => {
-  const loadTemperatura = async () => {
-    try {
-      const idCorral = nido?.sector_corral?.id_corral;
+    const loadTemperatura = async () => {
+      try {
+        const idCorral = nido?.sector_corral?.id_corral;
 
-      if (!idCorral) {
+        if (!idCorral) {
+          setTemperaturaActual(null);
+          return;
+        }
+
+        const data = await obtenerUltimaTemperaturaPorCorral(idCorral);
+        const temperatura = data?.registro?.promedio;
+
+        setTemperaturaActual(temperatura ?? null);
+      } catch (error) {
+        console.error("Error al cargar temperatura del corral:", error);
         setTemperaturaActual(null);
-        return;
       }
-
-      const data = await obtenerUltimaTemperaturaPorCorral(idCorral);
-      const temperatura = data?.registro?.promedio;
-
-      setTemperaturaActual(temperatura ?? null);
-    } catch (error) {
-      console.error("Error al cargar temperatura del corral:", error);
-      setTemperaturaActual(null);
-    }
-  };
+    };
 
     loadTemperatura();
   }, [nido?.sector_corral?.id_corral]);
@@ -121,6 +121,15 @@ function NidoDetails({
   const codigoNido = nido?.codigo_nido || "Sin código";
   const diasIncubando = calcularDiasIncubando(fechaSiembra);
 
+  const nidoSearchOptions = searchOptions.filter((option) => {
+    const texto = String(option || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
+    return texto.includes("nid") || texto.includes("nido");
+  });
+
   return (
     <section className="rounded-2xl border border-[#CFE0DC] bg-white p-6 shadow-sm">
       <div>
@@ -131,14 +140,14 @@ function NidoDetails({
 
       <div className="mt-5 flex gap-2">
         <ComboBox
-          options={searchOptions}
+          options={nidoSearchOptions}
           value={searchValue}
           onChange={(value) => {
             onSearchChange(value);
             onSearchSubmit(value);
           }}
           onOptionHover={onSearchChange}
-          placeholder="Buscar por código del nido o corral..."
+          placeholder="Buscar por código del nido..."
           className="w-full"
         />
 
@@ -254,10 +263,10 @@ function NidoDetails({
                   icon={Thermometer}
                   label="Temperatura"
                   value={
-                      temperaturaActual !== null
-                        ? `${temperaturaActual}°C`
-                        : "Sin datos"
-                    }
+                    temperaturaActual !== null
+                      ? `${temperaturaActual}°C`
+                      : "Sin datos"
+                  }
                 />
 
                 <InfoRow
