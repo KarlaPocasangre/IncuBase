@@ -68,13 +68,15 @@ function DatePickerButton({ label, value, min, max, onChange }) {
     <button
       type="button"
       onClick={handleOpenPicker}
-      className="relative flex h-11 w-full items-center justify-between rounded-xl border border-[#D8E5DF] bg-white px-3 text-left text-sm text-slate-600 transition hover:border-[#AFCBC1] hover:bg-[#F8FCFA] focus:border-[#0F6B3D] focus:outline-none focus:ring-4 focus:ring-[#0F6B3D]/10"
+      className="relative flex h-11 w-full min-w-0 items-center justify-between rounded-xl border border-[#D8E5DF] bg-white px-3 text-left text-sm text-slate-600 transition hover:border-[#AFCBC1] hover:bg-[#F8FCFA] focus:border-[#0F6B3D] focus:outline-none focus:ring-4 focus:ring-[#0F6B3D]/10"
     >
-      <span className={value ? "text-slate-700" : "text-slate-400"}>
+      <span
+        className={`truncate ${value ? "text-slate-700" : "text-slate-400"}`}
+      >
         {value ? formatDate(value) : label}
       </span>
 
-      <CalendarDays className="h-4 w-4 text-slate-500" />
+      <CalendarDays className="h-4 w-4 shrink-0 text-slate-500" />
 
       <input
         type="date"
@@ -195,8 +197,8 @@ function ManagementFilters({
 
   return (
     <>
-      <div className="mb-4 flex flex-col gap-4 xl:flex-row">
-        <div className="relative flex-1">
+      <div className="mb-4 flex w-full min-w-0 flex-col gap-4 xl:flex-row">
+        <div className="relative w-full min-w-0 flex-1">
           <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500" />
 
           <input
@@ -204,12 +206,12 @@ function ManagementFilters({
             value={searchValue}
             onChange={(event) => onSearchChange?.(event.target.value)}
             placeholder={placeholder}
-            className="h-12 w-full rounded-xl border border-[#D8E5DF] bg-white pl-12 pr-4 text-sm text-gray-700 outline-none transition-all duration-200 placeholder:text-gray-400 hover:border-[#AFCBC1] hover:bg-[#F8FCFA] focus:border-[#0F6B3D] focus:ring-4 focus:ring-[#0F6B3D]/10"
+            className="h-12 w-full min-w-0 rounded-xl border border-[#D8E5DF] bg-white pl-12 pr-4 text-sm text-gray-700 outline-none transition-all duration-200 placeholder:text-gray-400 hover:border-[#AFCBC1] hover:bg-[#F8FCFA] focus:border-[#0F6B3D] focus:ring-4 focus:ring-[#0F6B3D]/10"
           />
         </div>
 
         {normalizedFilters.length > 0 && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:flex">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:w-auto xl:flex">
             {normalizedFilters.map((filter) => {
               const FilterIcon = filter.icon;
               const currentValue = filterValues[filter.key];
@@ -223,11 +225,14 @@ function ManagementFilters({
                 };
 
                 return (
-                  <div key={filter.key} className="relative">
+                  <div
+                    key={filter.key}
+                    className="relative w-full min-w-0 xl:w-auto"
+                  >
                     <button
                       type="button"
                       onClick={() => handleOpenDateFilter(filter.key)}
-                      className="flex h-12 min-w-[170px] items-center justify-between gap-3 rounded-xl border border-[#D8E5DF] bg-white px-4 text-sm text-gray-700 transition-all duration-200 hover:border-[#AFCBC1] hover:bg-[#F8FCFA] focus:border-[#0F6B3D] focus:outline-none focus:ring-4 focus:ring-[#0F6B3D]/10"
+                      className="flex h-12 w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-[#D8E5DF] bg-white px-4 text-sm text-gray-700 transition-all duration-200 hover:border-[#AFCBC1] hover:bg-[#F8FCFA] focus:border-[#0F6B3D] focus:outline-none focus:ring-4 focus:ring-[#0F6B3D]/10 xl:w-[180px]"
                     >
                       <span className="truncate">
                         {formatDateRangeLabel(currentValue, filter.label)}
@@ -241,12 +246,13 @@ function ManagementFilters({
                     </button>
 
                     {isOpen && (
-                      <div className="absolute right-0 z-30 mt-2 w-[300px] rounded-2xl border border-[#D8E5DF] bg-white p-4 shadow-lg">
+                      <div className="absolute left-0 right-0 z-30 mt-2 rounded-2xl border border-[#D8E5DF] bg-white p-4 shadow-lg sm:left-auto sm:right-0 sm:w-[300px]">
                         <div className="mb-4 flex items-center justify-between">
                           <div>
                             <p className="text-sm font-bold text-[#0B2B26]">
                               Rango de fecha
                             </p>
+
                             <p className="mt-0.5 text-xs text-slate-400">
                               Selecciona las fechas desde el calendario
                             </p>
@@ -326,13 +332,16 @@ function ManagementFilters({
               }
 
               return (
-                <div key={filter.key} className="relative">
+                <div
+                  key={filter.key}
+                  className="relative w-full min-w-0 xl:w-auto"
+                >
                   <select
                     value={filterValues[filter.key] || ""}
                     onChange={(event) =>
                       onFilterChange?.(filter.key, event.target.value)
                     }
-                    className="h-12 min-w-[145px] appearance-none rounded-xl border border-[#D8E5DF] bg-white px-4 pr-10 text-sm text-gray-700 outline-none transition-all duration-200 hover:border-[#AFCBC1] hover:bg-[#F8FCFA] focus:border-[#0F6B3D] focus:ring-4 focus:ring-[#0F6B3D]/10"
+                    className="h-12 w-full min-w-0 appearance-none rounded-xl border border-[#D8E5DF] bg-white px-4 pr-10 text-sm text-gray-700 outline-none transition-all duration-200 hover:border-[#AFCBC1] hover:bg-[#F8FCFA] focus:border-[#0F6B3D] focus:ring-4 focus:ring-[#0F6B3D]/10 xl:w-[145px]"
                   >
                     <option value="">{filter.label}</option>
 
@@ -360,7 +369,7 @@ function ManagementFilters({
 
       <ClearButton
         variant="filters"
-        className="mb-6"
+        className="mb-6 w-full sm:w-auto"
         onClick={handleClearAllFilters}
       >
         Limpiar Filtros
