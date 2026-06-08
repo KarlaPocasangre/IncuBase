@@ -267,23 +267,40 @@ function setValueCellStyle(cell) {
   setCellBorder(cell);
 }
 
-function applyTitleSection(worksheet, title, subtitle) {
-  worksheet.mergeCells("A1:H1");
+function getExcelColumnLetter(columnNumber) {
+  let letter = "";
+  let number = columnNumber;
+
+  while (number > 0) {
+    const remainder = (number - 1) % 26;
+    letter = String.fromCharCode(65 + remainder) + letter;
+    number = Math.floor((number - 1) / 26);
+  }
+
+  return letter;
+}
+
+function applyTitleSection(worksheet, title, subtitle, lastColumnLetter) {
+  worksheet.mergeCells(`A1:${lastColumnLetter}1`);
   const titleCell = worksheet.getCell("A1");
 
   titleCell.value = title;
   setTitleStyle(titleCell);
-  worksheet.getRow(1).height = 32;
+  worksheet.getRow(1).height = 30;
 
-  worksheet.mergeCells("A2:H2");
+  worksheet.mergeCells(`A2:${lastColumnLetter}2`);
   const subtitleCell = worksheet.getCell("A2");
 
   subtitleCell.value = subtitle || "Reporte generado desde IncuBase";
   setSubtitleStyle(subtitleCell);
-  worksheet.getRow(2).height = 24;
+  worksheet.getRow(2).height = 22;
 }
 
-function addMetadataSection(worksheet, { report, filters, rol }) {
+function addMetadataSection(
+  worksheet,
+  { report, filters, rol },
+  lastColumnLetter,
+) {
   const metadata = [
     ["Generado", getFechaActual()],
     ["Periodo", getPeriodoTexto(filters)],
@@ -300,41 +317,43 @@ function addMetadataSection(worksheet, { report, filters, rol }) {
     setLabelCellStyle(row.getCell(1));
     setValueCellStyle(row.getCell(2));
 
-    row.height = 22;
+    row.height = 21;
   });
 
-  worksheet.mergeCells("D4:H6");
-  const descriptionCell = worksheet.getCell("D4");
+  if (lastColumnLetter >= "D") {
+    worksheet.mergeCells(`D4:${lastColumnLetter}6`);
+    const descriptionCell = worksheet.getCell("D4");
 
-  descriptionCell.value = report.subtitle || "Resumen del reporte generado.";
-  descriptionCell.font = {
-    italic: true,
-    color: { argb: "52635E" },
-  };
-  descriptionCell.fill = {
-    type: "pattern",
-    pattern: "solid",
-    fgColor: { argb: "F8FCFA" },
-  };
-  descriptionCell.alignment = {
-    vertical: "middle",
-    horizontal: "center",
-    wrapText: true,
-  };
+    descriptionCell.value = report.subtitle || "Resumen del reporte generado.";
+    descriptionCell.font = {
+      italic: true,
+      color: { argb: "52635E" },
+    };
+    descriptionCell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "F8FCFA" },
+    };
+    descriptionCell.alignment = {
+      vertical: "middle",
+      horizontal: "center",
+      wrapText: true,
+    };
 
-  setCellBorder(descriptionCell);
+    setCellBorder(descriptionCell);
+  }
 }
 
-function addIndicatorsSection(worksheet, indicators = []) {
+function addIndicatorsSection(worksheet, indicators = [], lastColumnLetter) {
   const startRow = 8;
 
-  worksheet.mergeCells(`A${startRow}:H${startRow}`);
+  worksheet.mergeCells(`A${startRow}:${lastColumnLetter}${startRow}`);
   const titleCell = worksheet.getCell(`A${startRow}`);
 
   titleCell.value = "Indicadores principales";
   setSectionTitleStyle(titleCell);
 
-  worksheet.getRow(startRow).height = 24;
+  worksheet.getRow(startRow).height = 22;
 
   const headerRow = worksheet.getRow(startRow + 1);
 
@@ -353,26 +372,26 @@ function addIndicatorsSection(worksheet, indicators = []) {
     setLabelCellStyle(row.getCell(1));
     setValueCellStyle(row.getCell(2));
 
-    row.height = 22;
+    row.height = 21;
   });
 
-  return startRow + indicators.length + 4;
+  return startRow + indicators.length + 3;
 }
 
-function addDataTable(worksheet, report, startRow) {
-  worksheet.mergeCells(`A${startRow}:H${startRow}`);
+function addDataTable(worksheet, report, startRow, lastColumnLetter) {
+  worksheet.mergeCells(`A${startRow}:${lastColumnLetter}${startRow}`);
   const titleCell = worksheet.getCell(`A${startRow}`);
 
   titleCell.value = "Detalle del reporte";
   setSectionTitleStyle(titleCell);
 
-  worksheet.getRow(startRow).height = 24;
+  worksheet.getRow(startRow).height = 22;
 
   const headerRowNumber = startRow + 1;
   const headerRow = worksheet.getRow(headerRowNumber);
 
-  const columns = report.columns || [];
-  const rows = report.rows || [];
+  const columns = Array.isArray(report.columns) ? report.columns : [];
+  const rows = Array.isArray(report.rows) ? report.rows : [];
 
   columns.forEach((column, index) => {
     const cell = headerRow.getCell(index + 1);
@@ -405,7 +424,7 @@ function addDataTable(worksheet, report, startRow) {
       setCellBorder(cell);
     });
 
-    row.height = 24;
+    row.height = 23;
   });
 
   if (columns.length > 0) {
@@ -421,10 +440,12 @@ function addDataTable(worksheet, report, startRow) {
     };
   }
 
+  // Importante:
+  // No congelamos hasta headerRowNumber porque en pantallas pequeñas
+  // eso bloquea demasiadas filas y no deja ver bien la tabla.
   worksheet.views = [
     {
-      state: "frozen",
-      ySplit: headerRowNumber,
+      state: "normal",
       showGridLines: false,
     },
   ];
@@ -439,12 +460,52 @@ function autoSizeColumns(worksheet) {
       maxLength = Math.max(maxLength, value.length);
     });
 
-    column.width = Math.min(Math.max(maxLength + 3, 14), 38);
+    column.width = Math.min(Math.max(maxLength + 3, 13), 32);
+  });
+}
+
+function applyBetterColumnWidths(worksheet, columns = []) {
+  columns.forEach((columnName, index) => {
+    const column = worksheet.getColumn(index + 1);
+    const normalized = String(columnName || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
+    if (
+      normalized.includes("observacion") ||
+      normalized.includes("ubicacion") ||
+      normalized.includes("descripcion")
+    ) {
+      column.width = 34;
+      return;
+    }
+
+    if (
+      normalized.includes("periodo") ||
+      normalized.includes("fecha") ||
+      normalized.includes("tendencia")
+    ) {
+      column.width = 22;
+      return;
+    }
+
+    if (
+      normalized.includes("indicador") ||
+      normalized.includes("corral") ||
+      normalized.includes("estado") ||
+      normalized.includes("tipo")
+    ) {
+      column.width = 24;
+      return;
+    }
+
+    column.width = Math.min(Math.max(column.width || 14, 14), 28);
   });
 }
 
 function applyWorksheetBaseStyles(worksheet) {
-  worksheet.properties.defaultRowHeight = 22;
+  worksheet.properties.defaultRowHeight = 21;
 
   worksheet.eachRow((row) => {
     row.eachCell((cell) => {
@@ -459,10 +520,12 @@ function applyWorksheetBaseStyles(worksheet) {
 export async function exportReporteToExcel({ report, filters = {}, rol = "" }) {
   if (!report) return;
 
-  console.log("Exportando con ExcelJS");
-
   const title = report.title || "Reporte";
   const fileName = `${formatFileName(title)}.xlsx`;
+
+  const columns = Array.isArray(report.columns) ? report.columns : [];
+  const totalColumns = Math.max(columns.length, 5);
+  const lastColumnLetter = getExcelColumnLetter(totalColumns);
 
   const workbook = new ExcelJS.Workbook();
 
@@ -470,19 +533,26 @@ export async function exportReporteToExcel({ report, filters = {}, rol = "" }) {
   workbook.created = new Date();
 
   const worksheet = workbook.addWorksheet("Reporte", {
-    views: [{ showGridLines: false }],
+    views: [
+      {
+        state: "normal",
+        showGridLines: false,
+      },
+    ],
   });
 
-  applyTitleSection(worksheet, title, report.subtitle);
-  addMetadataSection(worksheet, { report, filters, rol });
+  applyTitleSection(worksheet, title, report.subtitle, lastColumnLetter);
+  addMetadataSection(worksheet, { report, filters, rol }, lastColumnLetter);
 
   const nextSectionRow = addIndicatorsSection(
     worksheet,
     report.indicators || [],
+    lastColumnLetter,
   );
 
-  addDataTable(worksheet, report, nextSectionRow);
+  addDataTable(worksheet, report, nextSectionRow, lastColumnLetter);
   autoSizeColumns(worksheet);
+  applyBetterColumnWidths(worksheet, columns);
   applyWorksheetBaseStyles(worksheet);
 
   worksheet.pageSetup = {
@@ -498,6 +568,10 @@ export async function exportReporteToExcel({ report, filters = {}, rol = "" }) {
       header: 0.2,
       footer: 0.2,
     },
+  };
+
+  worksheet.pageLayout = {
+    orientation: "landscape",
   };
 
   const buffer = await workbook.xlsx.writeBuffer();
