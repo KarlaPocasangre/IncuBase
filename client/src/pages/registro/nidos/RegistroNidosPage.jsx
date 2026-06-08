@@ -415,30 +415,34 @@ export default function RegistroNidosPage() {
   };
 
   return (
-    <section className="space-y-5">
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.35fr_1fr]">
-        <RegistroNidoForm
-          form={form}
-          onChange={handleChange}
-          especies={especies}
-        />
-
-        {hayCorralesActivos ? (
-          <SeleccionPosicionCard
+    <section className="w-full min-w-0 overflow-x-hidden space-y-4 sm:space-y-5">
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:gap-5">
+        <div className="min-w-0">
+          <RegistroNidoForm
             form={form}
             onChange={handleChange}
-            onClear={limpiarFormulario}
-            onSave={guardarRegistro}
-            resetGridKey={resetGridKey}
-            posicionesOcupadas={posicionesOcupadas}
-            corrales={corralesActivos}
+            especies={especies}
           />
-        ) : (
-          <EmptyCorralesState
-            title="No hay corrales activos"
-            description="Registra o activa un corral antes de seleccionar una posición para el nido."
-          />
-        )}
+        </div>
+
+        <div className="min-w-0">
+          {hayCorralesActivos ? (
+            <SeleccionPosicionCard
+              form={form}
+              onChange={handleChange}
+              onClear={limpiarFormulario}
+              onSave={guardarRegistro}
+              resetGridKey={resetGridKey}
+              posicionesOcupadas={posicionesOcupadas}
+              corrales={corralesActivos}
+            />
+          ) : (
+            <EmptyCorralesState
+              title="No hay corrales activos"
+              description="Registra o activa un corral antes de seleccionar una posición para el nido."
+            />
+          )}
+        </div>
       </div>
 
       <ResumenRegistroNido
@@ -447,7 +451,9 @@ export default function RegistroNidosPage() {
         corrales={corrales}
       />
 
-      <ProtocoloCorral />
+      <div className="min-w-0 overflow-hidden">
+        <ProtocoloCorral />
+      </div>
     </section>
   );
 }
@@ -466,22 +472,22 @@ function ResumenRegistroNido({ form, especies = [], corrales = [] }) {
   );
 
   return (
-    <section className="rounded-2xl border border-[#C9DDD8] bg-white p-5 shadow-sm">
-      <div className="mb-4 flex items-start gap-3">
-        <ClipboardCheck className="mt-1 h-5 w-5 text-[#0F6B3D]" />
+    <section className="min-w-0 rounded-2xl border border-[#C9DDD8] bg-white p-4 shadow-sm sm:p-5">
+      <div className="mb-4 flex min-w-0 items-start gap-3">
+        <ClipboardCheck className="mt-1 h-5 w-5 shrink-0 text-[#0F6B3D]" />
 
-        <div>
+        <div className="min-w-0">
           <h2 className="text-base font-bold text-[#163832]">
             Resumen del registro
           </h2>
 
-          <p className="text-sm text-gray-500">
+          <p className="text-sm leading-5 text-gray-500">
             Vista rápida de los datos principales antes de guardar.
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <ResumenItem
           icon={Shell}
           label="Especie"
@@ -522,16 +528,16 @@ function ResumenRegistroNido({ form, especies = [], corrales = [] }) {
 
 function ResumenItem({ icon: Icon, label, value }) {
   return (
-    <article className="rounded-xl border border-[#D8E5DF] bg-[#F8FCFA] p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <Icon className="h-4 w-4 text-[#0F6B3D]" />
+    <article className="min-w-0 rounded-xl border border-[#D8E5DF] bg-[#F8FCFA] p-4">
+      <div className="mb-2 flex min-w-0 items-center gap-2">
+        <Icon className="h-4 w-4 shrink-0 text-[#0F6B3D]" />
 
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+        <p className="truncate text-xs font-semibold uppercase tracking-wide text-gray-400">
           {label}
         </p>
       </div>
 
-      <p className="truncate text-sm font-bold text-[#163832]">{value}</p>
+      <p className="break-words text-sm font-bold text-[#163832]">{value}</p>
     </article>
   );
 }

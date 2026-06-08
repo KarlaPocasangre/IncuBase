@@ -25,34 +25,34 @@ export default function SeleccionPosicionCard({
     : "Sin seleccionar";
 
   return (
-    <div className="rounded-2xl border border-[#BFD8D2] bg-white px-6 py-6 shadow-md">
-      <div className="flex items-start gap-3">
-        <MapPin className="mt-1 h-5 w-5 text-[#007A4D]" />
+    <div className="w-full min-w-0 overflow-hidden rounded-2xl border border-[#BFD8D2] bg-white px-4 py-5 shadow-md sm:px-6 sm:py-6">
+      <div className="flex min-w-0 items-start gap-3">
+        <MapPin className="mt-1 h-5 w-5 shrink-0 text-[#007A4D]" />
 
-        <div>
+        <div className="min-w-0">
           <h3 className="text-base font-bold text-[#111827]">
             Selección de posición
           </h3>
 
-          <p className="mt-1 text-sm text-[#6B7280]">
+          <p className="mt-1 text-sm leading-5 text-[#6B7280]">
             Primero selecciona un corral activo para habilitar la cuadrícula de
             posiciones.
           </p>
         </div>
       </div>
 
-      <div className="mt-5 max-w-[260px]">
+      <div className="mt-5 w-full max-w-[320px]">
         <label className="mb-2 block text-sm font-semibold text-[#111827]">
           Corral
         </label>
 
-        <div className="relative">
+        <div className="relative min-w-0">
           <Fence className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
 
           <select
             value={form.corral}
             onChange={(event) => onChange("corral", event.target.value)}
-            className="select-base input-icon-left"
+            className="select-base input-icon-left w-full truncate"
           >
             <option value="" disabled>
               Selecciona el corral
@@ -74,13 +74,19 @@ export default function SeleccionPosicionCard({
         <EmptyCorralSelectionState />
       ) : (
         <>
-          <div className="mt-6 flex justify-center">
-            <CorralGrid
-              key={`${resetGridKey}-${form.corral}`}
-              selected={form.posicion}
-              onSelect={handleSelect}
-              posicionesOcupadas={posicionesOcupadas}
-            />
+          <div className="mt-6 w-full min-w-0">
+            <div className="incubase-scroll w-full overflow-x-auto overflow-y-hidden pb-3">
+              <div className="min-w-[560px]">
+                <div className="flex justify-center">
+                  <CorralGrid
+                    key={`${resetGridKey}-${form.corral}`}
+                    selected={form.posicion}
+                    onSelect={handleSelect}
+                    posicionesOcupadas={posicionesOcupadas}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
           {posicionesOcupadas.length >= 48 && (
@@ -96,7 +102,7 @@ export default function SeleccionPosicionCard({
               Posición seleccionada
             </p>
 
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-2 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-lg font-bold text-[#163832]">
                 {posicionSeleccionada}
               </p>
@@ -112,13 +118,13 @@ export default function SeleccionPosicionCard({
               </span>
             </div>
 
-            <p className="mt-2 text-xs text-gray-500">
+            <p className="mt-2 text-xs leading-5 text-gray-500">
               Esta posición se asociará al nido al guardar el registro.
             </p>
           </div>
 
           <div className="mt-5 rounded-2xl border border-[#D8E5DF] bg-white p-4">
-            <p className="mb-3 text-sm text-gray-500">
+            <p className="mb-3 text-sm leading-5 text-gray-500">
               Verifica los datos del nido y la posición seleccionada antes de
               guardar.
             </p>
@@ -149,12 +155,12 @@ export default function SeleccionPosicionCard({
 
 function EmptyCorralSelectionState() {
   return (
-    <div className="mt-8 flex min-h-[430px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#D8E5DF] bg-[#F8FCFA] px-6 text-center">
-      <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-2xl bg-white text-[#7A8A86] shadow-sm">
-        <Fence size={42} strokeWidth={1.6} />
+    <div className="mt-8 flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#D8E5DF] bg-[#F8FCFA] px-4 text-center sm:min-h-[430px] sm:px-6">
+      <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-[#7A8A86] shadow-sm sm:h-20 sm:w-20">
+        <Fence size={38} strokeWidth={1.6} />
       </div>
 
-      <h3 className="text-[18px] font-semibold text-[#163832]">
+      <h3 className="text-[17px] font-semibold text-[#163832] sm:text-[18px]">
         Selecciona un corral
       </h3>
 
@@ -168,12 +174,11 @@ function EmptyCorralSelectionState() {
 
 function LeyendaGrid() {
   return (
-    <div className="mt-5 grid grid-cols-1 gap-3 rounded-2xl border border-[#D8E5DF] bg-[#F8FCFA] p-4 sm:grid-cols-4">
+    <div className="mt-5 grid grid-cols-1 gap-3 rounded-2xl border border-[#D8E5DF] bg-[#F8FCFA] p-4 sm:grid-cols-2 lg:grid-cols-4">
       <LeyendaItem
         color="bg-white"
         border="border-[#D7E4E0]"
         iconBg="bg-emerald-50"
-        iconColor="text-emerald-600"
         label="Clara disponible"
       />
 
@@ -181,23 +186,24 @@ function LeyendaGrid() {
         color="bg-[#BFD8D2]"
         border="border-[#BFD8D2]"
         iconBg="bg-blue-50"
-        iconColor="text-blue-600"
-        label="Casilla Alterna"
+        label="Casilla alterna"
       />
 
-      <div className="flex items-center gap-2">
-        <span className="flex h-5 w-5 items-center justify-center rounded-md border border-[#0F6B3D] bg-[#0F6B3D]">
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[#0F6B3D] bg-[#0F6B3D]">
           <Check className="h-3 w-3 text-white" />
         </span>
+
         <span className="text-xs font-semibold text-gray-500">
           Seleccionada
         </span>
       </div>
 
-      <div className="flex items-center gap-2">
-        <span className="flex h-5 w-5 items-center justify-center rounded-md border border-amber-200 bg-amber-50">
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-amber-200 bg-amber-50">
           <Lock className="h-3 w-3 text-amber-600" />
         </span>
+
         <span className="text-xs font-semibold text-gray-500">
           Alterna bloqueada
         </span>
@@ -208,8 +214,10 @@ function LeyendaGrid() {
 
 function LeyendaItem({ color, border, iconBg, label }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className={`relative h-5 w-5 rounded-md border ${color} ${border}`}>
+    <div className="flex min-w-0 items-center gap-2">
+      <span
+        className={`relative h-5 w-5 shrink-0 rounded-md border ${color} ${border}`}
+      >
         <span
           className={`absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full ${iconBg} ring-1 ring-white`}
         />

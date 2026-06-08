@@ -201,45 +201,47 @@ function TemperaturaEditModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-      <div className="w-full max-w-[760px] rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-start justify-between border-b border-[#D8E5DF] px-6 py-5">
-          <div>
-            <h2 className="text-lg font-bold text-[#163832]">
-              {esAgrupado
-                ? "Editar medición general del corral"
-                : "Editar registro de temperatura"}
-            </h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-4">
+      <div className="flex max-h-[calc(100dvh-24px)] w-full max-w-[760px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl sm:max-h-[calc(100dvh-32px)]">
+        <div className="shrink-0 border-b border-[#D8E5DF] px-4 py-4 sm:px-6 sm:py-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-base font-bold leading-6 text-[#163832] sm:text-lg">
+                {esAgrupado
+                  ? "Editar medición general del corral"
+                  : "Editar registro de temperatura"}
+              </h2>
 
-            <p className="mt-1 text-sm text-gray-500">
-              {esAgrupado
-                ? "La corrección se aplicará a todos los sectores del grupo."
-                : "Corrige los datos de medición sin cambiar corral ni sector."}
-            </p>
+              <p className="mt-1 text-xs leading-5 text-gray-500 sm:text-sm">
+                {esAgrupado
+                  ? "La corrección se aplicará a todos los sectores del grupo."
+                  : "Corrige los datos de medición sin cambiar corral ni sector."}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="shrink-0 rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+              aria-label="Cerrar modal"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
-            aria-label="Cerrar modal"
-          >
-            <X className="h-5 w-5" />
-          </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className="max-h-[75vh] overflow-y-auto px-6 py-5">
-            <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="incubase-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+            <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:mb-5">
               <div className="flex gap-3">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
 
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm font-bold text-amber-800">
                     Corrección controlada
                   </h3>
 
-                  <p className="mt-1 text-sm text-amber-700">
+                  <p className="mt-1 text-sm leading-5 text-amber-700">
                     {esAgrupado
                       ? "Esta edición actualizará todos los registros internos de esta medición general y recalculará la alerta del corral."
                       : "Esta edición recalculará las alertas asociadas al registro. El motivo se guardará dentro de las observaciones."}
@@ -248,8 +250,8 @@ function TemperaturaEditModal({
               </div>
             </div>
 
-            <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
+            <div className="mb-4 grid grid-cols-1 gap-4 sm:mb-5 sm:grid-cols-2">
+              <div className="min-w-0">
                 <label className="mb-2 block text-sm font-semibold text-[#163832]">
                   Corral
                 </label>
@@ -262,7 +264,7 @@ function TemperaturaEditModal({
                 />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label className="mb-2 block text-sm font-semibold text-[#163832]">
                   {esAgrupado ? "Tipo de medición" : "Sector"}
                 </label>
@@ -277,7 +279,7 @@ function TemperaturaEditModal({
 
               {esAgrupado && (
                 <>
-                  <div>
+                  <div className="min-w-0">
                     <label className="mb-2 block text-sm font-semibold text-[#163832]">
                       Sectores incluidos
                     </label>
@@ -290,7 +292,7 @@ function TemperaturaEditModal({
                     />
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label className="mb-2 block text-sm font-semibold text-[#163832]">
                       Nidos afectados
                     </label>
@@ -305,16 +307,18 @@ function TemperaturaEditModal({
                 </>
               )}
 
-              <DateTimeInput
-                label="Fecha y hora de medición *"
-                name="fechaHoraMedicion"
-                value={formData.fechaHoraMedicion}
-                onChange={handleChangeForm}
-                required
-                disableFutureDates
-              />
+              <div className="min-w-0">
+                <DateTimeInput
+                  label="Fecha y hora de medición *"
+                  name="fechaHoraMedicion"
+                  value={formData.fechaHoraMedicion}
+                  onChange={handleChangeForm}
+                  required
+                  disableFutureDates
+                />
+              </div>
 
-              <div>
+              <div className="min-w-0">
                 <label className="mb-2 block text-sm font-semibold text-[#163832]">
                   Motivo de corrección *
                 </label>
@@ -332,7 +336,7 @@ function TemperaturaEditModal({
               </div>
             </div>
 
-            <div className="mb-5">
+            <div className="mb-4 sm:mb-5">
               <label className="mb-2 block text-sm font-semibold text-[#163832]">
                 Observaciones
               </label>
@@ -341,20 +345,20 @@ function TemperaturaEditModal({
                 name="observaciones"
                 value={formData.observaciones}
                 onChange={handleChangeForm}
-                className="min-h-[100px] w-full rounded-xl border border-[#C9DDD8] px-4 py-3 text-sm outline-none transition focus:border-[#0F6B3D] focus:ring-4 focus:ring-emerald-50"
+                className="min-h-[100px] w-full resize-none rounded-xl border border-[#C9DDD8] px-4 py-3 text-sm outline-none transition focus:border-[#0F6B3D] focus:ring-4 focus:ring-emerald-50"
                 placeholder="Observaciones del registro"
                 maxLength={500}
               />
             </div>
 
-            <div className="rounded-2xl border border-[#D8E5DF] bg-white">
-              <div className="flex items-center justify-between border-b border-[#D8E5DF] px-5 py-4">
-                <div>
+            <div className="overflow-hidden rounded-2xl border border-[#D8E5DF] bg-white">
+              <div className="flex flex-col gap-3 border-b border-[#D8E5DF] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div className="min-w-0">
                   <h3 className="text-base font-bold text-[#163832]">
                     Mediciones
                   </h3>
 
-                  <p className="mt-1 text-sm text-gray-500">
+                  <p className="mt-1 text-sm leading-5 text-gray-500">
                     Edita profundidad, temperatura y orden de medición.
                   </p>
                 </div>
@@ -362,7 +366,7 @@ function TemperaturaEditModal({
                 <button
                   type="button"
                   onClick={handleAddMedicion}
-                  className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#0F6B3D] px-4 text-sm font-semibold text-[#0F6B3D] transition hover:bg-[#EFF8F5]"
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#0F6B3D] px-4 text-sm font-semibold text-[#0F6B3D] transition hover:bg-[#EFF8F5] sm:w-auto"
                 >
                   <Plus className="h-4 w-4" />
                   Agregar
@@ -373,7 +377,7 @@ function TemperaturaEditModal({
                 {mediciones.map((medicion, index) => (
                   <div
                     key={medicion.id}
-                    className="grid grid-cols-1 gap-3 px-5 py-4 md:grid-cols-[1fr_1fr_1.4fr_auto]"
+                    className="grid grid-cols-1 gap-3 px-4 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_auto] md:px-5"
                   >
                     <input
                       type="number"
@@ -429,17 +433,20 @@ function TemperaturaEditModal({
                       type="button"
                       onClick={() => handleRemoveMedicion(medicion.id)}
                       disabled={mediciones.length === 1}
-                      className="flex h-11 items-center justify-center rounded-xl border border-red-200 px-3 text-red-500 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="flex h-11 w-full items-center justify-center rounded-xl border border-red-200 px-3 text-red-500 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 md:w-11"
                       title="Eliminar medición"
                     >
                       <Trash2 className="h-4 w-4" />
+                      <span className="ml-2 text-sm font-semibold md:hidden">
+                        Eliminar
+                      </span>
                     </button>
                   </div>
                 ))}
               </div>
 
-              <div className="border-t border-[#D8E5DF] bg-[#F8FCFA] px-5 py-4">
-                <div className="flex items-center justify-between">
+              <div className="border-t border-[#D8E5DF] bg-[#F8FCFA] px-4 py-4 sm:px-5">
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm font-semibold text-gray-500">
                     Nuevo promedio
                   </p>
@@ -452,19 +459,25 @@ function TemperaturaEditModal({
             </div>
           </div>
 
-          <div className="flex flex-col-reverse gap-3 border-t border-[#D8E5DF] px-6 py-5 sm:flex-row sm:justify-end">
-            <ClearButton
-              type="button"
-              onClick={onClose}
-              variant="form"
-              className="w-full sm:w-auto"
-            >
-              Cancelar
-            </ClearButton>
+          <div className="shrink-0 border-t border-[#D8E5DF] bg-white px-4 py-4 sm:px-6 sm:py-5">
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <ClearButton
+                type="button"
+                onClick={onClose}
+                variant="form"
+                className="w-full sm:w-auto"
+              >
+                Cancelar
+              </ClearButton>
 
-            <SaveButton type="submit" disabled={loading}>
-              {loading ? "Guardando..." : "Guardar corrección"}
-            </SaveButton>
+              <SaveButton
+                type="submit"
+                disabled={loading}
+                className="w-full sm:w-auto"
+              >
+                {loading ? "Guardando..." : "Guardar corrección"}
+              </SaveButton>
+            </div>
           </div>
         </form>
       </div>
