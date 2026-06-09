@@ -10,8 +10,8 @@ import {
 } from "lucide-react";
 
 import { obtenerAlertas } from "../../services/alertas.service";
-import { perfilRequest } from "../../services/auth.service";
 import { formatTiempoRelativo } from "../../utils/fecha.helpers";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 function normalizeText(value) {
   return String(value || "")
@@ -93,8 +93,8 @@ function getRelacionado(alerta) {
 
 function AlertBellDropdown() {
   const navigate = useNavigate();
+  const { usuario, autenticado } = useAuth();
 
-  const [usuario, setUsuario] = useState(null);
   const [openAlerts, setOpenAlerts] = useState(false);
   const [alertas, setAlertas] = useState([]);
   const [loadingAlertas, setLoadingAlertas] = useState(false);
@@ -103,8 +103,9 @@ function AlertBellDropdown() {
   const rolNormalizado = normalizeText(rol);
 
   const puedeVerAlertas =
-    rolNormalizado.includes("administrador") ||
-    rolNormalizado.includes("tecnico");
+    autenticado &&
+    (rolNormalizado.includes("administrador") ||
+      rolNormalizado.includes("tecnico"));
 
   const alertasPendientes = useMemo(() => {
     return alertas.filter((alerta) =>
@@ -116,24 +117,9 @@ function AlertBellDropdown() {
     return alertasPendientes.slice(0, 3);
   }, [alertasPendientes]);
 
-  async function cargarPerfil() {
-    try {
-      const response = await perfilRequest();
-
-      const usuarioPerfil =
-        response?.usuario ||
-        response?.user ||
-        response?.data?.usuario ||
-        response;
-
-      setUsuario(usuarioPerfil || null);
-    } catch (error) {
-      console.error("Error cargando perfil en campanita:", error);
-      setUsuario(null);
-    }
-  }
-
   async function cargarAlertas() {
+    if (!puedeVerAlertas) return;
+
     try {
       setLoadingAlertas(true);
 
@@ -149,20 +135,25 @@ function AlertBellDropdown() {
   }
 
   useEffect(() => {
-    cargarPerfil();
-  }, []);
-
-  useEffect(() => {
     if (puedeVerAlertas) {
       cargarAlertas();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [puedeVerAlertas]);
 
   useEffect(() => {
     if (openAlerts && puedeVerAlertas) {
       cargarAlertas();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openAlerts, puedeVerAlertas]);
+
+  useEffect(() => {
+    if (!autenticado) {
+      setOpenAlerts(false);
+      setAlertas([]);
+    }
+  }, [autenticado]);
 
   const handleGoToAlerts = () => {
     setOpenAlerts(false);

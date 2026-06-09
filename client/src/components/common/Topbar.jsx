@@ -1,7 +1,6 @@
 import { useLocation } from "react-router-dom";
-import { useEffect, useState } from "react";
 
-import { perfilRequest } from "../../services/auth.service";
+import { useAuth } from "../../context/AuthContext.jsx";
 import AlertBellDropdown from "./AlertBellDropdown";
 
 function normalizeText(value) {
@@ -11,48 +10,11 @@ function normalizeText(value) {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-function getRolUsuario(usuario) {
-  return (
-    usuario?.rol ||
-    usuario?.nombre_rol ||
-    usuario?.rol_usuario ||
-    usuario?.tipo_usuario ||
-    usuario?.usuario?.rol ||
-    usuario?.usuario?.nombre_rol ||
-    usuario?.rol?.nombre_rol ||
-    usuario?.rol?.nombre ||
-    ""
-  );
-}
-
 function Topbar() {
   const location = useLocation();
+  const { usuario, autenticado } = useAuth();
 
-  const [usuario, setUsuario] = useState(null);
-
-  const rol = getRolUsuario(usuario);
-  const rolNormalizado = normalizeText(rol);
-
-  async function cargarPerfil() {
-    try {
-      const response = await perfilRequest();
-
-      const usuarioPerfil =
-        response?.usuario ||
-        response?.user ||
-        response?.data?.usuario ||
-        response;
-
-      setUsuario(usuarioPerfil || null);
-    } catch (error) {
-      console.error("Error cargando perfil en Topbar:", error);
-      setUsuario(null);
-    }
-  }
-
-  useEffect(() => {
-    cargarPerfil();
-  }, []);
+  const rolNormalizado = normalizeText(usuario?.rol);
 
   const getHomeTitleByRole = () => {
     if (rolNormalizado.includes("administrador")) {
@@ -151,7 +113,7 @@ function Topbar() {
         <p className="text-sm text-gray-500">{current.subtitle}</p>
       </div>
 
-      <AlertBellDropdown />
+      {autenticado && <AlertBellDropdown />}
     </header>
   );
 }

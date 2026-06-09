@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
   Thermometer,
@@ -31,7 +31,6 @@ function Sidebar({ isMobileOpen = false, onCloseMobile = () => {} }) {
   const [collapsed, setCollapsed] = useState(false);
   const [gestionOpen, setGestionOpen] = useState(false);
 
-  const navigate = useNavigate();
   const { usuario, logout } = useAuth();
 
   const normalizarRol = (rol) =>
@@ -177,8 +176,12 @@ function Sidebar({ isMobileOpen = false, onCloseMobile = () => {} }) {
 
     if (!result.isConfirmed) return;
 
+    setGestionOpen(false);
+    onCloseMobile();
+
     await logout();
-    navigate("/login", { replace: true });
+
+    window.location.replace("/login");
   };
 
   const handleMobileNavigation = () => {

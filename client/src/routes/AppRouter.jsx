@@ -45,7 +45,6 @@ function AppRouter() {
         <Route path="/403" element={<Forbidden />} />
         <Route path="/maintenance" element={<Maintenance />} />
         <Route path="/500" element={<ServerError />} />
-        <Route path="*" element={<NotFound />} />
 
         {/* RUTAS PRIVADAS GENERALES */}
         <Route
@@ -86,6 +85,9 @@ function AppRouter() {
             element={<GestionExhumacionPage />}
           />
         </Route>
+
+        {/* SIEMPRE AL FINAL */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );
