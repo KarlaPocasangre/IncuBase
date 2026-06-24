@@ -1,7 +1,13 @@
-import app from "./app.js";
+require("dotenv").config();
 
-const PORT = 4000;
+const app = require("./app");
+
+const { iniciarJobNidosProximos } = require("./jobs/nidosProximos.job");
+
+const PORT = process.env.PORT || 4000;
 
 app.listen(PORT, () => {
+  iniciarJobNidosProximos();
+
   console.log(`Servidor corriendo en http://localhost:${PORT}`);
 });

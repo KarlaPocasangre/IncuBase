@@ -1,1 +1,177 @@
 @import "tailwindcss";
+
+.scroll-hidden {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scroll-hidden::-webkit-scrollbar {
+  display: none;
+}
+
+/* Ocultar iconos nativos de fecha */
+input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0;
+  display: none;
+}
+
+input[type="date"],
+input[type="datetime-local"] {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+/* ============================= */
+/* Inputs globales IncuBase */
+/* ============================= */
+
+.input-base {
+  height: 45px;
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid #d7e4e0;
+  background-color: #ffffff;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  font-size: 0.875rem;
+  color: #111827;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.input-base:hover {
+  border-color: #7bb9a0;
+}
+
+.input-base:focus {
+  border-color: #7bb9a0;
+  box-shadow: 0 0 0 4px rgba(123, 185, 160, 0.2);
+}
+
+.input-base:disabled {
+  cursor: not-allowed;
+  background-color: #f9fafb;
+  color: #9ca3af;
+}
+
+.select-base {
+  height: 45px;
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid #d7e4e0;
+  background-color: #ffffff;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  font-size: 0.875rem;
+  color: #111827;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.select-base:hover {
+  border-color: #7bb9a0;
+}
+
+.select-base:focus {
+  border-color: #7bb9a0;
+  box-shadow: 0 0 0 4px rgba(123, 185, 160, 0.2);
+}
+
+.select-base:disabled {
+  cursor: not-allowed;
+  background-color: #f9fafb;
+  color: #9ca3af;
+}
+
+/* Importante: va después de input-base y select-base */
+.input-base.input-icon-left,
+.select-base.input-icon-left {
+  padding-left: 2.75rem;
+}
+
+.textarea-base {
+  width: 100%;
+  resize: none;
+  border-radius: 0.5rem;
+  border: 1px solid #d7e4e0;
+  background-color: #ffffff;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  color: #111827;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.textarea-base:hover {
+  border-color: #7bb9a0;
+}
+
+.textarea-base:focus {
+  border-color: #7bb9a0;
+  box-shadow: 0 0 0 4px rgba(123, 185, 160, 0.2);
+}
+
+.textarea-base::placeholder {
+  color: #9ca3af;
+}
+
+/* Scrollbar global IncuBase */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #9fb8b1 #eef5f2;
+}
+
+/* Chrome, Edge, Safari */
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #eef5f2;
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #9fb8b1;
+  border-radius: 999px;
+  border: 2px solid #eef5f2;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #6f9188;
+}
+
+/* ============================= */
+/* Resaltado de alerta enfocada */
+/* ============================= */
+
+@keyframes alertFocusPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(15, 107, 61, 0.35);
+    background-color: #ffffff;
+  }
+
+  35% {
+    box-shadow: 0 0 0 6px rgba(15, 107, 61, 0.16);
+    background-color: #f0faf5;
+  }
+
+  70% {
+    box-shadow: 0 0 0 3px rgba(15, 107, 61, 0.12);
+    background-color: #f8fcfa;
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(15, 107, 61, 0);
+    background-color: #ffffff;
+  }
+}
+
+.alert-focus {
+  animation: alertFocusPulse 1.25s ease-in-out 2;
+}

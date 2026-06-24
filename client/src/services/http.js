@@ -1,11 +1,30 @@
-const BASE_URL = "http://localhost:4000";
+import axios from "axios";
 
-export async function httpGet(endpoint) {
-  const res = await fetch(`${BASE_URL}${endpoint}`);
+const API_URL = "http://localhost:4000";
 
-  if (!res.ok) {
-    throw new Error("Error en la petición");
-  }
+const http = axios.create({
+  baseURL: API_URL,
+  withCredentials: true,
+});
 
-  return res.json();
-}
+export const httpGet = (url, config = {}) => {
+  return http.get(url, config);
+};
+
+export const httpPost = (url, data = {}, config = {}) => {
+  return http.post(url, data, config);
+};
+
+export const httpPut = (url, data = {}, config = {}) => {
+  return http.put(url, data, config);
+};
+
+export const httpPatch = (url, data = {}, config = {}) => {
+  return http.patch(url, data, config);
+};
+
+export const httpDelete = (url, config = {}) => {
+  return http.delete(url, config);
+};
+
+export default http;
