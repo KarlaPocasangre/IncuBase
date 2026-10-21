@@ -1,4 +1,4 @@
-# 🐢 IncuBase
+#  IncuBase
 
 ![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -13,7 +13,7 @@
 
 ---
 
-## 📖 Descripción general
+##  Descripción general
 
 Los viveros de conservación de tortugas marinas suelen llevar sus registros en papel u hojas de cálculo dispersas. Eso dificulta seguir cada nido desde la siembra hasta la liberación de los neonatos, detectar a tiempo temperaturas de riesgo y obtener estadísticas confiables de éxito de eclosión.
 
@@ -30,13 +30,13 @@ Incluye control de acceso por roles (**Administrador** y **Técnico**) y recuper
 
 ---
 
-## ✨ Características principales
+##  Características principales
 
-- 🔐 **Autenticación segura** con JWT en cookie `httpOnly`, contraseñas cifradas con bcrypt y recuperación por código de 6 dígitos enviado por correo (válido 10 minutos).
-- 👥 **Roles y permisos**: Administrador (acceso total y módulos de gestión) y Técnico (registro y monitoreo de campo).
-- 🏗️ **Gestión de corrales**: alta, edición y cierre; visualización en cuadrícula de sectores con su ocupación.
-- 🥚 **Registro de nidos**: especie, fechas de desove y siembra, cantidad de huevos, profundidad y medidas del caparazón; código autogenerado (`NID-0001`), validación del protocolo de llenado del corral y anulación lógica en lugar de borrado.
-- 🌡️ **Control de temperatura** por profundidad y sector, con niveles de alerta automáticos:
+-  **Autenticación segura** con JWT en cookie `httpOnly`, contraseñas cifradas con bcrypt y recuperación por código de 6 dígitos enviado por correo (válido 10 minutos).
+-  **Roles y permisos**: Administrador (acceso total y módulos de gestión) y Técnico (registro y monitoreo de campo).
+-  **Gestión de corrales**: alta, edición y cierre; visualización en cuadrícula de sectores con su ocupación.
+-  **Registro de nidos**: especie, fechas de desove y siembra, cantidad de huevos, profundidad y medidas del caparazón; código autogenerado (`NID-0001`), validación del protocolo de llenado del corral y anulación lógica en lugar de borrado.
+-  **Control de temperatura** por profundidad y sector, con niveles de alerta automáticos:
 
   | Promedio (°C) | Nivel |
   |---|---|
@@ -44,17 +44,17 @@ Incluye control de acceso por roles (**Administrador** y **Técnico**) y recuper
   | ≥ 33 o ≤ 26 | `alta` |
   | ≥ 32 o ≤ 27 | `media` |
 
-- 🐣 **Nacimientos (eclosiones)**: neonatos vivos y muertos dentro y fuera de la arena, liberación, responsable y condición de marea.
-- ⛏️ **Exhumaciones**: huevos no eclosionados, cascarones, embriones muertos y tipo de depredador.
-- 🔔 **Centro de alertas**: panel en la barra superior y vista dedicada con estados `pendiente`, `en_proceso`, `resuelta` y `cancelada`.
-- ⏰ **Tarea programada** (`node-cron`, todos los días a las 06:00) que marca los nidos próximos a eclosión y genera su alerta.
-- 📊 **Dashboards por rol** con gráficos (Recharts): ocupación de corrales, estado de nidos, resultados por especie, temperatura promedio y tendencia mensual.
-- 📄 **Reportes** de resumen, corrales, eclosión y estadísticos, exportables a **PDF** (jsPDF) y **Excel** (ExcelJS).
-- 🧭 **Guía de uso integrada** y páginas de error dedicadas (403, 404, 500, mantenimiento).
+-  **Nacimientos (eclosiones)**: neonatos vivos y muertos dentro y fuera de la arena, liberación, responsable y condición de marea.
+-  **Exhumaciones**: huevos no eclosionados, cascarones, embriones muertos y tipo de depredador.
+-  **Centro de alertas**: panel en la barra superior y vista dedicada con estados `pendiente`, `en_proceso`, `resuelta` y `cancelada`.
+-  **Tarea programada** (`node-cron`, todos los días a las 06:00) que marca los nidos próximos a eclosión y genera su alerta.
+-  **Dashboards por rol** con gráficos (Recharts): ocupación de corrales, estado de nidos, resultados por especie, temperatura promedio y tendencia mensual.
+-  **Reportes** de resumen, corrales, eclosión y estadísticos, exportables a **PDF** (jsPDF) y **Excel** (ExcelJS).
+-  **Guía de uso integrada** y páginas de error dedicadas (403, 404, 500, mantenimiento).
 
 ---
 
-## 🛠️ Tecnologías utilizadas
+##  Tecnologías utilizadas
 
 | Categoría | Tecnología |
 |---|---|
@@ -71,7 +71,7 @@ Incluye control de acceso por roles (**Administrador** y **Técnico**) y recuper
 
 ---
 
-## 🏛️ Arquitectura y estructura del proyecto
+##  Arquitectura y estructura del proyecto
 
 Monorepo con **npm workspaces**: una SPA en React (`client`) consume una API REST en Express (`server`), que persiste los datos en PostgreSQL mediante Prisma.
 
@@ -119,7 +119,7 @@ IncuBase/
 
 ---
 
-## ✅ Requisitos previos
+##  Requisitos previos
 
 - **Node.js** v18 o superior (se recomienda v20 LTS) y **npm** v9 o superior.
 - **PostgreSQL** v14 o superior, en local o en un servidor accesible.
@@ -128,7 +128,7 @@ IncuBase/
 
 ---
 
-## 🚀 Instalación y configuración
+##  Instalación y configuración
 
 ### 1. Clonar el repositorio
 
@@ -205,7 +205,7 @@ Inicia sesión con las credenciales `ADMIN_EMAIL` / `ADMIN_PASSWORD` que definis
 
 ---
 
-## 💡 Uso y ejemplos
+##  Uso y ejemplos
 
 ### Flujo típico en la aplicación
 
@@ -278,7 +278,7 @@ El backend valida que el corral esté activo, que el sector esté libre y que se
 
 ---
 
-## 🌐 Despliegue
+##  Despliegue
 
 1. **Base de datos:** aprovisiona PostgreSQL (por ejemplo, en Neon, Supabase, Railway o RDS) y ejecuta `npx prisma migrate deploy` y `npx prisma db seed` contra esa instancia.
 2. **Backend:** despliega `server/` en un servicio Node (Render, Railway, Fly.io o una VPS con PM2), define las variables de entorno y usa:
@@ -293,7 +293,7 @@ El backend valida que el corral esté activo, que el sector esté libre y que se
    npm run build --workspace client
    ```
 
-> ⚠️ **Antes de pasar a producción**, ajusta los valores que hoy están fijos para desarrollo:
+>  **Antes de pasar a producción**, ajusta los valores que hoy están fijos para desarrollo:
 > - `client/src/services/http.js` → `API_URL` (actualmente `http://localhost:4000`).
 > - `server/src/app.js` → `origin` de CORS (actualmente `http://localhost:5173`).
 > - `server/src/controllers/auth.controller.js` → cookie con `secure: true` (y `sameSite: "none"` si frontend y API están en dominios distintos), lo que exige HTTPS.
@@ -302,20 +302,27 @@ El backend valida que el corral esté activo, que el sector esté libre y que se
 
 ---
 
-## 🤝 Contribución
+##  Contribución
 
 Este repositorio se publica como **muestra de trabajo** y no acepta contribuciones externas ni *pull requests*.
 
-Si tienes comentarios sobre el proyecto o te interesa colaborar, puedes contactar a la autora a través de su [perfil de GitHub](https://github.com/KarlaPocasangre).
+Si tienes comentarios sobre el proyecto o te interesa colaborar, puedes contactar al equipo a través de [GitHub](https://github.com/KarlaPocasangre).
 
 ---
+## Equipo
 
-## 📄 Licencia
-
-© 2026 Karla Pocasangre. **Todos los derechos reservados.**
-
-El código se puede consultar con fines de evaluación, pero no se concede permiso para copiarlo, modificarlo, distribuirlo ni utilizarlo, total o parcialmente, sin autorización previa y por escrito. Consulta el archivo [LICENSE](LICENSE) para más detalles.
-
+Integrantes del equipo:
+- Karla Estefany Hernandez Pocasangre
+- Karla Xiomaa Jiménez Hernandez 
+- Erick Ulises Martinez Navas
+- Mario Eliseo Rodríguez Vásquez 
+- Josue Abraham Flores Sanchez
 ---
 
-<p align="center">Hecho con 💚 para la conservación de las tortugas marinas 🐢</p>
+##  Licencia
+Copyright © 2026 Equipo IncuBase. **Todos los derechos reservados.**
+
+- El código se puede consultar con fines de evaluación, pero no se concede permiso para copiarlo, modificarlo, distribuirlo ni utilizarlo, total o parcialmente, sin autorización previa y por escrito. Consulta el archivo [LICENSE](LICENSE) para más detalles.
+---
+
+<p align="center">Hecho con amor para la conservación de las tortugas marinas </p>
