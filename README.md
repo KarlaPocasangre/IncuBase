@@ -7,6 +7,7 @@
 ![Prisma](https://img.shields.io/badge/Prisma-5-2D3748?logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14%2B-4169E1?logo=postgresql&logoColor=white)
 ![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![License](https://img.shields.io/badge/licencia-todos_los_derechos_reservados-red)
 
 > Sistema web para la gestión y el monitoreo de viveros de incubación de tortugas marinas: corrales, nidos, temperaturas, eclosiones y exhumaciones en un solo lugar.
 
@@ -303,21 +304,17 @@ El backend valida que el corral esté activo, que el sector esté libre y que se
 
 ## 🤝 Contribución
 
-¡Las contribuciones son bienvenidas!
+Este repositorio se publica como **muestra de trabajo** y no acepta contribuciones externas ni *pull requests*.
 
-1. Haz un *fork* del repositorio.
-2. Crea una rama descriptiva: `git checkout -b feature/nombre-de-la-funcionalidad`.
-3. Usa [Conventional Commits](https://www.conventionalcommits.org/es/): `feat(nidos): …`, `fix(login): …`.
-4. Ejecuta el linter del cliente antes de enviar cambios: `npm run lint --workspace client`.
-5. Abre un *Pull Request* hacia `main` explicando el cambio y, si afecta a la interfaz, adjunta capturas.
-
-Para reportar errores o proponer mejoras, abre un [issue](https://github.com/KarlaPocasangre/IncuBase/issues).
+Si tienes comentarios sobre el proyecto o te interesa colaborar, puedes contactar a la autora a través de su [perfil de GitHub](https://github.com/KarlaPocasangre).
 
 ---
 
 ## 📄 Licencia
 
-El repositorio aún no incluye un archivo `LICENSE`, así que, mientras no se publique uno, todos los derechos quedan reservados a sus autores. Si se quiere abrir el proyecto, se recomienda añadir una licencia como [MIT](https://choosealicense.com/licenses/mit/).
+© 2026 Karla Pocasangre. **Todos los derechos reservados.**
+
+El código se puede consultar con fines de evaluación, pero no se concede permiso para copiarlo, modificarlo, distribuirlo ni utilizarlo, total o parcialmente, sin autorización previa y por escrito. Consulta el archivo [LICENSE](LICENSE) para más detalles.
 
 ---
 
