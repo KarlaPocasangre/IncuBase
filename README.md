@@ -1,210 +1,149 @@
-<div align="center">
-
-<img src="client/public/logo-tortugaSVG.svg" alt="Logotipo de IncuBase" width="96">
-
 # IncuBase
 
-**Sistema web para gestionar y monitorear viveros de incubación de tortugas marinas.**
+**English** · [Español](README.es.md)
 
-Corrales, nidos, temperaturas, nacimientos y exhumaciones en un solo lugar.
+Web system for sea turtle hatcheries: it follows every nest from planting to exhumation, with corrals, temperatures, hatchings and reports in one place. Built by a five-person team.
 
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
-![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
-![Prisma](https://img.shields.io/badge/Prisma-5-2D3748?logo=prisma&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14%2B-4169E1?logo=postgresql&logoColor=white)
-![Licencia](https://img.shields.io/badge/licencia-todos_los_derechos_reservados-red)
+`React 19` · `Vite 8` · `Tailwind CSS 4` · `Express 5` · `Prisma 5` · `PostgreSQL`
 
-[Recorrido](#recorrido-visual) · [Arquitectura](#arquitectura) · [Instalación](#instalación) · [API](#api) · [Despliegue](#despliegue) · [Licencia](#licencia)
+> **Published as a work sample.** The code can be read for evaluation, but not reused; see the [license](LICENSE.md). To try it, follow [Getting Started](#getting-started).
 
-</div>
+![Administrator dashboard with indicators, nests by status and alerts by level](docs/screenshots/03-dashboard-admin-desktop.png)
 
-![Dashboard del administrador con indicadores, nidos por estado y alertas por nivel](docs/screenshots/03-dashboard-admin-desktop.png)
+## Project Showcase
 
-## Descripción
-
-Los viveros de conservación suelen llevar sus registros en papel o en hojas de cálculo dispersas. Eso dificulta seguir cada nido desde la siembra hasta la liberación de los neonatos, detectar a tiempo temperaturas de riesgo y obtener estadísticas de eclosión.
-
-IncuBase reúne ese ciclo en una aplicación:
-
-- **Corrales en cuadrícula** de 6 × 8 posiciones, con el estado de cada nido a la vista.
-- **Protocolo de llenado** validado al sembrar: primero las casillas claras y después las alternas.
-- **Temperatura por profundidad**, con alertas automáticas según el promedio.
-- **Avance automático** de los nidos a *Próximo a eclosión* a los 40 días de la siembra.
-- **Nacimientos y exhumaciones** vinculados al historial de cada nido.
-- **Dashboards por rol y reportes** exportables a PDF y Excel.
-
-## Recorrido visual
-
-Capturas reales de la aplicación con datos ficticios. El [índice de capturas](docs/screenshots/README.md) incluye el resto de las vistas y explica cómo regenerarlas.
-
-### Acceso y roles
-
-Cada usuario entra con su correo y contraseña, y la interfaz se adapta a su rol.
-
-| Rol | Qué encuentra |
+| Corral view | Alert center |
 |---|---|
-| **Administrador** | Todo lo del técnico, más la gestión de corrales, nidos, nacimientos, exhumaciones y usuarios, y los reportes de eclosión y estadístico |
-| **Técnico** | Registro y monitoreo de campo, alertas y reporte de corrales |
+| ![Corral grid with nests in different stages](docs/screenshots/06-corrales-desktop.png) | ![Alert center with filters and pending alerts](docs/screenshots/12-alertas-desktop.png) |
+| A 6 × 8 grid shows the stage of each nest | Filter by status, level and type |
+| **Technician dashboard** | **Reports** |
+| ![Technician dashboard with active nests and monitored species](docs/screenshots/05-dashboard-tecnico-desktop.png) | ![Report center with filters and export options](docs/screenshots/18-reportes-desktop.png) |
+| Field work first: active nests, species and quick actions | Preview by corral or date, then export to PDF or Excel |
 
-| Inicio de sesión | Panel del técnico |
+<details>
+<summary>More: nest records, temperature, management and controlled states</summary>
+
+| Nest details | Nest registration |
 |---|---|
-| ![Formulario de inicio de sesión](docs/screenshots/01-login-desktop.png) | ![Panel del técnico con nidos activos y especies en monitoreo](docs/screenshots/05-dashboard-tecnico-desktop.png) |
+| ![Nest details with eggs, days of incubation and temperature](docs/screenshots/07-nido-detalle-desktop.png) | ![Nest registration form with position picker](docs/screenshots/09-registro-nido-desktop.png) |
+| **Temperature entry** | **Temperature history** |
+| ![Temperature entry form](docs/screenshots/10-temperatura-registro-desktop.png) | ![Measurement history by corral](docs/screenshots/11-temperatura-historial-desktop.png) |
+| **Hatching** | **Exhumation** |
+| ![Hatching form with live and dead hatchlings](docs/screenshots/14-registro-nacimiento-desktop.png) | ![Exhumation form with shells, embryos and predation](docs/screenshots/15-registro-exhumacion-desktop.png) |
+| **Nest management** | **Users** |
+| ![Nest table with filters and actions](docs/screenshots/16-gestion-nidos-desktop.png) | ![User table with role and status](docs/screenshots/17-usuarios-desktop.png) |
+| **Wrong credentials** | **Access denied by role** |
+| ![Sign-in form with a wrong credentials message](docs/screenshots/02-login-error-desktop.png) | ![403 page for unauthorized access](docs/screenshots/20-acceso-denegado-desktop.png) |
+| **Corral under maintenance** | **No results** |
+| ![Corral with its positions locked for maintenance](docs/screenshots/08-corral-mantenimiento-desktop.png) | ![Alert center with no matching alerts](docs/screenshots/13-alertas-vacio-desktop.png) |
 
-El dashboard del administrador también compara resultados por especie y la evolución de la temperatura:
+</details>
 
-![Gráficos de resultados por especie y temperatura promedio](docs/screenshots/04-dashboard-admin-graficos-desktop.png)
+<details>
+<summary>On a phone</summary>
 
-### Corrales y nidos
-
-La cuadrícula muestra qué posiciones están ocupadas y en qué fase está cada nido.
-
-![Vista de un corral con nidos en distintos estados](docs/screenshots/06-corrales-desktop.png)
-
-| Detalle de un nido | Registro de un nido |
-|---|---|
-| ![Detalle con huevos, días de incubación y temperatura](docs/screenshots/07-nido-detalle-desktop.png) | ![Formulario de registro con selección de posición](docs/screenshots/09-registro-nido-desktop.png) |
-
-```mermaid
-stateDiagram-v2
-    state "En incubación" as incubacion
-    state "Próximo a eclosión" as proximo
-    [*] --> incubacion: siembra
-    incubacion --> proximo: 40 días
-    incubacion --> Eclosionado: nacimiento
-    proximo --> Eclosionado: nacimiento
-    Eclosionado --> Exhumado: exhumación
-    incubacion --> Anulado: anulación
-    proximo --> Anulado: anulación
-```
-
-### Temperatura y alertas
-
-Cada medición se registra por corral, con una o varias profundidades, y se aplica a sus nidos. El promedio determina si se genera una alerta:
-
-| Promedio (°C) | Nivel |
-|---|---|
-| ≥ 35 o ≤ 24 | Crítica |
-| ≥ 33 o ≤ 26 | Alta |
-| ≥ 32 o ≤ 27 | Media |
-
-| Registro de temperatura | Historial |
-|---|---|
-| ![Formulario de registro de temperatura](docs/screenshots/10-temperatura-registro-desktop.png) | ![Historial de mediciones por corral](docs/screenshots/11-temperatura-historial-desktop.png) |
-
-El centro de alertas reúne además los nidos próximos a eclosión y la evidencia de depredación, con filtros por estado, nivel y tipo.
-
-![Centro de alertas con filtros y alertas pendientes](docs/screenshots/12-alertas-desktop.png)
-
-### Nacimientos y exhumaciones
-
-| Nacimiento | Exhumación |
-|---|---|
-| ![Registro de neonatos vivos y muertos, liberación y marea](docs/screenshots/14-registro-nacimiento-desktop.png) | ![Registro de cascarones, embriones y depredación](docs/screenshots/15-registro-exhumacion-desktop.png) |
-
-### Gestión y reportes
-
-| Gestión de nidos | Usuarios |
-|---|---|
-| ![Tabla de nidos con filtros y acciones](docs/screenshots/16-gestion-nidos-desktop.png) | ![Tabla de usuarios con rol y estado](docs/screenshots/17-usuarios-desktop.png) |
-
-![Centro de reportes con filtros y exportación a PDF y Excel](docs/screenshots/18-reportes-desktop.png)
-
-### Estados controlados
-
-| Credenciales incorrectas | Acceso denegado por rol |
-|---|---|
-| ![Mensaje de credenciales incorrectas](docs/screenshots/02-login-error-desktop.png) | ![Página 403 de acceso no autorizado](docs/screenshots/20-acceso-denegado-desktop.png) |
-
-| Corral en mantenimiento | Búsqueda sin resultados |
-|---|---|
-| ![Corral con posiciones bloqueadas por mantenimiento](docs/screenshots/08-corral-mantenimiento-desktop.png) | ![Centro de alertas sin resultados](docs/screenshots/13-alertas-vacio-desktop.png) |
-
-### Diseño adaptable
-
-| Acceso | Dashboard | Corral | Menú |
+| Sign-in | Dashboard | Corral | Menu |
 |---|---|---|---|
-| ![Inicio de sesión en móvil](docs/screenshots/01-login-mobile.png) | ![Dashboard en móvil](docs/screenshots/03-dashboard-admin-mobile.png) | ![Vista de corral en móvil](docs/screenshots/06-corrales-mobile.png) | ![Menú de navegación en móvil](docs/screenshots/22-menu-mobile.png) |
+| ![Sign-in on a phone](docs/screenshots/01-login-mobile.png) | ![Dashboard on a phone](docs/screenshots/03-dashboard-admin-mobile.png) | ![Corral view on a phone](docs/screenshots/06-corrales-mobile.png) | ![Navigation menu on a phone](docs/screenshots/22-menu-mobile.png) |
 
-## Arquitectura
+</details>
 
-Monorepo con npm workspaces: una SPA en React consume una API REST en Express, que persiste en PostgreSQL mediante Prisma.
+<sub>The interface is in Spanish, for its users. All records, people and figures shown are fictitious. See the [screenshot index](docs/screenshots/README.md) (in Spanish).</sub>
+
+## Project Overview
+
+- **Goal:** replace paper records and scattered spreadsheets with one history per nest.
+- **Scope:** 21 routes in the web app, 67 API endpoints and 19 data models.
+- **Users:** technicians, who record field work, and administrators, who also manage corrals, records and accounts.
+
+## Problem & Solution
+
+| Problem | Solution |
+|---|---|
+| Nests are hard to follow from planting to release | Each nest keeps its position, status, hatching and exhumation |
+| Risky temperatures are noticed too late | An average outside the safe range raises an alert, graded by severity |
+| Someone has to remember when a nest is due | After 40 days it moves to *Close to hatching* and raises an alert |
+| Deleting a wrong record erases history | Nests are voided, not deleted; hatchings and exhumations stay |
+
+## Technical Architecture
 
 ```mermaid
 flowchart LR
-    cliente["Cliente<br/>React + Vite"] -->|"HTTP + cookie JWT"| api["API<br/>Express"]
-    api -->|Prisma| bd[("PostgreSQL")]
-    cron["Tarea diaria<br/>node-cron, 06:00"] --> api
-    api -->|Nodemailer| correo["Gmail<br/>recuperación de contraseña"]
+    client["Client<br/>React + Vite"] -->|"HTTP + JWT cookie"| api["API<br/>Express"]
+    api -->|Prisma| db[("PostgreSQL")]
+    cron["Daily job<br/>node-cron, 06:00"] --> api
+    api -->|Nodemailer| mail["Gmail<br/>password recovery"]
 ```
 
-En el servidor, cada petición recorre `routes` → `middlewares` → `controllers` → `services` → Prisma. Las reglas de negocio están en `services`.
-
-```text
-IncuBase/
-├── client/src/
-│   ├── components/     # UI por dominio y componentes comunes
-│   ├── context/        # Sesión y rol del usuario
-│   ├── feature/        # Configuración de tablas y formularios de gestión
-│   ├── layouts/        # Estructura con barra lateral y superior
-│   ├── pages/          # Vistas
-│   ├── routes/         # Rutas y protección por rol
-│   ├── services/       # Acceso a la API por recurso
-│   └── utils/          # Fechas, validaciones y exportación
-├── server/
-│   ├── prisma/         # Esquema, migraciones y seed
-│   └── src/
-│       ├── controllers/  middlewares/  routes/
-│       ├── services/   # Reglas de negocio por dominio
-│       └── jobs/       # Tarea diaria de nidos próximos
-└── docs/               # Capturas y script que las genera
-```
-
-| Área | Tecnologías |
+| Layer | Technology |
 |---|---|
-| **Cliente** | React 19, Vite 8, React Router 7, Tailwind CSS 4, Axios, Recharts, SweetAlert2 |
-| **Exportación** | jsPDF, ExcelJS |
-| **Servidor** | Node.js, Express 5, Prisma 5, node-cron, Nodemailer |
-| **Seguridad** | JWT en cookie `httpOnly`, contraseñas con bcrypt |
-| **Base de datos** | PostgreSQL |
+| Client | React 19, Vite 8, React Router 7, Tailwind CSS 4, Axios, Recharts |
+| Export | jsPDF and ExcelJS, in the browser |
+| API | Node.js, Express 5, Prisma 5, node-cron, Nodemailer |
+| Data | PostgreSQL |
+| Security | JWT in an `httpOnly` cookie, passwords hashed with bcrypt |
 
-## Instalación
+It is an npm workspaces monorepo: `client/` and `server/`. In the API, each request goes through `routes`, `middlewares`, `controllers` and `services`, where the business rules live.
 
-### Requisitos
+## Key Features
 
-- **Node.js** 20.19 o superior de la rama 20, o 22.12 en adelante.
-- **PostgreSQL** 14 o superior.
-- Una cuenta de Gmail con [contraseña de aplicación](https://support.google.com/accounts/answer/185833), solo para la recuperación de contraseña.
+- **Planting protocol.** The API only accepts a nest if the corral is active and the position is free, and light squares must be filled before alternate ones.
+- **Temperature by depth.** One measurement per corral, at one or more depths, is applied to its nests.
+- **Automatic alerts.** They cover temperature, nests close to hatching and evidence of predation.
+- **Dashboards by role.** Administrators see indicators and trends; technicians see pending work.
+- **Account protection.** Creating an administrator requires the signed-in administrator to confirm their password.
 
-### 1. Clonar e instalar
+| Average temperature (°C) | Alert level |
+|---|---|
+| ≥ 35 or ≤ 24 | Critical |
+| ≥ 33 or ≤ 26 | High |
+| ≥ 32 or ≤ 27 | Medium |
+
+<details>
+<summary>Nest life cycle</summary>
+
+```mermaid
+stateDiagram-v2
+    state "Incubating" as incubating
+    state "Close to hatching" as close
+    [*] --> incubating: planting
+    incubating --> close: 40 days
+    incubating --> Hatched: hatching
+    close --> Hatched: hatching
+    Hatched --> Exhumed: exhumation
+    incubating --> Voided: voiding
+    close --> Voided: voiding
+```
+
+</details>
+
+## Getting Started
+
+You need **Node.js** 20.19+ (20.x) or 22.12+, and **PostgreSQL** 14 or later. A Gmail account with an [app password](https://support.google.com/accounts/answer/185833) is only needed for password recovery.
+
+**1. Install**
 
 ```bash
 git clone https://github.com/KarlaPocasangre/IncuBase.git
 cd IncuBase
 npm install
-```
-
-### 2. Configurar el entorno
-
-```bash
 cp server/.env.example server/.env
 ```
 
-| Variable | Uso |
+**2. Fill in `server/.env`**
+
+| Variable | Purpose |
 |---|---|
-| `DATABASE_URL` | Conexión a PostgreSQL |
-| `JWT_SECRET` | Clave con la que se firman las sesiones; usa un valor largo y aleatorio |
-| `JWT_EXPIRES_IN` | Duración de la sesión, por ejemplo `1d` |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Credenciales del administrador que crea el seed |
-| `EMAIL_USER`, `EMAIL_PASS` | Cuenta de Gmail para la recuperación de contraseña |
-| `PORT` | Opcional; puerto de la API, `4000` por defecto |
+| `DATABASE_URL` | PostgreSQL connection |
+| `JWT_SECRET` | Key that signs sessions; use a long random value |
+| `JWT_EXPIRES_IN` | Token lifetime, for example `1d` |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Administrator created by the seed |
+| `EMAIL_USER`, `EMAIL_PASS` | Gmail account for password recovery |
+| `PORT` | Optional API port; `4000` by default |
 
-El archivo `.env` está ignorado por git; no lo publiques.
+**3. Prepare the database**
 
-### 3. Preparar la base de datos
-
-Crea una base de datos vacía llamada `incubase` y ejecuta:
+Create an empty `incubase` database, then load the tables, catalogs and first administrator:
 
 ```bash
 cd server
@@ -214,67 +153,42 @@ npx prisma db seed
 cd ..
 ```
 
-El seed carga los catálogos y el administrador inicial.
-
-### 4. Iniciar
+**4. Run**
 
 ```bash
 npm run dev
 ```
 
-| Servicio | Dirección |
-|---|---|
-| Aplicación | http://localhost:5173 |
-| API | http://localhost:4000 |
-
-Entra con `ADMIN_EMAIL` y `ADMIN_PASSWORD`. Después crea un corral y da de alta a los técnicos para empezar a registrar nidos.
-
-## API
-
-Todas las rutas requieren la cookie de sesión, salvo las de acceso y recuperación de contraseña.
-
-| Recurso | Rutas principales |
-|---|---|
-| **Autenticación** | `POST /api/auth/login`, `/logout`, `/forgot-password`, `/verify-code`, `/reset-password` · `GET /api/auth/perfil` |
-| **Corrales** | `GET`, `POST /api/corrales` · `GET`, `PUT /:id` · `GET /:id/sectores` · `PATCH /:id/cerrar` |
-| **Nidos** | `GET`, `POST /api/nidos` · `GET /buscar?codigo=` · `GET /corral/:idCorral` · `PATCH /:id` · `PATCH /:id/anular` |
-| **Temperaturas** | `GET`, `POST /api/temperaturas` · `GET /resumen` · `GET /corral/:idCorral/latest` · `GET`, `PUT /:id` · `PUT /grupo` |
-| **Eclosiones** | `GET`, `POST /api/eclosiones` · `GET /resumen` · `GET`, `PATCH /:id` |
-| **Exhumaciones** | `GET`, `POST /api/exhumaciones` · `GET /resumen` · `GET`, `PATCH /:id` |
-| **Alertas** | `GET`, `POST /api/alertas` · `GET /resumen` · `PATCH /:id/estado` · `PATCH /:id/resolver` |
-| **Usuarios** | `GET`, `POST /api/usuarios` · `PATCH /:id` · `PATCH /:id/desactivar` |
-| **Dashboard** | `GET /api/dashboard/admin` · `GET /api/dashboard/tecnico` |
-| **Reportes** | `GET /api/reportes/resumen`, `/corrales` · solo Administrador: `/eclosion`, `/estadistico` |
-| **Catálogos** | `GET /api/catalogos/especies`, `/roles`, `/estados-nido`, `/tipos-corral`, entre otros |
-
-Los nidos, nacimientos y exhumaciones no se eliminan, para conservar el historial. Un nido registrado por error se anula.
+Open http://localhost:5173 and sign in with the administrator from step 2. The API runs at http://localhost:4000.
 
 <details>
-<summary><strong>Ejemplos con curl</strong></summary>
+<summary>API reference</summary>
 
-**Iniciar sesión**
+Every route needs the session cookie, except sign-in, sign-out and password recovery.
+
+| Resource | Main routes |
+|---|---|
+| **Authentication** | `POST /api/auth/login`, `/logout`, `/forgot-password`, `/verify-code`, `/reset-password` · `GET /api/auth/perfil` |
+| **Corrals** | `GET`, `POST /api/corrales` · `GET`, `PUT /:id` · `GET /:id/sectores` · `PATCH /:id/cerrar` |
+| **Nests** | `GET`, `POST /api/nidos` · `GET /buscar?codigo=` · `GET /corral/:idCorral` · `PATCH /:id` · `PATCH /:id/anular` |
+| **Temperatures** | `GET`, `POST /api/temperaturas` · `GET /resumen` · `GET /corral/:idCorral/latest` · `GET`, `PUT /:id` · `PUT /grupo` |
+| **Hatchings** | `GET`, `POST /api/eclosiones` · `GET /resumen` · `GET`, `PATCH /:id` |
+| **Exhumations** | `GET`, `POST /api/exhumaciones` · `GET /resumen` · `GET`, `PATCH /:id` |
+| **Alerts** | `GET`, `POST /api/alertas` · `GET /resumen` · `PATCH /:id/estado` · `PATCH /:id/resolver` |
+| **Users** | `GET`, `POST /api/usuarios` · `PATCH /:id` · `PATCH /:id/desactivar` |
+| **Dashboard** | `GET /api/dashboard/admin` · `GET /api/dashboard/tecnico` |
+| **Reports** | `GET /api/reportes/resumen`, `/corrales` · administrator only: `/eclosion`, `/estadistico` |
+| **Catalogs** | `GET /api/catalogos/especies`, `/roles`, `/estados-nido`, `/tipos-corral`, and others |
+
+**Sign in**
 
 ```bash
 curl -i -c cookies.txt -X POST http://localhost:4000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email": "admin@ejemplo.com", "password": "tu_contraseña"}'
+  -d '{"email": "admin@ejemplo.com", "password": "your_password"}'
 ```
 
-```json
-{
-  "success": true,
-  "mensaje": "Login correcto",
-  "usuario": {
-    "id_usuario": "1",
-    "email": "admin@ejemplo.com",
-    "nombre": "Administrador",
-    "apellido": "IncuBase",
-    "rol": "Administrador"
-  }
-}
-```
-
-**Registrar un nido**
+**Register a nest**
 
 ```bash
 curl -b cookies.txt -X POST http://localhost:4000/api/nidos \
@@ -293,39 +207,27 @@ curl -b cookies.txt -X POST http://localhost:4000/api/nidos \
   }'
 ```
 
-La API comprueba que el corral esté activo, que la posición esté libre y que se respete el protocolo de llenado. Después asigna el código `NID-XXXX` y deja el nido en incubación.
+</details>
+
+<details>
+<summary>Deployment notes</summary>
+
+The repository has no configuration for a specific platform. Run the migrations and seed against the production database, start the API with `npm start --workspace server`, and publish `client/dist` after `npm run build --workspace client`.
+
+Some values are fixed for development and must change first:
+
+- **API URL:** `http.js`, `alertas.service.js`, `catalogos.service.js` and `usuarios.service.js`, in `client/src/services/`.
+- **CORS origin:** `server/src/app.js`.
+- **Session cookie:** `server/src/controllers/auth.controller.js`. Over HTTPS it needs `secure: true` and, if the API is on another site, `sameSite: "none"`.
 
 </details>
 
-## Despliegue
+## Team
 
-El repositorio no incluye configuración para una plataforma concreta. A grandes rasgos:
+Josué Abraham Flores Sánchez · Karla Estefany Hernández Pocasangre · Karla Xiomara Jimenez Hernandez · Erick Ulises Martínez Navas · Mario Eliseo Rodríguez Vásquez
 
-1. **Base de datos:** ejecuta `npx prisma migrate deploy` y `npx prisma db seed` contra la instancia de producción.
-2. **API:** publica `server/` con sus variables de entorno e iníciala con `npm start --workspace server`.
-3. **Cliente:** genera los archivos estáticos con `npm run build --workspace client` y publica `client/dist`.
+This repository does not accept external contributions. For comments, contact the team through [GitHub](https://github.com/KarlaPocasangre).
 
-> [!IMPORTANT]
-> Algunos valores están fijados para desarrollo y deben cambiarse antes de publicar:
->
-> - **URL de la API:** `http.js`, `alertas.service.js`, `catalogos.service.js` y `usuarios.service.js`, en `client/src/services/`.
-> - **Origen permitido por CORS:** `server/src/app.js`.
-> - **Cookie de sesión:** `server/src/controllers/auth.controller.js`. Con HTTPS necesita `secure: true` y, si la API está en otro sitio, `sameSite: "none"`.
+---
 
-## Equipo
-
-- Josué Abraham Flores Sánchez
-- Karla Estefany Hernández Pocasangre
-- Karla Xiomara Jimenez Hernandez
-- Erick Ulises Martínez Navas
-- Mario Eliseo Rodríguez Vásquez
-
-## Contribuciones
-
-Este repositorio se publica como muestra de trabajo y no acepta contribuciones externas. Para comentarios sobre el proyecto, contacta al equipo a través de [GitHub](https://github.com/KarlaPocasangre).
-
-## Licencia
-
-Copyright © 2026 Equipo IncuBase. **Todos los derechos reservados.**
-
-El código puede consultarse con fines de evaluación. No se permite copiarlo, modificarlo, distribuirlo ni utilizarlo sin autorización previa y por escrito. Consulta [LICENSE.md](LICENSE.md).
+<sub>© 2026 IncuBase team. All rights reserved. No permission is granted to copy, modify, distribute, deploy or use this software without prior written authorization. See [LICENSE.md](LICENSE.md).</sub>
