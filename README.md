@@ -1,244 +1,263 @@
-#  IncuBase
+<div align="center">
 
-![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)
+<img src="client/public/logo-tortugaSVG.svg" alt="Logotipo de IncuBase" width="96">
+
+# IncuBase
+
+**Sistema web para gestionar y monitorear viveros de incubación de tortugas marinas.**
+
+Corrales, nidos, temperaturas, nacimientos y exhumaciones en un solo lugar.
+
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-5-2D3748?logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14%2B-4169E1?logo=postgresql&logoColor=white)
-![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
-![License](https://img.shields.io/badge/licencia-todos_los_derechos_reservados-red)
+![Licencia](https://img.shields.io/badge/licencia-todos_los_derechos_reservados-red)
 
-> Sistema web para la gestión y el monitoreo de viveros de incubación de tortugas marinas: corrales, nidos, temperaturas, eclosiones y exhumaciones en un solo lugar.
+[Recorrido](#recorrido-visual) · [Arquitectura](#arquitectura) · [Instalación](#instalación) · [API](#api) · [Despliegue](#despliegue) · [Licencia](#licencia)
 
----
+</div>
 
-##  Descripción general
+![Dashboard del administrador con indicadores, nidos por estado y alertas por nivel](docs/screenshots/03-dashboard-admin-desktop.png)
 
-Los viveros de conservación de tortugas marinas suelen llevar sus registros en papel u hojas de cálculo dispersas. Eso dificulta seguir cada nido desde la siembra hasta la liberación de los neonatos, detectar a tiempo temperaturas de riesgo y obtener estadísticas confiables de éxito de eclosión.
+## Descripción
 
-**IncuBase** centraliza todo el ciclo de incubación:
+Los viveros de conservación suelen llevar sus registros en papel o en hojas de cálculo dispersas. Eso dificulta seguir cada nido desde la siembra hasta la liberación de los neonatos, detectar a tiempo temperaturas de riesgo y obtener estadísticas de eclosión.
 
-1. **Siembra** del nido en un sector concreto del corral (cuadrícula de 6 × 8).
-2. **Monitoreo** de temperatura por profundidad, con alertas automáticas cuando el promedio sale del rango seguro.
-3. **Seguimiento automático** del estado del nido (`En incubación` → `Próximo a eclosión` a los 40 días).
-4. **Registro de eclosión** y liberación de neonatos según la condición de marea.
-5. **Exhumación** para contabilizar huevos sin embrión, embriones muertos y evidencia de depredación.
-6. **Reportes y dashboards** con métricas por especie, corral y periodo, exportables a PDF y Excel.
+IncuBase reúne ese ciclo en una aplicación:
 
-Incluye control de acceso por roles (**Administrador** y **Técnico**) y recuperación de contraseña por correo electrónico.
+- **Corrales en cuadrícula** de 6 × 8 posiciones, con el estado de cada nido a la vista.
+- **Protocolo de llenado** validado al sembrar: primero las casillas claras y después las alternas.
+- **Temperatura por profundidad**, con alertas automáticas según el promedio.
+- **Avance automático** de los nidos a *Próximo a eclosión* a los 40 días de la siembra.
+- **Nacimientos y exhumaciones** vinculados al historial de cada nido.
+- **Dashboards por rol y reportes** exportables a PDF y Excel.
 
----
+## Recorrido visual
 
-##  Características principales
+Capturas reales de la aplicación con datos ficticios. El [índice de capturas](docs/screenshots/README.md) incluye el resto de las vistas y explica cómo regenerarlas.
 
--  **Autenticación segura** con JWT en cookie `httpOnly`, contraseñas cifradas con bcrypt y recuperación por código de 6 dígitos enviado por correo (válido 10 minutos).
--  **Roles y permisos**: Administrador (acceso total y módulos de gestión) y Técnico (registro y monitoreo de campo).
--  **Gestión de corrales**: alta, edición y cierre; visualización en cuadrícula de sectores con su ocupación.
--  **Registro de nidos**: especie, fechas de desove y siembra, cantidad de huevos, profundidad y medidas del caparazón; código autogenerado (`NID-0001`), validación del protocolo de llenado del corral y anulación lógica en lugar de borrado.
--  **Control de temperatura** por profundidad y sector, con niveles de alerta automáticos:
+### Acceso y roles
 
-  | Promedio (°C) | Nivel |
-  |---|---|
-  | ≥ 35 o ≤ 24 | `critica` |
-  | ≥ 33 o ≤ 26 | `alta` |
-  | ≥ 32 o ≤ 27 | `media` |
+Cada usuario entra con su correo y contraseña, y la interfaz se adapta a su rol.
 
--  **Nacimientos (eclosiones)**: neonatos vivos y muertos dentro y fuera de la arena, liberación, responsable y condición de marea.
--  **Exhumaciones**: huevos no eclosionados, cascarones, embriones muertos y tipo de depredador.
--  **Centro de alertas**: panel en la barra superior y vista dedicada con estados `pendiente`, `en_proceso`, `resuelta` y `cancelada`.
--  **Tarea programada** (`node-cron`, todos los días a las 06:00) que marca los nidos próximos a eclosión y genera su alerta.
--  **Dashboards por rol** con gráficos (Recharts): ocupación de corrales, estado de nidos, resultados por especie, temperatura promedio y tendencia mensual.
--  **Reportes** de resumen, corrales, eclosión y estadísticos, exportables a **PDF** (jsPDF) y **Excel** (ExcelJS).
--  **Guía de uso integrada** y páginas de error dedicadas (403, 404, 500, mantenimiento).
-
----
-
-##  Tecnologías utilizadas
-
-| Categoría | Tecnología |
+| Rol | Qué encuentra |
 |---|---|
-| **Lenguaje** | JavaScript (ES2022+), JSX |
-| **Frontend** | React 19, Vite 8, React Router 7, React Compiler |
-| **Estilos y UI** | Tailwind CSS 4, Lucide React, SweetAlert2 |
-| **Gráficos y exportación** | Recharts, jsPDF + jspdf-autotable, ExcelJS, date-fns |
-| **Cliente HTTP** | Axios (`withCredentials`) |
-| **Backend** | Node.js, Express 5 |
-| **ORM y base de datos** | Prisma 5, PostgreSQL |
-| **Seguridad** | jsonwebtoken, bcrypt / bcryptjs, cookie-parser, CORS |
-| **Servicios** | Nodemailer (Gmail SMTP), node-cron |
-| **Herramientas de desarrollo** | npm workspaces, concurrently, nodemon, ESLint 9 |
+| **Administrador** | Todo lo del técnico, más la gestión de corrales, nidos, nacimientos, exhumaciones y usuarios, y los reportes de eclosión y estadístico |
+| **Técnico** | Registro y monitoreo de campo, alertas y reporte de corrales |
 
----
+| Inicio de sesión | Panel del técnico |
+|---|---|
+| ![Formulario de inicio de sesión](docs/screenshots/01-login-desktop.png) | ![Panel del técnico con nidos activos y especies en monitoreo](docs/screenshots/05-dashboard-tecnico-desktop.png) |
 
-##  Arquitectura y estructura del proyecto
+El dashboard del administrador también compara resultados por especie y la evolución de la temperatura:
 
-Monorepo con **npm workspaces**: una SPA en React (`client`) consume una API REST en Express (`server`), que persiste los datos en PostgreSQL mediante Prisma.
+![Gráficos de resultados por especie y temperatura promedio](docs/screenshots/04-dashboard-admin-graficos-desktop.png)
 
+### Corrales y nidos
+
+La cuadrícula muestra qué posiciones están ocupadas y en qué fase está cada nido.
+
+![Vista de un corral con nidos en distintos estados](docs/screenshots/06-corrales-desktop.png)
+
+| Detalle de un nido | Registro de un nido |
+|---|---|
+| ![Detalle con huevos, días de incubación y temperatura](docs/screenshots/07-nido-detalle-desktop.png) | ![Formulario de registro con selección de posición](docs/screenshots/09-registro-nido-desktop.png) |
+
+```mermaid
+stateDiagram-v2
+    state "En incubación" as incubacion
+    state "Próximo a eclosión" as proximo
+    [*] --> incubacion: siembra
+    incubacion --> proximo: 40 días
+    incubacion --> Eclosionado: nacimiento
+    proximo --> Eclosionado: nacimiento
+    Eclosionado --> Exhumado: exhumación
+    incubacion --> Anulado: anulación
+    proximo --> Anulado: anulación
 ```
-React SPA (Vite :5173)  ──HTTP + cookie JWT──▶  API Express (:4000)  ──Prisma──▶  PostgreSQL
-                                                     │
-                                                     ├── node-cron (job diario de nidos)
-                                                     └── Nodemailer (recuperación de contraseña)
+
+### Temperatura y alertas
+
+Cada medición se registra por corral, con una o varias profundidades, y se aplica a sus nidos. El promedio determina si se genera una alerta:
+
+| Promedio (°C) | Nivel |
+|---|---|
+| ≥ 35 o ≤ 24 | Crítica |
+| ≥ 33 o ≤ 26 | Alta |
+| ≥ 32 o ≤ 27 | Media |
+
+| Registro de temperatura | Historial |
+|---|---|
+| ![Formulario de registro de temperatura](docs/screenshots/10-temperatura-registro-desktop.png) | ![Historial de mediciones por corral](docs/screenshots/11-temperatura-historial-desktop.png) |
+
+El centro de alertas reúne además los nidos próximos a eclosión y la evidencia de depredación, con filtros por estado, nivel y tipo.
+
+![Centro de alertas con filtros y alertas pendientes](docs/screenshots/12-alertas-desktop.png)
+
+### Nacimientos y exhumaciones
+
+| Nacimiento | Exhumación |
+|---|---|
+| ![Registro de neonatos vivos y muertos, liberación y marea](docs/screenshots/14-registro-nacimiento-desktop.png) | ![Registro de cascarones, embriones y depredación](docs/screenshots/15-registro-exhumacion-desktop.png) |
+
+### Gestión y reportes
+
+| Gestión de nidos | Usuarios |
+|---|---|
+| ![Tabla de nidos con filtros y acciones](docs/screenshots/16-gestion-nidos-desktop.png) | ![Tabla de usuarios con rol y estado](docs/screenshots/17-usuarios-desktop.png) |
+
+![Centro de reportes con filtros y exportación a PDF y Excel](docs/screenshots/18-reportes-desktop.png)
+
+### Estados controlados
+
+| Credenciales incorrectas | Acceso denegado por rol |
+|---|---|
+| ![Mensaje de credenciales incorrectas](docs/screenshots/02-login-error-desktop.png) | ![Página 403 de acceso no autorizado](docs/screenshots/20-acceso-denegado-desktop.png) |
+
+| Corral en mantenimiento | Búsqueda sin resultados |
+|---|---|
+| ![Corral con posiciones bloqueadas por mantenimiento](docs/screenshots/08-corral-mantenimiento-desktop.png) | ![Centro de alertas sin resultados](docs/screenshots/13-alertas-vacio-desktop.png) |
+
+### Diseño adaptable
+
+| Acceso | Dashboard | Corral | Menú |
+|---|---|---|---|
+| ![Inicio de sesión en móvil](docs/screenshots/01-login-mobile.png) | ![Dashboard en móvil](docs/screenshots/03-dashboard-admin-mobile.png) | ![Vista de corral en móvil](docs/screenshots/06-corrales-mobile.png) | ![Menú de navegación en móvil](docs/screenshots/22-menu-mobile.png) |
+
+## Arquitectura
+
+Monorepo con npm workspaces: una SPA en React consume una API REST en Express, que persiste en PostgreSQL mediante Prisma.
+
+```mermaid
+flowchart LR
+    cliente["Cliente<br/>React + Vite"] -->|"HTTP + cookie JWT"| api["API<br/>Express"]
+    api -->|Prisma| bd[("PostgreSQL")]
+    cron["Tarea diaria<br/>node-cron, 06:00"] --> api
+    api -->|Nodemailer| correo["Gmail<br/>recuperación de contraseña"]
 ```
+
+En el servidor, cada petición recorre `routes` → `middlewares` → `controllers` → `services` → Prisma. Las reglas de negocio están en `services`.
 
 ```text
 IncuBase/
-├── package.json              # Workspaces y script `dev` para ambos proyectos
-├── client/                   # Frontend (React + Vite)
+├── client/src/
+│   ├── components/     # UI por dominio y componentes comunes
+│   ├── context/        # Sesión y rol del usuario
+│   ├── feature/        # Configuración de tablas y formularios de gestión
+│   ├── layouts/        # Estructura con barra lateral y superior
+│   ├── pages/          # Vistas
+│   ├── routes/         # Rutas y protección por rol
+│   ├── services/       # Acceso a la API por recurso
+│   └── utils/          # Fechas, validaciones y exportación
+├── server/
+│   ├── prisma/         # Esquema, migraciones y seed
 │   └── src/
-│       ├── components/       # UI por dominio (nidos, corrales, temperatura, reportes…) y common/
-│       ├── context/          # AuthContext: sesión y rol del usuario
-│       ├── feature/          # Configuración de tablas y formularios por módulo
-│       ├── layouts/          # AuthLayout y MainLayout (Sidebar + Topbar)
-│       ├── pages/            # Vistas: dashboard, registro/, gestion/, reportes, alertas, errors/
-│       ├── routes/           # AppRouter, PrivateRoute (protección por rol), RoleDashboard
-│       ├── services/         # Clientes de la API (Axios) por recurso
-│       └── utils/            # Helpers de fechas, validaciones y exportación PDF/Excel
-└── server/                   # Backend (Express + Prisma)
-    ├── prisma/
-    │   ├── schema.prisma     # Modelo de datos
-    │   ├── migrations/       # Migraciones SQL
-    │   └── seed.js           # Catálogos y usuario administrador inicial
-    └── src/
-        ├── app.js            # Configuración de Express, CORS y montaje de rutas
-        ├── server.js         # Arranque del servidor y del job programado
-        ├── config/           # Cliente Prisma
-        ├── routes/           # Definición de endpoints /api/*
-        ├── controllers/      # Capa HTTP: lee la petición y arma la respuesta
-        ├── services/         # Lógica de negocio dividida en queries, create, update, delete, validations
-        ├── middlewares/      # verificarToken (JWT) y verificarRol
-        ├── jobs/             # nidosProximos.job.js (cron diario)
-        ├── constants/        # Estados de nido y niveles de alerta
-        └── utils/            # Envío de correo y generación de códigos
+│       ├── controllers/  middlewares/  routes/
+│       ├── services/   # Reglas de negocio por dominio
+│       └── jobs/       # Tarea diaria de nidos próximos
+└── docs/               # Capturas y script que las genera
 ```
 
-**Flujo de una petición:** `routes` → `middlewares` (autenticación y rol) → `controllers` → `services` → `Prisma` → PostgreSQL.
+| Área | Tecnologías |
+|---|---|
+| **Cliente** | React 19, Vite 8, React Router 7, Tailwind CSS 4, Axios, Recharts, SweetAlert2 |
+| **Exportación** | jsPDF, ExcelJS |
+| **Servidor** | Node.js, Express 5, Prisma 5, node-cron, Nodemailer |
+| **Seguridad** | JWT en cookie `httpOnly`, contraseñas con bcrypt |
+| **Base de datos** | PostgreSQL |
 
-**Entidades principales:** `usuario`, `corral` → `sector_corral` → `nido` → (`eclosion`, `exhumacion`), `registro_temperatura` → `detalle_temperatura`, `alertas`, más los catálogos (`especie`, `rol`, `tipo_alerta`, `tipo_depredador`, `condicion_marea`, estados…).
+## Instalación
 
----
+### Requisitos
 
-##  Requisitos previos
+- **Node.js** 20.19 o superior de la rama 20, o 22.12 en adelante.
+- **PostgreSQL** 14 o superior.
+- Una cuenta de Gmail con [contraseña de aplicación](https://support.google.com/accounts/answer/185833), solo para la recuperación de contraseña.
 
-- **Node.js** v18 o superior (se recomienda v20 LTS) y **npm** v9 o superior.
-- **PostgreSQL** v14 o superior, en local o en un servidor accesible.
-- Una **cuenta de Gmail** con [contraseña de aplicación](https://support.google.com/accounts/answer/185833) para enviar los correos de recuperación de contraseña.
-- **Git**.
-
----
-
-##  Instalación y configuración
-
-### 1. Clonar el repositorio
+### 1. Clonar e instalar
 
 ```bash
 git clone https://github.com/KarlaPocasangre/IncuBase.git
 cd IncuBase
-```
-
-### 2. Instalar dependencias
-
-Desde la raíz, npm workspaces instala las dependencias de `client` y `server` en un solo paso:
-
-```bash
 npm install
 ```
 
-### 3. Configurar variables de entorno
-
-Copia la plantilla del backend y complétala:
+### 2. Configurar el entorno
 
 ```bash
 cp server/.env.example server/.env
 ```
 
-```dotenv
-# Base de datos PostgreSQL
-DATABASE_URL=postgresql://postgres:TU_PASSWORD@localhost:5432/incubase
+| Variable | Uso |
+|---|---|
+| `DATABASE_URL` | Conexión a PostgreSQL |
+| `JWT_SECRET` | Clave con la que se firman las sesiones; usa un valor largo y aleatorio |
+| `JWT_EXPIRES_IN` | Duración de la sesión, por ejemplo `1d` |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Credenciales del administrador que crea el seed |
+| `EMAIL_USER`, `EMAIL_PASS` | Cuenta de Gmail para la recuperación de contraseña |
+| `PORT` | Opcional; puerto de la API, `4000` por defecto |
 
-# Correo usado para recuperación de contraseña o notificaciones
-EMAIL_USER=tu_correo@gmail.com
-EMAIL_PASS=tu_contraseña_de_aplicacion
+El archivo `.env` está ignorado por git; no lo publiques.
 
-# Autenticación JWT
-JWT_SECRET=tu_clave_secreta_segura
-JWT_EXPIRES_IN=1d
+### 3. Preparar la base de datos
 
-# Usuario administrador inicial (lo crea el seed)
-ADMIN_EMAIL=tu_correo@gmail.com
-ADMIN_PASSWORD=tu_contraseña
-ADMIN_NOMBRE=Administrador
-ADMIN_APELLIDO=IncuBase
-
-# Opcional: puerto de la API (por defecto 4000)
-# PORT=4000
-```
-
-### 4. Preparar la base de datos
-
-Crea la base de datos `incubase` en PostgreSQL y ejecuta las migraciones y el seed, que carga los catálogos (especies, roles, estados, tipos de alerta…) y el usuario administrador:
+Crea una base de datos vacía llamada `incubase` y ejecuta:
 
 ```bash
 cd server
+npx prisma generate
 npx prisma migrate deploy
 npx prisma db seed
 cd ..
 ```
 
-### 5. Ejecutar en desarrollo
+El seed carga los catálogos y el administrador inicial.
 
-Desde la raíz, levanta frontend y backend al mismo tiempo:
+### 4. Iniciar
 
 ```bash
 npm run dev
 ```
 
-| Servicio | URL |
+| Servicio | Dirección |
 |---|---|
-| Frontend (Vite) | http://localhost:5173 |
-| API (Express) | http://localhost:4000 |
+| Aplicación | http://localhost:5173 |
+| API | http://localhost:4000 |
 
-Inicia sesión con las credenciales `ADMIN_EMAIL` / `ADMIN_PASSWORD` que definiste en `.env`.
+Entra con `ADMIN_EMAIL` y `ADMIN_PASSWORD`. Después crea un corral y da de alta a los técnicos para empezar a registrar nidos.
 
-> También puedes ejecutar cada proyecto por separado con `npm run dev --workspace client` o `npm run dev --workspace server`.
+## API
 
----
+Todas las rutas requieren la cookie de sesión, salvo las de acceso y recuperación de contraseña.
 
-##  Uso y ejemplos
-
-### Flujo típico en la aplicación
-
-1. **Administrador:** crea los corrales en *Gestión de corrales* y da de alta a los técnicos en *Usuarios*.
-2. **Técnico:** registra cada nido en *Registro de nidos* eligiendo el corral y la posición en la cuadrícula.
-3. Registra temperaturas periódicas en *Temperatura*; las lecturas fuera de rango generan alertas.
-4. Cuando el nido eclosiona, registra el *Nacimiento* y, después, la *Exhumación*.
-5. Consulta los *Reportes* y expórtalos a PDF o Excel.
-
-### Endpoints de la API
-
-Todas las rutas, salvo `/api/auth/*`, requieren la cookie `token` que se obtiene al iniciar sesión.
-
-| Recurso | Endpoints principales |
+| Recurso | Rutas principales |
 |---|---|
-| Autenticación | `POST /api/auth/login`, `/logout`, `/forgot-password`, `/verify-code`, `/reset-password` · `GET /api/auth/perfil` |
-| Corrales | `GET/POST /api/corrales` · `GET/PUT /api/corrales/:id` · `GET /:id/sectores` · `PATCH /:id/cerrar` |
-| Nidos | `GET/POST /api/nidos` · `GET /buscar?codigo=` · `GET /corral/:idCorral` · `PATCH /:id` · `PATCH /:id/anular` |
-| Temperaturas | `GET/POST /api/temperaturas` · `GET /resumen` · `PUT /grupo` · `GET /corral/:idCorral/latest` |
-| Eclosiones | `GET/POST /api/eclosiones` · `GET /resumen` · `GET/PATCH/DELETE /:id` |
-| Exhumaciones | `GET/POST /api/exhumaciones` · `GET /resumen` · `GET/PATCH/DELETE /:id` |
-| Alertas | `GET/POST /api/alertas` · `GET /resumen` · `PATCH /:id/estado` · `PATCH /:id/resolver` |
-| Usuarios | `GET/POST /api/usuarios` · `PATCH /:id` · `PATCH /:id/desactivar` |
-| Dashboard | `GET /api/dashboard/admin` · `GET /api/dashboard/tecnico` |
-| Reportes | `GET /api/reportes/resumen`, `/corrales` (ambos roles) · `/eclosion`, `/estadistico` (solo Administrador) |
-| Catálogos | `GET /api/catalogos/{roles, especies, estados-nido, tipos-corral, tipos-alerta, tipos-depredador, condiciones-marea, …}` |
+| **Autenticación** | `POST /api/auth/login`, `/logout`, `/forgot-password`, `/verify-code`, `/reset-password` · `GET /api/auth/perfil` |
+| **Corrales** | `GET`, `POST /api/corrales` · `GET`, `PUT /:id` · `GET /:id/sectores` · `PATCH /:id/cerrar` |
+| **Nidos** | `GET`, `POST /api/nidos` · `GET /buscar?codigo=` · `GET /corral/:idCorral` · `PATCH /:id` · `PATCH /:id/anular` |
+| **Temperaturas** | `GET`, `POST /api/temperaturas` · `GET /resumen` · `GET /corral/:idCorral/latest` · `GET`, `PUT /:id` · `PUT /grupo` |
+| **Eclosiones** | `GET`, `POST /api/eclosiones` · `GET /resumen` · `GET`, `PATCH /:id` |
+| **Exhumaciones** | `GET`, `POST /api/exhumaciones` · `GET /resumen` · `GET`, `PATCH /:id` |
+| **Alertas** | `GET`, `POST /api/alertas` · `GET /resumen` · `PATCH /:id/estado` · `PATCH /:id/resolver` |
+| **Usuarios** | `GET`, `POST /api/usuarios` · `PATCH /:id` · `PATCH /:id/desactivar` |
+| **Dashboard** | `GET /api/dashboard/admin` · `GET /api/dashboard/tecnico` |
+| **Reportes** | `GET /api/reportes/resumen`, `/corrales` · solo Administrador: `/eclosion`, `/estadistico` |
+| **Catálogos** | `GET /api/catalogos/especies`, `/roles`, `/estados-nido`, `/tipos-corral`, entre otros |
 
-### Ejemplo: iniciar sesión
+Los nidos, nacimientos y exhumaciones no se eliminan, para conservar el historial. Un nido registrado por error se anula.
+
+<details>
+<summary><strong>Ejemplos con curl</strong></summary>
+
+**Iniciar sesión**
 
 ```bash
 curl -i -c cookies.txt -X POST http://localhost:4000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email": "admin@incubase.com", "password": "tu_contraseña"}'
+  -d '{"email": "admin@ejemplo.com", "password": "tu_contraseña"}'
 ```
 
 ```json
@@ -247,7 +266,7 @@ curl -i -c cookies.txt -X POST http://localhost:4000/api/auth/login \
   "mensaje": "Login correcto",
   "usuario": {
     "id_usuario": "1",
-    "email": "admin@incubase.com",
+    "email": "admin@ejemplo.com",
     "nombre": "Administrador",
     "apellido": "IncuBase",
     "rol": "Administrador"
@@ -255,7 +274,7 @@ curl -i -c cookies.txt -X POST http://localhost:4000/api/auth/login \
 }
 ```
 
-### Ejemplo: registrar un nido
+**Registrar un nido**
 
 ```bash
 curl -b cookies.txt -X POST http://localhost:4000/api/nidos \
@@ -274,55 +293,39 @@ curl -b cookies.txt -X POST http://localhost:4000/api/nidos \
   }'
 ```
 
-El backend valida que el corral esté activo, que el sector esté libre y que se respete el protocolo de llenado; luego genera el código `NID-XXXX` y deja el nido en estado `En incubación`.
+La API comprueba que el corral esté activo, que la posición esté libre y que se respete el protocolo de llenado. Después asigna el código `NID-XXXX` y deja el nido en incubación.
 
----
+</details>
 
-##  Despliegue
+## Despliegue
 
-1. **Base de datos:** aprovisiona PostgreSQL (por ejemplo, en Neon, Supabase, Railway o RDS) y ejecuta `npx prisma migrate deploy` y `npx prisma db seed` contra esa instancia.
-2. **Backend:** despliega `server/` en un servicio Node (Render, Railway, Fly.io o una VPS con PM2), define las variables de entorno y usa:
+El repositorio no incluye configuración para una plataforma concreta. A grandes rasgos:
 
-   ```bash
-   npm start --workspace server
-   ```
+1. **Base de datos:** ejecuta `npx prisma migrate deploy` y `npx prisma db seed` contra la instancia de producción.
+2. **API:** publica `server/` con sus variables de entorno e iníciala con `npm start --workspace server`.
+3. **Cliente:** genera los archivos estáticos con `npm run build --workspace client` y publica `client/dist`.
 
-3. **Frontend:** genera el build estático y publica `client/dist` en Vercel, Netlify o detrás de Nginx:
-
-   ```bash
-   npm run build --workspace client
-   ```
-
->  **Antes de pasar a producción**, ajusta los valores que hoy están fijos para desarrollo:
-> - `client/src/services/http.js` → `API_URL` (actualmente `http://localhost:4000`).
-> - `server/src/app.js` → `origin` de CORS (actualmente `http://localhost:5173`).
-> - `server/src/controllers/auth.controller.js` → cookie con `secure: true` (y `sameSite: "none"` si frontend y API están en dominios distintos), lo que exige HTTPS.
+> [!IMPORTANT]
+> Algunos valores están fijados para desarrollo y deben cambiarse antes de publicar:
 >
-> Lo recomendable es leer estos valores desde variables de entorno (`VITE_API_URL`, `CLIENT_URL`, `NODE_ENV`).
+> - **URL de la API:** `http.js`, `alertas.service.js`, `catalogos.service.js` y `usuarios.service.js`, en `client/src/services/`.
+> - **Origen permitido por CORS:** `server/src/app.js`.
+> - **Cookie de sesión:** `server/src/controllers/auth.controller.js`. Con HTTPS necesita `secure: true` y, si la API está en otro sitio, `sameSite: "none"`.
 
----
-
-##  Contribución
-
-Este repositorio se publica como **muestra de trabajo** y no acepta contribuciones externas ni *pull requests*.
-
-Si tienes comentarios sobre el proyecto o te interesa colaborar, puedes contactar al equipo a través de [GitHub](https://github.com/KarlaPocasangre).
-
----
 ## Equipo
 
-Integrantes del equipo:
-- Karla Estefany Hernandez Pocasangre
-- Karla Xiomaa Jiménez Hernandez 
-- Erick Ulises Martinez Navas
-- Mario Eliseo Rodríguez Vásquez 
-- Josue Abraham Flores Sanchez
----
+- Josué Abraham Flores Sánchez
+- Karla Estefany Hernández Pocasangre
+- Karla Xiomara Jimenez Hernandez
+- Erick Ulises Martínez Navas
+- Mario Eliseo Rodríguez Vásquez
 
-##  Licencia
+## Contribuciones
+
+Este repositorio se publica como muestra de trabajo y no acepta contribuciones externas. Para comentarios sobre el proyecto, contacta al equipo a través de [GitHub](https://github.com/KarlaPocasangre).
+
+## Licencia
+
 Copyright © 2026 Equipo IncuBase. **Todos los derechos reservados.**
 
-- El código se puede consultar con fines de evaluación, pero no se concede permiso para copiarlo, modificarlo, distribuirlo ni utilizarlo, total o parcialmente, sin autorización previa y por escrito. Consulta el archivo [LICENSE](LICENSE) para más detalles.
----
-
-<p align="center">Hecho con amor para la conservación de las tortugas marinas </p>
+El código puede consultarse con fines de evaluación. No se permite copiarlo, modificarlo, distribuirlo ni utilizarlo sin autorización previa y por escrito. Consulta [LICENSE.md](LICENSE.md).
