@@ -1,3 +1,22 @@
+## Copyright (c) 2026 IncuBase Team. **All rights reserved.**
+
+Team members:
+- Josué Abraham Flores Sánchez
+- Karla Estefany Hernández Pocasangre
+- Karla Xiomara Jimenez Hernandez
+- Erick Ulises Martínez Navas
+- Mario Eliseo Rodríguez Vásquez
+
+This repository is published solely as a portfolio sample.
+Viewing the code on GitHub for evaluation purposes is permitted.
+
+No permission is granted to copy, modify, distribute, sublicense,
+deploy, or use this software, in whole or in part, for commercial
+or non-commercial purposes, without the prior written authorization of all its authors.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED.
+
 ## Copyright (c) 2026 Equipo IncuBase. **Todos los derechos reservados.** 
 
 Integrantes del equipo:
