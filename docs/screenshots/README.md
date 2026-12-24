@@ -11,30 +11,30 @@ Imágenes reales de la aplicación, generadas con [`docs/scripts/capturar-pantal
 
 ## Índice
 
-| Captura | Rol | Formatos | Sección del README |
+| Captura | Rol | Formatos | Sección en `README.es.md` |
 |---|---|---|---|
-| `01-login` | Público | desktop, mobile | Acceso y roles · Diseño adaptable |
-| `02-login-error` | Público | desktop | Estados controlados |
-| `03-dashboard-admin` | Administrador | desktop, mobile | Portada · Diseño adaptable |
-| `04-dashboard-admin-graficos` | Administrador | desktop | Acceso y roles |
-| `05-dashboard-tecnico` | Técnico | desktop, mobile | Acceso y roles |
-| `06-corrales` | Técnico | desktop, mobile | Corrales y nidos · Diseño adaptable |
-| `07-nido-detalle` | Técnico | desktop | Corrales y nidos |
-| `08-corral-mantenimiento` | Técnico | desktop | Estados controlados |
-| `09-registro-nido` | Técnico | desktop, mobile | Corrales y nidos |
-| `10-temperatura-registro` | Técnico | desktop | Temperatura y alertas |
-| `11-temperatura-historial` | Técnico | desktop | Temperatura y alertas |
-| `12-alertas` | Técnico | desktop, mobile | Temperatura y alertas |
-| `13-alertas-vacio` | Técnico | desktop | Estados controlados |
-| `14-registro-nacimiento` | Técnico | desktop | Nacimientos y exhumaciones |
-| `15-registro-exhumacion` | Técnico | desktop | Nacimientos y exhumaciones |
-| `16-gestion-nidos` | Administrador | desktop, mobile | Gestión y reportes |
-| `17-usuarios` | Administrador | desktop | Gestión y reportes |
-| `18-reportes` | Administrador | desktop, mobile | Gestión y reportes |
+| `01-login` | Público | desktop, mobile | Presentación · En un teléfono |
+| `02-login-error` | Público | desktop | Presentación · Más |
+| `03-dashboard-admin` | Administrador | desktop, mobile | Portada · En un teléfono |
+| `04-dashboard-admin-graficos` | Administrador | desktop | Solo en este índice |
+| `05-dashboard-tecnico` | Técnico | desktop, mobile | Presentación |
+| `06-corrales` | Técnico | desktop, mobile | Presentación · En un teléfono |
+| `07-nido-detalle` | Técnico | desktop | Presentación · Más |
+| `08-corral-mantenimiento` | Técnico | desktop | Presentación · Más |
+| `09-registro-nido` | Técnico | desktop, mobile | Presentación · Más |
+| `10-temperatura-registro` | Técnico | desktop | Presentación · Más |
+| `11-temperatura-historial` | Técnico | desktop | Presentación · Más |
+| `12-alertas` | Técnico | desktop, mobile | Presentación |
+| `13-alertas-vacio` | Técnico | desktop | Presentación · Más |
+| `14-registro-nacimiento` | Técnico | desktop | Presentación · Más |
+| `15-registro-exhumacion` | Técnico | desktop | Presentación · Más |
+| `16-gestion-nidos` | Administrador | desktop, mobile | Presentación · Más |
+| `17-usuarios` | Administrador | desktop | Presentación · Más |
+| `18-reportes` | Administrador | desktop, mobile | Presentación |
 | `19-guia` | Técnico | desktop | Solo en este índice |
-| `20-acceso-denegado` | Técnico | desktop | Estados controlados |
+| `20-acceso-denegado` | Técnico | desktop | Presentación · Más |
 | `21-no-encontrada` | Público | desktop | Solo en este índice |
-| `22-menu` | Administrador | mobile | Diseño adaptable |
+| `22-menu` | Administrador | mobile | En un teléfono |
 
 ## Regenerar las capturas
 
